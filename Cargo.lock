@@ -516,10 +516,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-assets"
+name = "hge-assets"
 version = "0.1.0"
 dependencies = [
- "aurora-llsd",
+ "hge-llsd",
  "base64 0.23.1",
  "cc",
  "flate2",
@@ -538,10 +538,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-audio"
+name = "hge-audio"
 version = "0.1.0"
 dependencies = [
- "aurora-version",
+ "hge-version",
  "cpal",
  "crossbeam-channel",
  "log",
@@ -558,14 +558,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-build-gate"
+name = "hge-build-gate"
 version = "0.1.0"
 
 [[package]]
-name = "aurora-i18n"
+name = "hge-i18n"
 version = "0.1.0"
 dependencies = [
- "aurora-version",
  "fluent-bundle",
  "fluent-syntax",
  "log",
@@ -573,7 +572,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-llsd"
+name = "hge-llsd"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
@@ -583,10 +582,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-media"
+name = "hge-media"
 version = "0.1.0"
 dependencies = [
- "aurora-llsd",
+ "hge-llsd",
  "env_logger",
  "image",
  "libc",
@@ -597,7 +596,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-msg"
+name = "hge-msg"
 version = "0.1.0"
 dependencies = [
  "glam 0.34.1",
@@ -606,15 +605,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-net"
+name = "hge-net"
 version = "0.1.0"
 dependencies = [
- "aurora-assets",
- "aurora-i18n",
- "aurora-llsd",
- "aurora-msg",
- "aurora-prim",
- "aurora-version",
+ "hge-assets",
+ "hge-i18n",
+ "hge-llsd",
+ "hge-msg",
+ "hge-prim",
+ "hge-version",
  "base64 0.23.1",
  "crossbeam-channel",
  "glam 0.34.1",
@@ -635,7 +634,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-prim"
+name = "hge-prim"
 version = "0.1.0"
 dependencies = [
  "glam 0.34.1",
@@ -643,12 +642,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-render"
+name = "hge-render"
 version = "0.1.0"
 dependencies = [
  "ash",
- "aurora-assets",
- "aurora-llsd",
+ "hge-assets",
+ "hge-llsd",
  "bcdec_rs",
  "bytemuck",
  "egui",
@@ -671,11 +670,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-updater"
+name = "hge-updater"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "aurora-version",
+ "hge-version",
  "directories",
  "log",
  "reqwest",
@@ -690,29 +689,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-version"
+name = "hge-version"
 version = "0.1.0"
 dependencies = [
  "semver",
 ]
 
 [[package]]
-name = "aurora-viewer"
+name = "hge-viewer"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "arboard",
- "aurora-assets",
- "aurora-audio",
- "aurora-i18n",
- "aurora-llsd",
- "aurora-media",
- "aurora-net",
- "aurora-prim",
- "aurora-render",
- "aurora-updater",
- "aurora-version",
- "aurora-voice",
+ "hge-assets",
+ "hge-audio",
+ "hge-i18n",
+ "hge-llsd",
+ "hge-media",
+ "hge-net",
+ "hge-prim",
+ "hge-render",
+ "hge-updater",
+ "hge-version",
+ "hge-voice",
  "base64 0.23.1",
  "bevy_mikktspace",
  "chrono",
@@ -779,12 +778,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "aurora-voice"
+name = "hge-voice"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "aurora-audio",
- "aurora-llsd",
+ "hge-audio",
+ "hge-llsd",
  "bytes",
  "glam 0.34.1",
  "log",

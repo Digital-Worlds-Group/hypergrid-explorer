@@ -9,7 +9,7 @@ Inputs:
     heasarc_hipparcos.tdat.gz, for the few stars too bright for Tycho-2's
     photometry (below).
 
-Outputs, read by aurora-render/src/stars.rs (keep the formats in step):
+Outputs, read by hge-render/src/stars.rs (keep the formats in step):
   - assets/stars/stars.bin: the stars visible to the naked eye under a dark
     sky (V <= 6.5), brightest first;
   - assets/stars/milky_way.bin: the Milky Way, from the counts of the stars

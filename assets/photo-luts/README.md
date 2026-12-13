@@ -1,8 +1,8 @@
 # Creators' LUT packs
 
 The photo mode's LUT tab shows, above the user's own tables, LUT packs
-that their creators agreed to share with every Aurora user. Each pack is
-built into the executable (`crates/aurora-viewer/src/snapshot/lut_packs.rs`)
+that their creators agreed to share with every HGE user. Each pack is
+built into the executable (`crates/hge-viewer/src/snapshot/lut_packs.rs`)
 and credited under its creator's name in the tab.
 
 ## Czar Fenris

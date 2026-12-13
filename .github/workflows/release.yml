@@ -31,7 +31,7 @@ on:
       - packaging/linux/**
       - packaging/macos/**
       - scripts/package-macos.ps1
-      - assets/branding/aurora.icns
+      - assets/branding/hypergrid-explorer.icns
       - scripts/verify-version.ps1
 
 # a new push to a pull request stops its previous dry run; a release (a
@@ -57,17 +57,17 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # the version comes from the tag; a dry run keeps the one Git describes
-      # (aurora-version refuses a tag that is not the checked-out commit's)
+      # (hge-version refuses a tag that is not the checked-out commit's)
       - name: Build
         shell: pwsh
         run: |
-          if ($env:TAG -ne 'dry-run') { $env:AURORA_VERSION_TAG = $env:TAG }
+          if ($env:TAG -ne 'dry-run') { $env:HGE_VERSION_TAG = $env:TAG }
           # the OpenXR loader built in: the published exe needs nothing beside it
-          cargo build --release --locked -p aurora-viewer --features xr-static-loader
+          cargo build --release --locked -p hge-viewer --features xr-static-loader
       - name: Verify compiled version
         if: env.TAG != 'dry-run'
         shell: pwsh
-        run: ./scripts/verify-version.ps1 -Exe target/release/aurora-viewer.exe -Tag $env:TAG
+        run: ./scripts/verify-version.ps1 -Exe target/release/hge-viewer.exe -Tag $env:TAG
       # Breakpad symbols of the exe for the crash reports (docs/BUG_REPORTING.md):
       # the release profile's line-tables-only PDB, read through the path the
       # exe records, stored as <file>.pdb/<debug id>/<file>.sym, the layout
@@ -77,9 +77,9 @@ jobs:
       - name: Symbols
         shell: pwsh
         run: |
-          dump_syms target/release/aurora-viewer.exe --store symbols
+          dump_syms target/release/hge-viewer.exe --store symbols
           if ($LASTEXITCODE -ne 0) { throw 'dump_syms failed' }
-          $zip = "Aurora-Viewer-$env:TAG-windows-x64-symbols.zip"
+          $zip = "HyperGrid-Explorer-$env:TAG-windows-x64-symbols.zip"
           & 7z a -tzip -mx=9 $zip ./symbols/* | Out-Null
           if ($LASTEXITCODE -ne 0) { throw '7z failed' }
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -92,8 +92,8 @@ jobs:
         shell: pwsh
         run: |
           $v = $env:TAG
-          $dir = "Aurora-Viewer-$v-windows-x64"
-          ./scripts/package.ps1 -Exe target/release/aurora-viewer.exe -Out $dir
+          $dir = "HyperGrid-Explorer-$v-windows-x64"
+          ./scripts/package.ps1 -Exe target/release/hge-viewer.exe -Out $dir
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
           $hash = (Get-FileHash -LiteralPath "$dir.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $dir.zip" | Set-Content -LiteralPath "$dir.zip.sha256" -Encoding utf8NoBOM
@@ -110,7 +110,7 @@ jobs:
             ${{ env.ZIP }}.sha256
             ${{ env.SYMBOLS }}
             ${{ env.SYMBOLS }}.sha256
-            aurora-update-policy.json
+            hge-update-policy.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -151,9 +151,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $v = $env:TAG
-          $zip = "Aurora-Viewer-$v-windows-x64.zip"
-          $symbols = "Aurora-Viewer-$v-windows-x64-symbols.zip"
-          $ghArgs = @($v, $zip, "$zip.sha256", $symbols, "$symbols.sha256", 'aurora-update-policy.json', '--title', "Aurora Viewer $v", '--notes-file', '.github/release-notes-header.md', '--generate-notes', '--verify-tag')
+          $zip = "HyperGrid-Explorer-$v-windows-x64.zip"
+          $symbols = "HyperGrid-Explorer-$v-windows-x64-symbols.zip"
+          $ghArgs = @($v, $zip, "$zip.sha256", $symbols, "$symbols.sha256", 'hge-update-policy.json', '--title', "HyperGrid Explorer $v", '--notes-file', '.github/release-notes-header.md', '--generate-notes', '--verify-tag')
           if ($v -match '-') { $ghArgs += '--prerelease' }   # v0.3.0-beta.1
           gh release create @ghArgs
 
@@ -182,26 +182,26 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # the version comes from the tag; a dry run keeps the one Git describes
-      # (aurora-version refuses a tag that is not the checked-out commit's)
+      # (hge-version refuses a tag that is not the checked-out commit's)
       # debug info stays out of the binary, as the Windows exe leaves it in a
       # .pdb that is not published (the binary is about 490 MB with it)
       - name: Build
         env:
           CARGO_PROFILE_RELEASE_STRIP: debuginfo
         run: |
-          if [ "$TAG" != dry-run ]; then export AURORA_VERSION_TAG="$TAG"; fi
-          cargo build --release --locked -p aurora-viewer
+          if [ "$TAG" != dry-run ]; then export HGE_VERSION_TAG="$TAG"; fi
+          cargo build --release --locked -p hge-viewer
       - name: Verify compiled version
         if: env.TAG != 'dry-run'
         shell: pwsh
-        run: ./scripts/verify-version.ps1 -Exe target/release/aurora-viewer -Tag $env:TAG
+        run: ./scripts/verify-version.ps1 -Exe target/release/hge-viewer -Tag $env:TAG
       # tar keeps the executable bit
       - name: Package
         shell: pwsh
         run: |
           $v = $env:TAG
-          $dir = "Aurora-Viewer-$v-linux-x64"
-          ./scripts/package.ps1 -Exe target/release/aurora-viewer -Out $dir
+          $dir = "HyperGrid-Explorer-$v-linux-x64"
+          ./scripts/package.ps1 -Exe target/release/hge-viewer -Out $dir
           & tar -czf "$dir.tar.gz" $dir
           if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
           $hash = (Get-FileHash -LiteralPath "$dir.tar.gz" -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -245,11 +245,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          archive="Aurora-Viewer-$TAG-linux-x64.tar.gz"
+          archive="HyperGrid-Explorer-$TAG-linux-x64.tar.gz"
           gh release upload "$TAG" "$archive" "$archive.sha256"
 
   # The macOS application (Apple Silicon) joins the release like the Linux
-  # archive: "Aurora Viewer.app" in a disk image, next to a link to
+  # archive: "HyperGrid Explorer.app" in a disk image, next to a link to
   # Applications to drag it onto, as Mac applications are installed. Signed with the Developer ID, then notarized and stapled,
   # when the repository has the Apple secrets (docs/MACOS.md, "Signing");
   # signed ad hoc otherwise, which macOS opens only after "Open Anyway" in
@@ -261,7 +261,7 @@ jobs:
     runs-on: macos-15
     env:
       TAG: ${{ inputs.tag || github.event_name == 'push' && github.ref_name || 'dry-run' }}
-      APP: Aurora Viewer.app
+      APP: HyperGrid Explorer.app
       # never on a pull request: its dry run signs ad hoc
       SIGNED: ${{ github.event_name != 'pull_request' && secrets.MACOS_CERTIFICATE_P12 != '' && secrets.APPLE_API_KEY_P8 != '' }}
     steps:
@@ -277,15 +277,15 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_STRIP: debuginfo
         run: |
-          if [ "$TAG" != dry-run ]; then export AURORA_VERSION_TAG="$TAG"; fi
-          cargo build --release --locked -p aurora-viewer
+          if [ "$TAG" != dry-run ]; then export HGE_VERSION_TAG="$TAG"; fi
+          cargo build --release --locked -p hge-viewer
       - name: Verify compiled version
         if: env.TAG != 'dry-run'
         shell: pwsh
-        run: ./scripts/verify-version.ps1 -Exe target/release/aurora-viewer -Tag $env:TAG
+        run: ./scripts/verify-version.ps1 -Exe target/release/hge-viewer -Tag $env:TAG
       - name: Application
         shell: pwsh
-        run: ./scripts/package-macos.ps1 -Exe target/release/aurora-viewer -Out $env:APP
+        run: ./scripts/package-macos.ps1 -Exe target/release/hge-viewer -Out $env:APP
       # the certificate lives in a keychain of this run only; the hardened
       # runtime and a secure timestamp are what the notarization requires
       - name: Sign (Developer ID) and notarize
@@ -310,7 +310,7 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           identity="$(security find-identity -v -p codesigning "$keychain" | awk -v team="($TEAM_ID)" '/Developer ID Application/ && index($0, team) { print $2; exit }')"
           if [ -z "$identity" ]; then echo "no Developer ID Application identity of team $TEAM_ID in the certificate"; exit 1; fi
-          codesign --force --options runtime --timestamp --entitlements packaging/macos/aurora-viewer.entitlements --sign "$identity" "$APP"
+          codesign --force --options runtime --timestamp --entitlements packaging/macos/hge-viewer.entitlements --sign "$identity" "$APP"
           printf '%s' "$API_KEY" > "$RUNNER_TEMP/notary.p8"
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
           xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/notary.p8" --key-id "$API_KEY_ID" --issuer "$API_ISSUER" --wait --timeout 1h --output-format json > "$RUNNER_TEMP/notary.json"
@@ -332,18 +332,18 @@ jobs:
       - name: Check the application
         run: |
           codesign --verify --strict --verbose=2 "$APP"
-          "$APP/Contents/MacOS/aurora-viewer" --version
+          "$APP/Contents/MacOS/hge-viewer" --version
           if [ "$SIGNED" = true ]; then spctl --assess --type execute --verbose=2 "$APP"; fi
       # a compressed read-only image (UDZO); ditto copies the bundle with its
       # signature (and its stapled ticket)
       - name: Disk image
         run: |
-          dmg="Aurora-Viewer-$TAG-macos-arm64.dmg"
+          dmg="HyperGrid-Explorer-$TAG-macos-arm64.dmg"
           stage="$RUNNER_TEMP/dmg"
           mkdir -p "$stage"
           ditto "$APP" "$stage/$APP"
           ln -s /Applications "$stage/Applications"
-          hdiutil create -volname "Aurora Viewer" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
+          hdiutil create -volname "HyperGrid Explorer" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
           shasum -a 256 "$dmg" > "$dmg.sha256"
           echo "ARCHIVE=$dmg" >> "$GITHUB_ENV"
       - name: Release files
@@ -384,5 +384,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          dmg="Aurora-Viewer-$TAG-macos-arm64.dmg"
+          dmg="HyperGrid-Explorer-$TAG-macos-arm64.dmg"
           gh release upload "$TAG" "$dmg" "$dmg.sha256"

@@ -1,7 +1,7 @@
 name: Rust cache (save)
 description: >
   Saves the Cargo registry and target/ under the key that ../action.yml
-  computed, without Aurora's own build outputs. For main only (pull requests
+  computed, without HGE's own build outputs. For main only (pull requests
   and queue runs read main's caches and write none, see ci.yml).
 inputs:
   key:
@@ -10,7 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # Aurora's crates change with every commit: whoever restores the cache
+    # HGE's crates change with every commit: whoever restores the cache
     # rebuilds them anyway, and they would make it about twice as large.
     # Packages name .fingerprint/ and build/, targets (underscored) name
     # deps/; the binaries and their .d files sit at the top of the profile.

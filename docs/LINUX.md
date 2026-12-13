@@ -1,6 +1,6 @@
-# Installing Aurora Viewer on Linux
+# Installing HyperGrid Explorer on Linux
 
-Every release of Aurora Viewer comes with a Linux build: an archive to
+Every release of HyperGrid Explorer comes with a Linux build: an archive to
 extract and run, with nothing to install as root. It is tested on Arch Linux
 and CachyOS; other recent distributions work the same way.
 
@@ -43,24 +43,24 @@ Plus the Vulkan driver of your graphics card if it is not there yet:
 
 ## 2. Download and extract
 
-From the [latest release](https://github.com/Aurora-Viewer/Aurora-Viewer/releases/latest),
-download `Aurora-Viewer-vX.Y.Z-linux-x64.tar.gz` and its `.sha256` file into
+From the [latest release](https://github.com/Digital-Worlds-Group/hypergrid-explorer/releases/latest),
+download `HyperGrid-Explorer-vX.Y.Z-linux-x64.tar.gz` and its `.sha256` file into
 the same folder, then:
 
 ```bash
-sha256sum -c Aurora-Viewer-vX.Y.Z-linux-x64.tar.gz.sha256
-tar -xzf Aurora-Viewer-vX.Y.Z-linux-x64.tar.gz
+sha256sum -c HyperGrid-Explorer-vX.Y.Z-linux-x64.tar.gz.sha256
+tar -xzf HyperGrid-Explorer-vX.Y.Z-linux-x64.tar.gz
 ```
 
-The archive holds one folder, `Aurora-Viewer-vX.Y.Z-linux-x64`, with the
-viewer (`aurora-viewer`), its desktop entry and icon, its licences and the
-README. Move it where you like, for example `~/.local/opt/aurora-viewer`.
+The archive holds one folder, `HyperGrid-Explorer-vX.Y.Z-linux-x64`, with the
+viewer (`hge-viewer`), its desktop entry and icon, its licences and the
+README. Move it where you like, for example `~/.local/opt/hge-viewer`.
 
 ## 3. Start the viewer
 
 ```bash
-cd Aurora-Viewer-vX.Y.Z-linux-x64
-./aurora-viewer
+cd HyperGrid-Explorer-vX.Y.Z-linux-x64
+./hge-viewer
 ```
 
 To start it from your desktop's menu, with its icon in the panel and the
@@ -70,19 +70,19 @@ desktop entry specification asks, so a folder name with spaces or symbols
 works:
 
 ```bash
-install -Dm644 aurora-viewer.svg ~/.local/share/icons/hicolor/scalable/apps/aurora-viewer.svg
+install -Dm644 hge-viewer.svg ~/.local/share/icons/hicolor/scalable/apps/hge-viewer.svg
 mkdir -p ~/.local/share/applications
-exe=$(printf '%s' "$PWD/aurora-viewer" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')
-EXEC="\"$exe\"" awk '/^Exec=/ { print "Exec=" ENVIRON["EXEC"]; next } 1' aurora-viewer.desktop > ~/.local/share/applications/aurora-viewer.desktop
+exe=$(printf '%s' "$PWD/hge-viewer" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')
+EXEC="\"$exe\"" awk '/^Exec=/ { print "Exec=" ENVIRON["EXEC"]; next } 1' hge-viewer.desktop > ~/.local/share/applications/hge-viewer.desktop
 ```
 
 Run the last two lines again if you move the folder. Avoid a `%` in the
 folder's path: GNOME and other GLib desktops then refuse the entry. The
-window identifies itself as `aurora-viewer` (Wayland app_id and X11
+window identifies itself as `hge-viewer` (Wayland app_id and X11
 `WM_CLASS`), the name of the entry and its `StartupWMClass`: that is how
 the desktop puts the window under the entry's icon. Compositor rules can
-match it too (Hyprland: `class:^(aurora-viewer)$`; KDE: window class
-`aurora-viewer`).
+match it too (Hyprland: `class:^(hge-viewer)$`; KDE: window class
+`hge-viewer`).
 
 ## Web pages and video
 
@@ -90,7 +90,7 @@ The first time a web page or a video needs them, the viewer asks before it
 downloads the media plugins (about 200 MB), once; "Not now" leaves a
 Download button in Preferences › Sound and voice › Media and where the page
 would show, and the same row shows the progress. They go to
-`~/.local/share/auroraviewer/media-plugins`.
+`~/.local/share/hgeviewer/media-plugins`.
 
 - **Video does not play:** check that the GStreamer packages of step 1 are
   installed (`gst-libav` / `gstreamer1.0-libav` for H.264 and AAC).
@@ -98,7 +98,7 @@ would show, and the same row shows the progress. They go to
   are missing; install their packages.
 
   ```bash
-  ldd ~/.local/share/auroraviewer/media-plugins/*/llplugin/libcef.so | grep "not found"
+  ldd ~/.local/share/hgeviewer/media-plugins/*/llplugin/libcef.so | grep "not found"
   ```
 
 - The built-in browser runs without Chromium's sandbox, as in the Legacy
@@ -114,9 +114,9 @@ Your settings, cache and logs are kept: they are not in the viewer's folder.
 
 | What | Where |
 |---|---|
-| Settings | `~/.config/auroraviewer` |
-| Cache | `~/.cache/auroraviewer` |
-| Logs, media plugins | `~/.local/share/auroraviewer` |
+| Settings | `~/.config/hgeviewer` |
+| Cache | `~/.cache/hgeviewer` |
+| Logs, media plugins | `~/.local/share/hgeviewer` |
 
 ## Saved passwords
 
@@ -135,12 +135,12 @@ again at the next login.
 ## Second Life links
 
 Preferences › Language and updates › "Open SLURL and Hypergrid links in
-Aurora" makes Aurora the handler of `secondlife://`, `hop://` and
+HGE" makes HGE the handler of `secondlife://`, `hop://` and
 `x-grid-location-info://` links for the current user. It writes a hidden
-desktop entry, `~/.local/share/applications/aurora-viewer-slurl.desktop`,
+desktop entry, `~/.local/share/applications/hge-viewer-slurl.desktop`,
 and makes it the default for the three schemes in `~/.config/mimeapps.list`;
 the rest of that file is kept. Turning it off removes both. A link opened
-while Aurora runs goes to that viewer over the session bus instead of
+while HGE runs goes to that viewer over the session bus instead of
 starting a second one. Wayland does not let it bring its window to the
 front, so the window stays where it is (X11 is not tested yet).
 
@@ -168,10 +168,10 @@ your desktop (GNOME, KDE and other GLib desktops read such paths).
 ```bash
 sudo pacman -S --needed git base-devel rustup cmake clang pkgconf alsa-lib libxkbcommon wayland libx11 libxcursor libxrandr libxi vulkan-icd-loader
 rustup default stable
-git clone https://github.com/Aurora-Viewer/Aurora-Viewer aurora-viewer
-cd aurora-viewer
-cargo build --release -p aurora-viewer
-./target/release/aurora-viewer
+git clone https://github.com/Digital-Worlds-Group/hypergrid-explorer hge-viewer
+cd hge-viewer
+cargo build --release -p hge-viewer
+./target/release/hge-viewer
 ```
 
 On Debian and Ubuntu, the build packages are `build-essential cmake clang
@@ -181,7 +181,7 @@ Rust from [rustup.rs](https://rustup.rs).
 To work on the code with an AI agent, also install the search tools the
 agents are told to use ([AGENTS.md](../AGENTS.md), section 5, "Tools"):
 ripgrep (`rg`), `fd`, `jq` and `ast-grep`. They are optional; on Windows the
-Aurora tools install them.
+HGE tools install them.
 
 ```bash
 sudo pacman -S --needed ripgrep fd jq ast-grep
@@ -199,6 +199,6 @@ your distribution and graphics card.
 
 See the cross-platform [VR setup and limitations](VR.md) guide. Linux uses the
 native Vulkan/OpenXR path; start WiVRn and connect the headset before launching
-Aurora. Quest 3 / WiVRn 26.9 / RTX 3090 is the human-validated configuration.
+HGE. Quest 3 / WiVRn 26.9 / RTX 3090 is the human-validated configuration.
 The guide covers toolbar entry, Esc restoration, recording, dependencies and
 viewing-only limitations, plus Windows and experimental macOS setup.

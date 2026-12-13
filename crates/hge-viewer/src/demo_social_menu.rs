@@ -1,0 +1,69 @@
+//! HGE_DEMO_SOCIAL_MENU: a resident's "Invite to group", "Add to
+//! contact set" and "Block particles" (app/social_menu_demo.rs runs the
+//! steps). The violet wolf stands in for the resident: not blocked in this
+//! scenario, owner of the plaza's fountain, and our abilities in "HGE
+//! Builders" include inviting (an officer's).
+use uuid::Uuid;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// The wolf's world menu, from its name plate.
+    Menu,
+    /// "Invite to group": the group picker.
+    Picker,
+    /// The picker answered: the invitation into "HGE Builders".
+    Invite,
+    /// "New contact set…": its name asked.
+    NewSet,
+    /// The name given: People › Contact sets on the new set.
+    NewSetDone,
+    /// "Block particles": the fountain's particles go, then the menu shows
+    /// the entry checked.
+    Particles,
+    /// "Give my calling card": offered, then accepted by the demo server.
+    Card,
+    /// The wolf offers us his calling card.
+    CardOffer,
+}
+
+pub fn step() -> Option<Step> {
+    Some(match std::env::var("HGE_DEMO_SOCIAL_MENU").ok()?.trim() {
+        "1" | "menu" => Step::Menu,
+        "picker" => Step::Picker,
+        "invite" => Step::Invite,
+        "new-set" => Step::NewSet,
+        "new-set-done" => Step::NewSetDone,
+        "particles" => Step::Particles,
+        "card" => Step::Card,
+        "card-offer" => Step::CardOffer,
+        _ => return None,
+    })
+}
+
+/// The resident of the scenario.
+pub const RESIDENT: Uuid = super::DEMO_LOUP;
+
+/// The demo server's answers: every calling card we offer is accepted
+/// (AcceptCallingCard).
+pub fn reply(cmd: &hge_net::NetCommand) -> Option<Vec<hge_net::NetEvent>> {
+    match cmd {
+        hge_net::NetCommand::OfferCallingCard { .. } => Some(vec![hge_net::NetEvent::CallingCardAnswered { accepted: true }]),
+        hge_net::NetCommand::AnswerCallingCard { folder, .. } => {
+            log::info!(
+                "demo social menu: calling card {}",
+                if folder.is_some() { "accepted" } else { "declined" }
+            );
+            Some(Vec::new())
+        }
+        _ => None,
+    }
+}
+
+/// The wolf's offer of his calling card (`card-offer`), from the demo region.
+pub fn card_offer() -> hge_net::NetEvent {
+    hge_net::NetEvent::CallingCardOffered {
+        from: RESIDENT,
+        transaction: Uuid::from_u128(0xCA4D),
+        handle: super::HANDLE,
+    }
+}

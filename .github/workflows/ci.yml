@@ -67,7 +67,7 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         with:
           name: lint
-      # Windows PowerShell 5.1, the one the Aurora tools run with
+      # Windows PowerShell 5.1, the one the HGE tools run with
       - name: PowerShell scripts parse
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         shell: powershell
@@ -146,7 +146,7 @@ jobs:
       # pull requests: the quick tests of the media host and the updater
       - name: Tests of the media host and the updater
         if: steps.changes.outputs.needed == 'true' && github.event_name == 'pull_request'
-        run: cargo test --profile ci --locked -p aurora-media -p aurora-updater
+        run: cargo test --profile ci --locked -p hge-media -p hge-updater
       # main: build the tests and save the cache before running them, so
       # that the queue compiles the workspace and not its dependencies, even
       # when a test fails
@@ -172,7 +172,7 @@ jobs:
 
   windows-runner:
     # The runner of the interface part below, in the merge queue only: the
-    # team's self-hosted runner (label aurora-mini, 10 cores, its build
+    # team's self-hosted runner (label hge-mini, 10 cores, its build
     # folder kept between runs) when it is online and idle, GitHub's
     # otherwise, so that the queue never waits for a machine that is off.
     # Never on pull requests: they could run anyone's code on it. Listing
@@ -191,9 +191,9 @@ jobs:
         run: |
           runner='"windows-latest"'
           if [ -n "$GH_TOKEN" ] &&
-             free=$(gh api "repos/${{ github.repository }}/actions/runners" --jq '[.runners[] | select(.status == "online" and (.busy | not) and any(.labels[]; .name == "aurora-mini"))] | length') &&
+             free=$(gh api "repos/${{ github.repository }}/actions/runners" --jq '[.runners[] | select(.status == "online" and (.busy | not) and any(.labels[]; .name == "hge-mini"))] | length') &&
              [ "$free" -gt 0 ]; then
-            runner='["self-hosted", "aurora-mini"]'
+            runner='["self-hosted", "hge-mini"]'
           fi
           echo "interface: $runner"
           echo "interface=$runner" >> "$GITHUB_OUTPUT"
@@ -258,7 +258,7 @@ jobs:
         if: runner.environment == 'self-hosted'
         shell: pwsh
         run: |
-          "RUSTUP_HOME=$(Join-Path (Split-Path $env:RUNNER_WORKSPACE) 'aurora-rustup')" >> $env:GITHUB_ENV
+          "RUSTUP_HOME=$(Join-Path (Split-Path $env:RUNNER_WORKSPACE) 'hge-rustup')" >> $env:GITHUB_ENV
       - name: Rust stable
         if: steps.changes.outputs.code == 'true' && (github.event_name != 'push' || matrix.part == 'interface')
         run: |
@@ -272,7 +272,7 @@ jobs:
         # GITHUB_ENV does not read
         shell: pwsh
         run: |
-          $target = Join-Path (Split-Path $env:RUNNER_WORKSPACE) 'aurora-target'
+          $target = Join-Path (Split-Path $env:RUNNER_WORKSPACE) 'hge-target'
           $drive = Get-PSDrive (Split-Path $target -Qualifier).TrimEnd(':')
           if ($drive.Free -lt 40GB) {
             Write-Host "Less than 40 GB free: emptying $target"

@@ -9,9 +9,9 @@ $ErrorActionPreference = 'Continue'
 # Main repository (also when called from a worktree) and its parent folder,
 # which holds work\ and phoenix-firestorm\. Found from the scripts' own
 # folder, so a script works whatever the current folder (double-click…).
-function Get-AuroraPaths {
+function Get-HgePaths {
     $common = (git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $common) { throw "Not in an Aurora Viewer git repository." }
+    if ($LASTEXITCODE -ne 0 -or -not $common) { throw "Not in an HyperGrid Explorer git repository." }
     $main = Split-Path $common -Parent
     $root = Split-Path $main -Parent
     [pscustomobject]@{ Main = $main; Root = $root; Work = (Join-Path $root 'work') }
@@ -29,7 +29,7 @@ function Get-TaskSlug([string]$Name) {
 function Test-InUse([string]$Dir) {
     $full = [IO.Path]::GetFullPath($Dir).TrimEnd('\') + '\'
     $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue -Filter (
-        "Name='cargo.exe' OR Name='rustc.exe' OR Name='clippy-driver.exe' OR Name='aurora-viewer.exe' OR Name='HyperGridExplorer.exe'")
+        "Name='cargo.exe' OR Name='rustc.exe' OR Name='clippy-driver.exe' OR Name='hge-viewer.exe' OR Name='HyperGridExplorer.exe'")
     [bool]($procs | Where-Object {
         ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($full, [StringComparison]::OrdinalIgnoreCase)) -or
         ($_.CommandLine -and $_.CommandLine.IndexOf($full, [StringComparison]::OrdinalIgnoreCase) -ge 0)
@@ -52,11 +52,11 @@ function Get-IncrementalDirs([string]$Target) {
 # work\, whatever the command (check, demo, tests). The scripts write it with
 # what they find:
 #
-# - the build gate (crates/aurora-build-gate): Cargo runs every compiler
+# - the build gate (crates/hge-build-gate): Cargo runs every compiler
 #   through it, and a heavy crate waits there for a build slot. A cargo
 #   command typed by hand cannot go around it, unlike the slot of check.ps1
 #   (below). It is built here with rustc alone and kept in <root>\.cargo\.
-# - sccache, when it is installed (the Aurora tools install it): every
+# - sccache, when it is installed (the HGE tools install it): every
 #   worktree builds the same dependencies, and their compiled crates are kept
 #   in one folder next to the repository (<root>\.sccache), where a new
 #   worktree takes them. The gate hands the compiler over to it.
@@ -71,11 +71,11 @@ function Get-IncrementalDirs([string]$Target) {
 # marker it replaces to the older ones. 1 came with the gate; 2 runs the
 # compiler alone when sccache cannot be started (a command line just under
 # Windows' limit).
-$BuildCacheMarker = '# Written by the Aurora Viewer scripts (Sync-BuildCache, build gate 2).'
+$BuildCacheMarker = '# Written by the HyperGrid Explorer scripts (Sync-BuildCache, build gate 2).'
 # Files of older scripts: this one's to replace.
 $BuildCacheOlderMarkers = @(
-    '# Written by the Aurora Viewer scripts (Sync-BuildCache).',
-    '# Written by the Aurora Viewer scripts (Sync-BuildCache, build gate).'
+    '# Written by the HyperGrid Explorer scripts (Sync-BuildCache).',
+    '# Written by the HyperGrid Explorer scripts (Sync-BuildCache, build gate).'
 )
 
 function Find-Sccache {
@@ -86,14 +86,14 @@ function Find-Sccache {
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
 
-# The build gate of this checkout: <root>\.cargo\aurora-build-gate-<hash>,
+# The build gate of this checkout: <root>\.cargo\hge-build-gate-<hash>,
 # built at its first use. The name follows the source: a changed gate is a
 # new file, and a build started with the old one keeps it. Returns nothing
 # when it cannot be built (no rustc, compile error): the builds then run
 # without a gate.
 function Get-BuildGate([string]$Root) {
     $repo = Split-Path $PSScriptRoot -Parent
-    $source = Join-Path $repo 'crates/aurora-build-gate/src/main.rs'
+    $source = Join-Path $repo 'crates/hge-build-gate/src/main.rs'
     if (-not (Test-Path -LiteralPath $source)) { return }
     $rustc = Get-Command rustc -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $rustc) { return }
@@ -109,10 +109,10 @@ function Get-BuildGate([string]$Root) {
     $ext = ''
     if (($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows) { $ext = '.exe' }
     $dir = Join-Path $Root '.cargo'
-    $gate = Join-Path $dir "aurora-build-gate-$hash$ext"
+    $gate = Join-Path $dir "hge-build-gate-$hash$ext"
     if (-not (Test-Path -LiteralPath $gate)) {
         # built apart: on Windows rustc leaves a .pdb next to the exe
-        $build = Join-Path ([IO.Path]::GetTempPath()) "aurora-build-gate-$PID"
+        $build = Join-Path ([IO.Path]::GetTempPath()) "hge-build-gate-$PID"
         New-Item -ItemType Directory -Force -Path $build, $dir | Out-Null
         try {
             $built = Join-Path $build "gate$ext"
@@ -141,7 +141,7 @@ function Get-BuildGate([string]$Root) {
     $now = Get-Date
     $item = Get-Item -LiteralPath $gate
     if ($item.LastWriteTime -lt $now.AddDays(-1)) { try { $item.LastWriteTime = $now } catch { } }
-    Get-ChildItem -LiteralPath $dir -File -Filter 'aurora-build-gate-*' -ErrorAction SilentlyContinue |
+    Get-ChildItem -LiteralPath $dir -File -Filter 'hge-build-gate-*' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -ne $item.FullName -and $_.LastWriteTime -lt $now.AddDays(-7) } |
         Remove-Item -Force -ErrorAction SilentlyContinue
     $gate
@@ -149,10 +149,10 @@ function Get-BuildGate([string]$Root) {
 
 # Writes or deletes <root>\.cargo\config.toml to match the build gate and the
 # installed sccache. A file there that these scripts did not write is left
-# alone. Size of the cache: AURORA_BUILD_CACHE_SIZE (sccache format, 10G by
+# alone. Size of the cache: HGE_BUILD_CACHE_SIZE (sccache format, 10G by
 # default).
 function Sync-BuildCache([string]$Root) {
-    if (-not $Root) { $Root = (Get-AuroraPaths).Root }
+    if (-not $Root) { $Root = (Get-HgePaths).Root }
     $file = Join-Path $Root '.cargo\config.toml'
     if ((Test-Path -LiteralPath $file) -and
         -not (Select-String -LiteralPath $file -Pattern (@($BuildCacheMarker) + $BuildCacheOlderMarkers) -SimpleMatch -Quiet)) { return }
@@ -172,9 +172,9 @@ function Sync-BuildCache([string]$Root) {
         "rustc-wrapper = '$wrapper'"
     )
     if ($sccache) {
-        $size = if ($env:AURORA_BUILD_CACHE_SIZE) { $env:AURORA_BUILD_CACHE_SIZE } else { '10G' }
+        $size = if ($env:HGE_BUILD_CACHE_SIZE) { $env:HGE_BUILD_CACHE_SIZE } else { '10G' }
         $lines += '', '[env]'
-        if ($gate) { $lines += '# the build gate hands the compiler over to sccache', "AURORA_GATE_NEXT = '$sccache'" }
+        if ($gate) { $lines += '# the build gate hands the compiler over to sccache', "HGE_GATE_NEXT = '$sccache'" }
         $lines += @(
             "SCCACHE_DIR = '$(Join-Path $Root '.sccache')'",
             "SCCACHE_CACHE_SIZE = '$size'",
@@ -217,7 +217,7 @@ function Install-RustVersion([string]$Repo) {
     $version = Get-RustVersion $Repo
     if (-not $version -or -not (Get-Command rustup -ErrorAction SilentlyContinue)) { return }
     if (Test-RustVersion $version) { return }
-    $lock = New-Object Threading.Mutex($false, 'Local\AuroraViewerRustInstall')
+    $lock = New-Object Threading.Mutex($false, 'Local\HyperGridExplorerRustInstall')
     $held = $false
     try {
         try {
@@ -249,7 +249,7 @@ function Install-RustVersion([string]$Repo) {
 # --- One heavy build at a time --------------------------------------------------
 # Several agents running check.ps1 at once each take every core, and all of
 # them end up slower than one after the other. A heavy build takes one of
-# AURORA_BUILD_SLOTS slots (2 by default) and waits for a free one. A slot is
+# HGE_BUILD_SLOTS slots (2 by default) and waits for a free one. A slot is
 # a named mutex: the OS frees it if the script dies.
 #
 # These slots hold a whole run of check.ps1 (clippy, then the tests). The
@@ -262,8 +262,8 @@ function Install-RustVersion([string]$Repo) {
 
 function Enter-BuildSlot {
     $count = 2
-    if ($env:AURORA_BUILD_SLOTS -match '^\d+$' -and [int]$env:AURORA_BUILD_SLOTS -ge 1) { $count = [int]$env:AURORA_BUILD_SLOTS }
-    $slots = [Threading.Mutex[]](1..$count | ForEach-Object { New-Object Threading.Mutex($false, "Local\AuroraViewerBuildSlot$_") })
+    if ($env:HGE_BUILD_SLOTS -match '^\d+$' -and [int]$env:HGE_BUILD_SLOTS -ge 1) { $count = [int]$env:HGE_BUILD_SLOTS }
+    $slots = [Threading.Mutex[]](1..$count | ForEach-Object { New-Object Threading.Mutex($false, "Local\HyperGridExplorerBuildSlot$_") })
     # $IsWindows is unset on Windows PowerShell 5.1; that edition is Windows.
     $waitAny = ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows
     $waited = [Diagnostics.Stopwatch]::StartNew()
@@ -299,7 +299,7 @@ function Enter-BuildSlot {
             $taken = $e.MutexIndex
         }
         if ($taken -lt 0 -and $timeout -eq 0) {
-            Write-Host "Waiting for a build slot: $count heavy build(s) already running on this PC (AURORA_BUILD_SLOTS)…" -ForegroundColor Yellow
+            Write-Host "Waiting for a build slot: $count heavy build(s) already running on this PC (HGE_BUILD_SLOTS)…" -ForegroundColor Yellow
             $timeout = 1000
         }
     }

@@ -1,4 +1,4 @@
-# cargo-about configuration: the licences of the crates built into Aurora
+# cargo-about configuration: the licences of the crates built into HGE
 # Viewer, written to THIRD-PARTY-LICENSES.md by scripts/third-party-licenses.ps1.
 # A licence missing from this list makes the script fail: check that it is
 # compatible with the GPL version 3 (AGENTS.md section 5) before adding it.
@@ -32,7 +32,7 @@ targets = [
 # Build scripts, code generators and tests are not part of the viewer.
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
-# Aurora's own crates are under its own licence (LICENSE, NOTICE.md).
+# HGE's own crates are under its own licence (LICENSE, NOTICE.md).
 private = { ignore = true }
 # Crates whose packages lack a licence file cargo-about can read.
 workarounds = ["ring", "rustls"]

@@ -8,7 +8,7 @@ A modern OpenSimulator viewer written in Rust, based on [Aurora Viewer](https://
 [Website](https://hypergridexplorer.com) · [License: GPLv3](LICENSE) · [Notices](NOTICE.md)
 
 <sub>HyperGrid Explorer is a modified version of Aurora Viewer, maintained by Terry Ford.
-It is not provided or supported by the Aurora Viewer team, nor by Linden Lab, the makers of Second Life.</sub>
+It is not provided or supported by the HyperGrid Explorer team, nor by Linden Lab, the makers of Second Life.</sub>
 
 </div>
 
@@ -20,43 +20,43 @@ maintained by Terry Ford (terryf43080@outlook.com).
 | | |
 |---|---|
 | Forked from | Aurora Viewer **0.9.11-beta.20261116.1 + 56 commits** |
-| Aurora commit | [`921c272da8b103487e92909bbc6531442e5d49b0`](https://github.com/Aurora-Viewer/Aurora-Viewer/commit/921c272da8b103487e92909bbc6531442e5d49b0) (2026-11-16) |
+| HGE commit | [`921c272da8b103487e92909bbc6531442e5d49b0`](https://github.com/Digital-Worlds-Group/hypergrid-explorer/commit/921c272da8b103487e92909bbc6531442e5d49b0) (2026-11-16) |
 | Source code | [github.com/Digital-Worlds-Group/hypergrid-explorer](https://github.com/Digital-Worlds-Group/hypergrid-explorer) |
 | Modified since | 2026-11-15 |
 | HyperGrid Explorer versions | Tags `hge-v<version>`, starting at 0.1.0 |
-| Licence | GNU GPL v3 or later, like Aurora Viewer ([LICENSE](LICENSE), [NOTICE.md](NOTICE.md)) |
+| Licence | GNU GPL v3 or later, like HyperGrid Explorer ([LICENSE](LICENSE), [NOTICE.md](NOTICE.md)) |
 
 The viewer shows the same information in **Help › About** and in
-**Preferences › HyperGrid Explorer › About**. After each merge from Aurora
-Viewer, update the table above and `crates/aurora-version/src/brand.rs`
+**Preferences › HyperGrid Explorer › About**. After each merge from HGE
+Viewer, update the table above and `crates/hge-version/src/brand.rs`
 (`UPSTREAM_VERSION`, `UPSTREAM_COMMIT`, `UPSTREAM_DATE`) together.
 
-**Thank you to the Aurora Viewer team.** HyperGrid Explorer stands on their
+**Thank you to the HyperGrid Explorer team.** HyperGrid Explorer stands on their
 work: a modern viewer written from scratch in Rust, with its Vulkan renderer,
 its interface and the Legacy Viewer behaviour they ported with care.
 None of this would exist without them.
 
 What HyperGrid Explorer still plans to change is in [TODO.md](TODO.md).
 
-> **About the rest of this file.** HyperGrid Explorer is built from Aurora
-> Viewer's source. The sections below are Aurora Viewer's own README: they
-> describe the features both viewers share, and still use Aurora's name.
+> **About the rest of this file.** HyperGrid Explorer is built from HGE
+> Viewer's source. The sections below are HyperGrid Explorer's own README: they
+> describe the features both viewers share, and still use HGE's name.
 > Downloads, support and news for HyperGrid Explorer are on
 > [hypergridexplorer.com](https://hypergridexplorer.com).
 
 **Multi-threaded from the ground up: parallel loading, ultra fast teleports, built for today's hardware with Vulkan and Rust.**  
-<img width="1920" height="1032" alt="Aurora Viewer in a Japanese garden, with the People, Controls, Places, Inventory, Performance and Conversations windows open" src="docs/screenshots/world.webp" />  
+<img width="1920" height="1032" alt="HyperGrid Explorer in a Japanese garden, with the People, Controls, Places, Inventory, Performance and Conversations windows open" src="docs/screenshots/world.webp" />  
 
 
 **All the tools you need to experience SecondLife the way it's meant to be experienced, Photo tools, Auto Hover Height, tons of QoL !**  
-<img width="1920" height="1029" alt="Building in Aurora: the Transform panel next to a selected box, with the About Land, Region / Estate, profile and voice windows" src="docs/screenshots/build-land.webp" />  
+<img width="1920" height="1029" alt="Building in HGE: the Transform panel next to a selected box, with the About Land, Region / Estate, profile and voice windows" src="docs/screenshots/build-land.webp" />  
 
 
 **Modern UI and Legacy toggles to get the Legacy UI back on the modules you want! (if you prefer).**  
-<img width="1116" height="717" alt="The Aurora page of Preferences, with an Aurora or Legacy choice for each redesigned window" src="docs/screenshots/preferences.webp" />  
+<img width="1116" height="717" alt="The HGE page of Preferences, with an HGE or Legacy choice for each redesigned window" src="docs/screenshots/preferences.webp" />  
 
 **New login experience with multi-avatar support.**  
-<img width="1920" height="1032" alt="The Aurora login screen under an aurora, with two avatar accounts side by side and the news" src="docs/screenshots/login.webp" />  
+<img width="1920" height="1032" alt="The HGE login screen under an hge, with two avatar accounts side by side and the news" src="docs/screenshots/login.webp" />  
 
 <details>
 <summary><b>More screenshots</b>: conversations, notifications, inventory, places, search and the resource monitor</summary>
@@ -96,7 +96,7 @@ What HyperGrid Explorer still plans to change is in [TODO.md](TODO.md).
 </details>
 
 
-Aurora Viewer is a Second Life client written in Rust, with a modern GPU
+HyperGrid Explorer is a Second Life client written in Rust, with a modern GPU
 renderer (wgpu on Vulkan) and a clean, flat interface. It is a new codebase,
 not a fork: many of its parts are Rust ports of code from the Second Life
 viewer and the Legacy Viewer, credited file by file ([NOTICE.md](NOTICE.md)). It follows the
@@ -107,7 +107,7 @@ while rethinking the user interface.
 > testing. Some implemented features still await live-grid validation — see
 > [TASKS.md](TASKS.md).
 
-## Why Aurora
+## Why HGE
 
 <table>
   <tr>
@@ -151,7 +151,7 @@ while rethinking the user interface.
   <tr>
     <td valign="top">
       <h3>Weather and water</h3>
-      Aurora Weather reaches farther, with puddles and lying snow up to
+      HGE Weather reaches farther, with puddles and lying snow up to
       256 m away and much steadier snow. Water and ambient occlusion cost
       less for the same image.
     </td>
@@ -191,19 +191,19 @@ are planned or in progress: they are not in the viewer yet.
   sooner, already textured.
 - **Fewer hitches in a crowd**: avatars, their outfits and changing
   materials are updated without the little stutters of a busy place.
-- **It holds on**: a network blip no longer logs you out (Aurora reconnects
+- **It holds on**: a network blip no longer logs you out (HGE reconnects
   you right where you were), and a full video memory no longer freezes the
-  viewer: Aurora stays within the video memory your graphics driver grants it.
+  viewer: HGE stays within the video memory your graphics driver grants it.
 - **Your whole inventory, ready**: it loads in the background from login on,
   so its folders are already filled when you open them.
 - **Your whole outfit, every time**: every attachment is worn at login and at
   each outfit change, even in a busy region.
 - **The right graphics card on a laptop**: on a PC with an integrated and a
-  dedicated GPU, Aurora picks the dedicated one, and you can choose the card
+  dedicated GPU, HGE picks the dedicated one, and you can choose the card
   in Preferences, from the login screen on.
 - **Fast with a huge wardrobe**: the Appearance window stays smooth with
   thousands of outfits.
-- **Quick starts, every time**: Aurora keeps the graphics pipelines it
+- **Quick starts, every time**: HGE keeps the graphics pipelines it
   compiled, so a start no longer depends on the driver's own shader cache
   still holding them.
 - **Light on a 4K screen**: on large scenes, ambient occlusion is computed
@@ -214,7 +214,7 @@ are planned or in progress: they are not in the viewer yet.
   seconds.
 - **Two viewers on one card**: a window in the background gives its video
   memory back, and pauses its 3D drawing when the card is full, so the one
-  in front keeps its frame rate. Aurora also shares the card fairly with the
+  in front keeps its frame rate. HGE also shares the card fairly with the
   other viewers and programs on it, and caps world textures at 512, 1024 or
   2048 pixels if you wish (Preferences › Graphics).
 - **AMD FSR 3.1 upscaling** and its native anti-aliasing, on every brand of
@@ -263,7 +263,7 @@ are planned or in progress: they are not in the viewer yet.
   the viewer you used before (Preferences › Chat). Voice comes with noise
   suppression, echo cancellation and gain control, a speaking glow that
   follows each voice, and a resident's volume at the top of their menu.
-- **A well-behaved client.** Aurora speaks to the servers the way they
+- **A well-behaved client.** HGE speaks to the servers the way they
   expect: same messages, same request rates.
 - **Shape and clothing editing**, with 82 body and face controls, textured
   mesh previews and saved copies; the editors of skin, hair, eyes, tattoos,
@@ -300,7 +300,7 @@ are planned or in progress: they are not in the viewer yet.
   menu of any object for sale.
 - **Run your land**: a complete Region / Estate window (people and bans,
   interventions, scripts and physics with Top scripts / Top colliders,
-  environment, experiences, covenant, telehub and terrain), in the Aurora
+  environment, experiences, covenant, telehub and terrain), in the HGE
   layout or the classic eight tabs.
 - **Livelier water** (experimental, off by default): waves, foam on the
   shores and around what floats, caustics, wakes and an underwater view, each
@@ -364,7 +364,7 @@ are planned or in progress: they are not in the viewer yet.
   click, on a transparent background: a PNG ready for a poster or a profile,
   with soft hair and glass kept partly transparent.
 - **Filters and effects, live**: the Legacy Viewer's 30 photo filters, 36 of
-  Aurora's own (film grain, teal and orange, instant photo, halation, chromatic
+  HGE's own (film grain, teal and orange, instant photo, halation, chromatic
   aberration, cinema bars, VHS, glitch, oil paint, sketch…) and your own `.cube`
   LUTs from Lightroom, DaVinci Resolve or Photoshop. Stack up to six, each with
   its strength and its own sliders, and compare before / after with a line you
@@ -372,7 +372,7 @@ are planned or in progress: they are not in the viewer yet.
   miniature, a blurred background, the subject standing out. What you see in
   the viewfinder is what the photo gets, at full resolution.
 
-<img width="1600" height="900" alt="The photo mode's filter panel: three effects stacked (silver black and white, old lens, glitch), the glitch's sliders, and the Aurora tab with its sections" src="docs/screenshots/photo-looks.webp" />
+<img width="1600" height="900" alt="The photo mode's filter panel: three effects stacked (silver black and white, old lens, glitch), the glitch's sliders, and the HGE tab with its sections" src="docs/screenshots/photo-looks.webp" />
 
 ### Creator tools
 
@@ -482,7 +482,7 @@ are planned or in progress: they are not in the viewer yet.
   like `:heart:`, and Windows Alt codes in every text field. Ctrl+Up brings
   back what you sent, per conversation.
 - **Your choice, window by window**: every redesigned window keeps its
-  Legacy layout one click away in Preferences › Aurora (bars, people,
+  Legacy layout one click away in Preferences › HGE (bars, people,
   chat lines, inventory, places, search, About Land, Region / Estate, photos,
   controls and more).
 - **Arrange it your way**: customizable bottom, left and right toolbars,
@@ -496,7 +496,7 @@ are planned or in progress: they are not in the viewer yet.
   give a calling card, and the object menus' entries working as you expect.
   Arrange the menus of objects, land, avatars, attachments and HUDs yourself.
 - **A quick library** (`Ctrl+Space`): textures, PBR materials, objects, animations,
-  sounds, notecards, landmarks and scripts from `#Aurora/Aurora Library`, with
+  sounds, notecards, landmarks and scripts from `#HGE/HGE Library`, with
   search, folders, favourites and recent use. Check several actual item types
   at once; folder names are only conventions. Objects can be dragged into the
   world to rez, while documents and media use their native editors and players.
@@ -564,20 +564,20 @@ are planned or in progress: they are not in the viewer yet.
   volume sliders that follow your ear are a click away, and the chat can
   have a text size of its own.
 - **Your colours**: pick the accent, window background and text colours in
-  Preferences; Aurora keeps them readable.
+  Preferences; HGE keeps them readable.
 - **A clock in the bars**, with your local time and its zone, and a balance
   you can hide when you stream or share your screen (right click on it).
 - **A clean way out**: on closing, a dialog over a blurred background offers
   Quit, Log out (back to the login screen) and Cancel. Esc cancels; the
   viewer waits for the logout before closing.
-- **Updates in one click**: at launch Aurora offers the new version,
+- **Updates in one click**: at launch HGE offers the new version,
   downloads it in the background, checks it against its published hash,
   installs it and restarts your session, and rolls back if anything goes
   wrong. Before you agree, it tells you whether your cache and settings are
   kept. On Linux and macOS it shows the new release instead
   ([details](docs/UPDATES.md)).
 
-### Only in Aurora
+### Only in HGE
 
 - <img src="docs/readme/pill-experimental.svg" alt="Experimental" height="18" align="absmiddle"> **Immersive sound**: world sounds muffled behind walls, hills
   and inside closed boxes, heard in front, behind, above or below with
@@ -592,7 +592,7 @@ are planned or in progress: they are not in the viewer yet.
 - **Portals to walk through**: open a portal to a place, drop a landmark
   into the world, or drag a place there from Favorites, Places, the teleport
   history or search results, and walk, run or fly through it to teleport.
-  A portal opens where you may build, like rezzing an object. Other Aurora
+  A portal opens where you may build, like rezzing an object. Other HGE
   users see it too: your friends by default, everyone if you choose, and a
   portal that appears on someone never pulls them in. The portal back home
   is yours alone on land where you may not build.
@@ -603,8 +603,8 @@ are planned or in progress: they are not in the viewer yet.
 - **Immersive mode**: the whole interface hidden but the chat, for photos,
   events or simply enjoying the world; faint buttons bring back the name
   tags, hide your HUDs too, or leave the mode.
-- **Aurora team and Linden Lab marks**: their name tags, lists, chat lines
-  and profiles show who works on Aurora and who works at Linden Lab.
+- **HGE team and Linden Lab marks**: their name tags, lists, chat lines
+  and profiles show who works on HGE and who works at Linden Lab.
 - **Link safety check**: web links in chat and profiles are marked trusted,
   unknown or dangerous, judged locally with nothing sent anywhere.
 - **Parcel permissions at a glance**: the icons show everything, green for
@@ -640,7 +640,7 @@ are planned or in progress: they are not in the viewer yet.
 
 ## Performance
 
-Aurora shares the work across your processor and hands the heavy lifting to
+HGE shares the work across your processor and hands the heavy lifting to
 your graphics card. A frame costs the longer of the main and render threads,
 not their sum: while one frame is drawn, the next is already being prepared.
 
@@ -692,10 +692,10 @@ frame on your own PC.
   sky, water and day-cycle editors, experience environments, world sounds
   with occlusion, headphone HRTF and room reverb (experimental), parcel
   music and media
-  on prims, with Aurora's media plugins pack, downloaded once you agree; an area search
+  on prims, with HGE's media plugins pack, downloaded once you agree; an area search
   for the objects rezzed around you, with filters and sortable results;
   a Sound Explorer with local previews, source camera and sound blocking;
-  walk-through portals shared with other Aurora users, with friend/group
+  walk-through portals shared with other HGE users, with friend/group
   access and protection against portals appearing on top of someone;
   parcel content isolation, a grid status window, and a live particle
   editor; OpenSim grids and the Hypergrid, with a grid manager, avatars
@@ -731,10 +731,10 @@ frame on your own PC.
 - **Groups** — creation, invitations, notices, roles, abilities, member
   moderation, bans, land contributions, L$ accounts and experiences.
 - **Land and regions** — redesigned About Land, land purchasing, landmarks,
-  the complete Region / Estate window (Aurora or classic eight tabs) with
+  the complete Region / Estate window (HGE or classic eight tabs) with
   Top scripts / Top colliders, parcel script information, parcel / region
   environments, experience permission prompts and region restart alerts.
-- **Inventory and commerce** — Aurora's inventory window (tree, explorer and
+- **Inventory and commerce** — HGE's inventory window (tree, explorer and
   details) or the Legacy one, fetched whole in the background at login, a
   second inventory window, resizable columns, advanced searches from visual
   rules and saved searches, picture previews on hover, giving by dropping on a
@@ -742,10 +742,10 @@ frame on your own PC.
   tools, folder colours, outfit backups to JSON, dedicated Marketplace and
   listings windows, compact import launcher and per-type editors; sound
   waveform previews, trimming, gain and splitting.
-- **Interface** — in English, French and Japanese; flat Aurora theme, Inter font, Tabler icons, glass island bars,
-  customizable bottom and side toolbars, classic layout options, Aurora
+- **Interface** — in English, French and Japanese; flat HGE theme, Inter font, Tabler icons, glass island bars,
+  customizable bottom and side toolbars, classic layout options, HGE
   search and Places windows, mini-map, world map, preferences and debug
-  overlays; an immersive mode that keeps only the chat; Aurora team and
+  overlays; an immersive mode that keeps only the chat; HGE team and
   Linden Lab marks; double-click walk / run / teleport and content-rating controls
   for places and teleport offers; an Accessibility page, a high-contrast
   palette, custom interface colours, text up to twice the size and the
@@ -783,7 +783,7 @@ Voice is WebRTC only; Vivox is not supported.
 The detailed list of what is done, in progress and to do is in
 [TASKS.md](TASKS.md).
 
-## Using Aurora
+## Using HGE
 
 ### Accounts and login
 
@@ -817,7 +817,7 @@ The viewer first follows the language saved in **Preferences › Interface ›
 Language**, then the system's if "System language" is selected. English is
 the fallback. The change applies at once; the "Language visible to scripts"
 setting is on by default, like the Legacy Viewer. The translations are in
-`crates/aurora-i18n/locales/`.
+`crates/hge-i18n/locales/`.
 
 ### Frame limiter
 
@@ -855,7 +855,7 @@ opens the full Animation Overrider, with its movement editor and the
 animation lists by category (General, Ground, Jumping, Flying, Swimming).
 Each account remembers its last animation in every list and independent track
 after reconnecting; automatic cycling continues according to the set's options.
-Swimming has its own lists at the surface and underwater. Sets are kept under `#Aurora/Aurora AO`; at first
+Swimming has its own lists at the surface and underwater. Sets are kept under `#HGE/HGE AO`; at first
 start, the sets of a Legacy Viewer `#Firestorm/#AO` folder are brought over.
 Import a ZHAO notecard from the same folder as its animations. The AO is off at first, as in the Legacy Viewer. `cao on` /
 `cao off` turn it on or off; `cao sit` toggles the sit, `cao sit off` replaces
@@ -865,7 +865,7 @@ scenario is described in
 
 ### Water effects
 
-**Preferences › Aurora › Water** turns on the experimental enhanced water
+**Preferences › HGE › Water** turns on the experimental enhanced water
 (off by default): waves, foam, wet shores, caustics, reflections, wakes,
 spray and an underwater view, each with its own switch, at the quality you
 choose. They are local visual effects: objects and avatars keep the
@@ -926,7 +926,7 @@ area are choices at the start of the bar, and the dock's joystick button
 shows a camera pad (turn, slide, a spring-loaded zoom rocker, the tilt, and
 orbit, free or first person). **L** or the AE-L button holds the automatic
 exposure, and the quick menu has a 2 s or 10 s self-timer. The photo panel anchored on the right and the
-Legacy Viewer's floater remain in Preferences › Aurora › Photo window.
+Legacy Viewer's floater remain in Preferences › HGE › Photo window.
 
 In the panel, choose a
 destination (disk, inventory or profile feed), an aspect ratio and a
@@ -941,7 +941,7 @@ graphics and lighting settings.
 
 **Filters and effects**: the dock's three-circle button (or the **Filters**
 section of the photo window) opens the effects panel. Its tabs hold the
-Legacy Viewer's 30 photo filters, Aurora's 36 effects in five sections
+Legacy Viewer's 30 photo filters, HGE's 36 effects in five sections
 (film, colour, lens, creative, depth) and **My LUTs**, where **Import a
 .cube file…** adds a 3D LUT from Lightroom, DaVinci Resolve or Photoshop;
 the search looks in all three. Point at an effect to try it live, click to
@@ -967,7 +967,7 @@ avatar stays put. Hold the right mouse button to look, use Shift to move
 faster or Ctrl to move slower, and press Escape to return. The **Controls**
 window provides camera and movement pads, saved camera positions and free
 camera controls. A classic Legacy photo layout is available in
-Preferences › Aurora.
+Preferences › HGE.
 
 ### Gestures
 
@@ -1003,16 +1003,16 @@ Each bar has its own alignment, button sizing and icon / label mode. The
 chosen buttons, order, styles and lock are shared by all accounts in the
 same local profile. The catalogue also restores the defaults or clears all
 bars. An older per-account layout is adopted from the first account used
-after the update. Preferences › Aurora offers the glass island and classic
+after the update. Preferences › HGE offers the glass island and classic
 bar layouts, including where favourites appear.
 
 ### Inventory
 
-Aurora's inventory opens as the usual tree. Drag its edge, or use the widen
+HGE's inventory opens as the usual tree. Drag its edge, or use the widen
 button in its title bar, to get the explorer: the folders move to a column,
 then a details pane, filter chips and a status bar appear. The **CMT** button
 chooses which rights each row shows: yours, the next owner's, both or none.
-Preferences › Aurora › Inventory brings back the Legacy window.
+Preferences › HGE › Inventory brings back the Legacy window.
 
 The inventory's right-click menu offers "Move to…" for a folder, an item or a
 multiple selection. Type a name in the window's filter, choose the
@@ -1022,7 +1022,7 @@ destination folder then confirm with Move.
 
 The bug icon in the top bar, the Help menu, the login screen and the "Send a
 crash report" button after a crash open the project's
-[GitHub issue forms](https://github.com/Aurora-Viewer/Aurora-Viewer/issues/new/choose)
+[GitHub issue forms](https://github.com/Digital-Worlds-Group/hypergrid-explorer/issues/new/choose)
 in your browser; a GitHub account is needed. Choose the bug report template
 and describe what you were doing and what happened. After a crash, "Copy
 trace" and "Open report folder" in the same window give the technical
@@ -1030,31 +1030,31 @@ details: the full trace may contain personal paths, review it before sharing.
 The bar button can be hidden in Preferences › Interface.
 
 Ideas and feature requests go to the
-[feedback board](https://feedback.aurora-viewer.org), where everyone can vote
+[feedback board](https://feedback.hypergridexplorer.com), where everyone can vote
 for them.
 
 ### Where your files are
 
-Logs are in `%LOCALAPPDATA%\Aurora\AuroraViewer\data\logs\`; each
-viewer writes its own (`aurora-<pid>.log`), so several viewers open at once
+Logs are in `%LOCALAPPDATA%\HGE\HyperGridExplorer\data\logs\`; each
+viewer writes its own (`hge-<pid>.log`), so several viewers open at once
 do not overwrite each other's.
 
 Conversation history (plain text, one file per conversation) is in
-`%APPDATA%\Aurora\AuroraViewer\config\accounts\<account id>\chat_logs\<grid>\`;
+`%APPDATA%\HGE\HyperGridExplorer\config\accounts\<account id>\chat_logs\<grid>\`;
 Preferences › Chat shows the folder, turns logging off and erases it. These
 files never leave the machine and are never attached to a bug report.
 
-### Removing Aurora
+### Removing HGE
 
-Preferences › Language and updates › "Remove Aurora from this computer"
-(or `aurora-viewer --uninstall`, see [Command line](#command-line)) removes
-what Aurora registered outside its own folders: the `secondlife://`,
+Preferences › Language and updates › "Remove HGE from this computer"
+(or `hge-viewer --uninstall`, see [Command line](#command-line)) removes
+what HGE registered outside its own folders: the `secondlife://`,
 `hop://` and `x-grid-location-info://` link handler when it opens this
-Aurora (another viewer's stays), the Windows notification identity, the
-cache key and saved logins of the system's credential store, and Aurora's
+HGE (another viewer's stays), the Windows notification identity, the
+cache key and saved logins of the system's credential store, and HGE's
 Blender add-on. It then lists the folders that remain (settings, cache,
 logs, media plugins, and the cache or history folders you chose), each with
-an "Open folder" button: quit Aurora, then delete them and the viewer.
+an "Open folder" button: quit HGE, then delete them and the viewer.
 
 ## Under the hood
 
@@ -1102,10 +1102,10 @@ see [Installing on Linux](docs/LINUX.md#building-from-source); on macOS,
 [Installing on macOS](docs/MACOS.md#building-from-source).
 
 **Development environment:** create a folder for the project, clone this
-repository into it, then double-click **`aurora-tools.cmd`**:
+repository into it, then double-click **`hge-tools.cmd`**:
 
 ```bat
-git clone https://github.com/Aurora-Viewer/Aurora-Viewer aurora-viewer
+git clone https://github.com/Digital-Worlds-Group/hypergrid-explorer hge-viewer
 ```
 
 The tools check the environment and offer to **repair** it: they install
@@ -1120,21 +1120,21 @@ Without Git yet, this command (in a command prompt, in the project folder)
 installs everything, Git included:
 
 ```bat
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = Join-Path $env:TEMP 'aurora-setup.ps1'; irm https://raw.githubusercontent.com/Aurora-Viewer/Aurora-Viewer/main/scripts/setup.ps1 -OutFile $f; & $f"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = Join-Path $env:TEMP 'hge-setup.ps1'; irm https://raw.githubusercontent.com/Digital-Worlds-Group/hypergrid-explorer/main/scripts/setup.ps1 -OutFile $f; & $f"
 ```
 
 Or by hand, to build the viewer only:
 
 ```powershell
-git clone https://github.com/Aurora-Viewer/Aurora-Viewer aurora-viewer
-cd aurora-viewer
-cargo build --release -p aurora-viewer
-./target/release/aurora-viewer.exe
+git clone https://github.com/Digital-Worlds-Group/hypergrid-explorer hge-viewer
+cd hge-viewer
+cargo build --release -p hge-viewer
+./target/release/hge-viewer.exe
 ```
 
 Run the same checks as the CI with `./scripts/check.ps1` (rustfmt, clippy
 with warnings as errors, tests). Day-to-day development uses the default
-profile (`cargo run -p aurora-viewer`): it behaves like the release build
+profile (`cargo run -p hge-viewer`): it behaves like the release build
 without its slow link-time optimization. `./scripts/build-release.ps1`
 builds GitHub's latest `main` with `--release` into `..\RELEASE\`.
 
@@ -1143,7 +1143,7 @@ exe, so the exe works from any folder.
 
 ### macOS
 
-Apple Silicon Macs draw through Metal (`aurora_render::BACKENDS`), Windows
+Apple Silicon Macs draw through Metal (`hge_render::BACKENDS`), Windows
 and Linux through Vulkan; MoltenVK is not used. Building, the application
 bundle and its signing: [Installing on macOS](docs/MACOS.md). The macOS
 workflow (`.github/workflows/macos.yml`) checks every pull request with
@@ -1170,7 +1170,7 @@ The **Git tag is the reference for the viewer's version**: `v0.2.0` gives
 tags, `0.2.0+7.gabcdef123` gives the number of commits and the short
 identifier. The version of the crates in `Cargo.toml` is not the viewer's
 number. A source archive without Git can be built with
-`AURORA_VERSION_TAG=v0.2.0`; otherwise it identifies itself as
+`HGE_VERSION_TAG=v0.2.0`; otherwise it identifies itself as
 `0.0.0+0.gunknown`. The Release workflow checks the version announced by the
 exe before publishing; the local build also writes it to `version.txt`.
 
@@ -1178,7 +1178,7 @@ exe before publishing; the local build also writes it to `version.txt`.
 
 | Argument | Effect |
 |---|---|
-| `--title <text>` | Names the window "Aurora Viewer <version> - <text> (Dev)" and its log file |
+| `--title <text>` | Names the window "HyperGrid Explorer <version> - <text> (Dev)" and its log file |
 | `--fps-limit <fps>` | Caps this instance at 1–500 fps without changing saved preferences |
 | `--vr-mode=first-person\|avatar\|flycam` | Starting camera mode when used with `--vr` |
 | `--vr` | Enters VR once the world shows, with a headset connected (Windows and Linux) |
@@ -1188,10 +1188,10 @@ exe before publishing; the local build also writes it to `version.txt`.
 | `<slurl>`, `--url <slurl>` | Starts at this place, or hands it to the viewer already running; must come last |
 | `-h`, `--help` | Shows the help |
 | `-V`, `--version` | Prints the built version then exits, with no window, log or network |
-| `--uninstall` | Removes what Aurora registered on this computer, prints it and the folders left, then exits, with no window |
+| `--uninstall` | Removes what HGE registered on this computer, prints it and the folders left, then exits, with no window |
 
 - `--title`: the build profile ends the title (Dev, Release, Debug); the log
-  file is `aurora-<text>.log` (`aurora-demo-<text>.log` in demo mode).
+  file is `hge-<text>.log` (`hge-demo-<text>.log` in demo mode).
 - `--fps-limit`: applies an extra limit to this process, including captures
   and online sessions; a lower user preference remains effective.
 - `--vr`: what the VR button's "Restart in VR" passes when the headset was
@@ -1207,19 +1207,19 @@ exe before publishing; the local build also writes it to `version.txt`.
   command runs once in the world. When a viewer already runs, the link goes
   to it and the new process stops. On Windows, the last focused matching
   window receives it: a browser launch without `--title` reaches any online
-  Aurora window, including a titled test window; an explicit `--title` or
+  HGE window, including a titled test window; an explicit `--title` or
   offline demo stays isolated. Linux matches the demo mode and `--title`.
   Preferences › Language and updates › "Open SLURL and Hypergrid links in
-  Aurora" registers all three schemes for the current user (the registry on
+  HGE" registers all three schemes for the current user (the registry on
   Windows, a desktop entry and `mimeapps.list` on Linux, see
   [docs/LINUX.md](docs/LINUX.md#second-life-links)). Manage saved grids from
   the login grid menu or Preferences › Network and cache › Manage grids.
-- `--uninstall`: what Preferences › Language and updates › "Remove Aurora
+- `--uninstall`: what Preferences › Language and updates › "Remove HGE
   from this computer" does, without its confirmation (see
-  [Removing Aurora](#removing-aurora)); it prints each part with its result,
+  [Removing HGE](#removing-hge)); it prints each part with its result,
   then the folders to delete, and exits with code 1 when a part could not be
-  removed. On Windows, run it as `aurora-viewer.exe --uninstall | more` so
-  the terminal waits for its text. With `AURORA_DEMO=1` it is a dry run that
+  removed. On Windows, run it as `hge-viewer.exe --uninstall | more` so
+  the terminal waits for its text. With `HGE_DEMO=1` it is a dry run that
   removes nothing.
 - `--login`: the account follows the usual "remember" choices; a single
   user name is written `<name> Resident`. `--grid` alone selects the grid of
@@ -1232,27 +1232,27 @@ objects, chat, notifications…): no connection, no account. It keeps its own
 settings and cache (`…\config\demo`, `…\cache\demo`).
 
 ```powershell
-$env:AURORA_DEMO = "1"
-cargo run -p aurora-viewer
+$env:HGE_DEMO = "1"
+cargo run -p hge-viewer
 ```
 
 | Variable | Effect |
 |---|---|
-| `AURORA_DEMO=1` | Offline demo mode |
-| `AURORA_DEMO_<NAME>=…` | A demo scenario: a window, a stress scene, a camera script… |
-| `AURORA_DEMO_PIE=1` / `0` | Forces the pie menu / the list menu in the demo, without changing the preference; combine with `AURORA_DEMO_RCLICK` |
-| `AURORA_CAPTURE=<file.png>` | Saves a capture of a frame |
-| `AURORA_PROFILE=1` | Writes one profiling line per second to the log |
+| `HGE_DEMO=1` | Offline demo mode |
+| `HGE_DEMO_<NAME>=…` | A demo scenario: a window, a stress scene, a camera script… |
+| `HGE_DEMO_PIE=1` / `0` | Forces the pie menu / the list menu in the demo, without changing the preference; combine with `HGE_DEMO_RCLICK` |
+| `HGE_CAPTURE=<file.png>` | Saves a capture of a frame |
+| `HGE_PROFILE=1` | Writes one profiling line per second to the log |
 
-The compact build inspector also accepts `AURORA_DEMO_BUILD_TAB=transform|shape`;
+The compact build inspector also accepts `HGE_DEMO_BUILD_TAB=transform|shape`;
 `object` remains an alias for the transformation section. Window redesign
 scenarios use the existing inventory, appearance, land, profile, environment
 and preferences switches listed in [docs/TESTING.md](docs/TESTING.md).
 
-Local and editing HUD zoom scenarios (`AURORA_DEMO_HUDS=scale|scale-copy|scale-touch|scale-reset|scale-forget|scale-ctrl|scale-key|scale-secondary|edit-scroll`)
+Local and editing HUD zoom scenarios (`HGE_DEMO_HUDS=scale|scale-copy|scale-touch|scale-reset|scale-forget|scale-ctrl|scale-key|scale-secondary|edit-scroll`)
 are described in [the testing guide](docs/TESTING.md#huds).
 
-The script editor demos (`AURORA_DEMO_SCRIPTS`): `close-brace` /
+The script editor demos (`HGE_DEMO_SCRIPTS`): `close-brace` /
 `object-close-brace` check the outdent of closing braces; `colors`,
 `color-picker`, `color-accept` and `color-cancel` show the RGB vectors and
 the shared colour picker; `comment-lines`, `comment-block`,
@@ -1297,7 +1297,7 @@ Questions and ideas are welcome on [Discord](https://discord.gg/TK4nbMGmKt).
 
 ## AI use
 
-Aurora is made by people: developers, QA testers who test each version on
+HGE is made by people: developers, QA testers who test each version on
 the grid, a project manager, a community manager and moderators. Some
 contributors use AI coding assistants to help write code, and we say so
 openly.
@@ -1317,31 +1317,31 @@ openly.
   testers on the grid.
 
 Questions and answers, and the details:
-[AI use policy](https://aurora-viewer.org/ai-policy/).
+[AI use policy](https://hypergridexplorer.com/ai-policy/).
 
 ## Privacy
 
-The Aurora team runs no server: the viewer talks to Linden Lab, and to other
+The HGE team runs no server: the viewer talks to Linden Lab, and to other
 services only for the features you use. The
-[privacy policy](https://aurora-viewer.org/privacy/) lists what is sent, to
+[privacy policy](https://hypergridexplorer.com/privacy/) lists what is sent, to
 whom, and what stays on your computer; it is also linked from Preferences ›
-Privacy. Questions about it: [contact@aurora-viewer.org](mailto:contact@aurora-viewer.org).
+Privacy. Questions about it: [contact@hypergridexplorer.com](mailto:contact@hypergridexplorer.com).
 
 ## License
 
 Copyright © 2026 the Aurora Viewer contributors.
 
-Aurora Viewer is free software under the
+HyperGrid Explorer is free software under the
 [GNU General Public License v3](LICENSE). Parts of it are ported
 from the Second Life viewer and Firestorm (originally LGPL 2.1); see
 [NOTICE.md](NOTICE.md) for details and third-party licenses.
 
 The name and the wolf logo identify the team's own builds: a modified version
 takes its own name and icon, see [TRADEMARKS.md](TRADEMARKS.md). The only
-official downloads are on [aurora-viewer.org](https://aurora-viewer.org) and in
-this repository's [releases](https://github.com/Aurora-Viewer/Aurora-Viewer/releases).
+official downloads are on [hypergridexplorer.com](https://hypergridexplorer.com) and in
+this repository's [releases](https://github.com/Digital-Worlds-Group/hypergrid-explorer/releases).
 
-Aurora Viewer is not affiliated with Linden Lab or the Firestorm project.
+HyperGrid Explorer is not affiliated with Linden Lab or the Firestorm project.
 Second Life® is a trademark of Linden Research, Inc.
 
 Experimental headset viewing: [cross-platform VR setup and limitations](docs/VR.md).

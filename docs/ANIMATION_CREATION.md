@@ -203,12 +203,12 @@ make room for another. Opening a file needs no draft, so Import and Open
 project also work before the first animation is created. Save `.anim` files to keep exported clips
 before leaving the viewer. Outside trimmed keys and disabled tracks remain
 in the session draft; an exported file contains the selected active clip.
-Editable `.auroraanim` projects preserve the full timeline and keys, use a
+Editable `.hgeanim` projects preserve the full timeline and keys, use a
 64 MiB file-size limit, and reject an oversized save rather than writing a
 project that cannot be reopened. Projects and `.anim` files are written to a
 temporary file beside the target and renamed over it, so a failed save leaves
 the previous file whole.
-Opening `.anim`, `.bvh` or `.auroraanim` files reads at most 64 MiB before
+Opening `.anim`, `.bvh` or `.hgeanim` files reads at most 64 MiB before
 decoding, matching the parser limits.
 
 ## Save or import
@@ -230,7 +230,7 @@ into its ranges when the file opens: a base priority of -1 becomes 0, a joint
 priority above 6 becomes 6, and hand pose 14 becomes the first hand pose. The
 joint constraints of an imported `.anim` are not kept: the editor's export
 writes none.
-**Prepare .anim import** opens Aurora's existing animation import inspector
+**Prepare .anim import** opens HGE's existing animation import inspector
 with the same native bytes. Review its preview, destination, name and
 permissions, then use the normal upload action. Preparing the inspector does
 not start an upload or payment. The pose editor closes for this review and
@@ -242,7 +242,7 @@ by the human in Second Life.
 
 ## Offline validation
 
-`AURORA_DEMO_IK_EDIT=clip` creates head rotation and pelvis position keys at
+`HGE_DEMO_IK_EDIT=clip` creates head rotation and pelvis position keys at
 frames 0, 30 and 60, then displays frame 15 on the Bone page, the head
 selected in the picker. `clip-frame` displays frame 45;
 `clip-priority` shows the per-bone priorities on Tracks;

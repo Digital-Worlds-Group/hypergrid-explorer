@@ -11,7 +11,7 @@
       - task folders: work\<task>\target, only with -Tasks (the task will
         have to rebuild everything), or only their incremental\ folders
         with -Incremental (three quarters of the space; the task's next
-        build recompiles Aurora's own crates, not the dependencies);
+        build recompiles HGE's own crates, not the dependencies);
       - RELEASE\src\target (build-release.ps1), only with -IncludeRelease
         (the next release build will start from scratch).
     Refuses to work during a build or while a viewer is running.
@@ -30,7 +30,7 @@ param(
 )
 . "$PSScriptRoot\common.ps1"
 
-$p = Get-AuroraPaths
+$p = Get-HgePaths
 
 function Get-SizeGB([string]$Path) {
     $sum = (Get-ChildItem -LiteralPath $Path -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
@@ -92,7 +92,7 @@ if (-not $Apply) {
     exit 0
 }
 
-$busy = Get-Process cargo, rustc, clippy-driver, aurora-viewer -ErrorAction SilentlyContinue
+$busy = Get-Process cargo, rustc, clippy-driver, hge-viewer -ErrorAction SilentlyContinue
 if ($busy) {
     throw "A build or a viewer is running ($(($busy.Name | Sort-Object -Unique) -join ', ')): try again when they have finished."
 }

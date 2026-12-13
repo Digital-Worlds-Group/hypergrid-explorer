@@ -6,7 +6,7 @@ members = ["crates/*"]
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/Aurora-Viewer/Aurora-Viewer"
+repository = "https://github.com/Digital-Worlds-Group/hypergrid-explorer"
 publish = false
 
 # The single local profile: check.ps1 (clippy, tests) and the demo runs share
@@ -37,8 +37,8 @@ incremental = false
 [profile.ci.package."*"]
 opt-level = 0
 
-# "Debug viewer" of aurora-tools.cmd (target\debugging): a console window,
-# debug assertions and overflow checks, full debug info for Aurora's own
+# "Debug viewer" of hge-tools.cmd (target\debugging): a console window,
+# debug assertions and overflow checks, full debug info for HGE's own
 # crates (line tables only for the dependencies, to keep it to a few GB).
 [profile.debugging]
 inherits = "dev"
@@ -70,7 +70,7 @@ type_complexity = "allow"
 # `poolSizeCount = 0` that the Intel driver of 6th to 9th generation
 # integrated GPUs (`igvk64`) reads past and crashes on at every start
 # (#1302). The organisation's fork `Aurora-Viewer/wgpu` holds the branch
-# `aurora/v30.0.1-empty-pool`: the v30.0.1 tag plus that commit (11 lines in
+# `hge/v30.0.1-empty-pool`: the v30.0.1 tag plus that commit (11 lines in
 # wgpu-hal), pinned by `rev`; never delete or rewrite that branch. The whole
 # family comes from it, so the crates keep sharing one `wgpu-types` and one
 # `naga`. Remove this section with the upgrade.

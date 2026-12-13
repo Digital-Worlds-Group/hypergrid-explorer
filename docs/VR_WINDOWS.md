@@ -10,7 +10,7 @@ For shared controls, limits and other platforms, see [VR setup](VR.md).
 
 ## Requirements
 
-- Windows x64 and a GPU/driver supporting Vulkan 1.3 and Aurora's normal rendering
+- Windows x64 and a GPU/driver supporting Vulkan 1.3 and HGE's normal rendering
   features, including bindless resources. OpenXR and the desktop must use a GPU
   compatible with both headset rendering and window presentation.
 - A configured active Windows OpenXR runtime supporting the intended headset and
@@ -29,11 +29,11 @@ For shared controls, limits and other platforms, see [VR setup](VR.md).
   connected later makes the headset button offer "Restart in VR": the viewer
   restarts with `--vr` and enters VR once the world shows.
   WiVRn is the Linux test route, not a Windows requirement. No OpenVR bridge,
-  VR framework or streaming client is bundled with Aurora.
+  VR framework or streaming client is bundled with HGE.
 
 Tested by a maintainer on 2026-11-01: RTX 4090, Virtual Desktop's OpenXR
 runtime (VDXR). Other runtimes are expected to work but are untested. The
-runtime selects the Vulkan GPU; a conflicting explicit Aurora GPU preference or
+runtime selects the Vulkan GPU; a conflicting explicit HGE GPU preference or
 hybrid-GPU configuration may prevent initialization. Attaching a headset
 without a restart, headset reconnection and runtime-loss recovery remain
 unfinished.
@@ -44,8 +44,8 @@ Use the normal Windows environment described in `HUMANS.md`; build in the task
 worktree with its default target directory and dev profile:
 
 ```powershell
-cargo build --locked -p aurora-render --example xr_spike
-cargo build --locked -p aurora-viewer
+cargo build --locked -p hge-render --example xr_spike
+cargo build --locked -p hge-viewer
 ./scripts/check.ps1
 ```
 
@@ -61,24 +61,24 @@ Windows path. Headset tests use a local dev build.
 2. Run the offline viewer first:
 
    ```powershell
-   $env:AURORA_DEMO = "1"
-   cargo run -p aurora-viewer -- --title "Test vr-scene-view Windows"
+   $env:HGE_DEMO = "1"
+   cargo run -p hge-viewer -- --title "Test vr-scene-view Windows"
    ```
 
    With a downloaded binary, set the same environment variable and run
-   `./aurora-viewer.exe --title "Test vr-scene-view Windows"` instead.
+   `./hge-viewer.exe --title "Test vr-scene-view Windows"` instead.
 3. Place/pitch the desktop camera downward. Click the headset button in the
    bottom toolbar. Confirm horizon-level entry, correct stereo/head tracking,
    scene materials/lighting/transparency and no interface/HUD/nameplate overlays.
    Repeat with the headset tilted at activation, then worn level.
 4. Check the desktop left-eye mirror, letterboxing and desktop-only Esc hint.
-   Press Esc with Aurora focused; confirm original desktop camera/UI restoration.
+   Press Esc with HGE focused; confirm original desktop camera/UI restoration.
    Repeat several cycles without restarting.
 5. Test focus changes, resizing, minimization and clean shutdown. Check startup
    with no loader/runtime/headset: normal desktop operation should remain
    available; VR is unavailable. Disconnect/runtime restart are separate tests,
    not supported recovery promises.
-6. Only after offline tests pass, the human may clear `AURORA_DEMO`, launch
+6. Only after offline tests pass, the human may clear `HGE_DEMO`, launch
    normally and perform login/live-grid validation. Agents do not log in or
    operate on a grid. Record runtime/headset/GPU/driver versions, results and
    frame-time/memory observations without credentials or personal location data.

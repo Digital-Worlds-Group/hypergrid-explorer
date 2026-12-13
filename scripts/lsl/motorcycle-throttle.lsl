@@ -57,7 +57,7 @@ throttleSetup()
         return;
     }
     throttleKey = llGetLinkKey(throttleLink);
-    string storage = "aurora.throttle.rest." + (string)throttleKey;
+    string storage = "hge.throttle.rest." + (string)throttleKey;
     string saved = llLinksetDataRead(storage);
     if (saved == "")
     {

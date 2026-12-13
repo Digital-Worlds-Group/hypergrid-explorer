@@ -15,10 +15,10 @@ function Get-UpdatePolicy([string]$RepoPath, [string]$Tag, [string]$BaseTag, [st
     if ($BaseTag) {
         $message = git -C $RepoPath for-each-ref '--format=%(contents)' "refs/tags/$BaseTag"
         if ($LASTEXITCODE -ne 0) { throw 'Could not read the tag.' }
-        $line = @($message | Where-Object { $_ -like 'Aurora-Update-Policy: *' })
+        $line = @($message | Where-Object { $_ -like 'HGE-Update-Policy: *' })
         if ($line.Count -gt 1) { throw 'Several policies in the tag.' }
         if ($line.Count -eq 1) {
-            $previous = $line[0].Substring('Aurora-Update-Policy: '.Length) | ConvertFrom-Json
+            $previous = $line[0].Substring('HGE-Update-Policy: '.Length) | ConvertFrom-Json
             Assert-UpdatePolicy $previous $BaseTag.TrimStart('v')
         }
     }
@@ -45,12 +45,12 @@ function Assert-UpdatePolicy($Policy, [string]$Version) {
             throw "Invalid threshold for ${field}: $value."
         }
     }
-    # hours a version below the minimum may still log in (aurora-updater
+    # hours a version below the minimum may still log in (hge-updater
     # feed.rs): absent is the viewer's 12 h, 0 blocks at once, 72 at most
     $grace = $Policy.grace_hours
     if ($null -ne $grace -and ("$grace" -notmatch '^\d+$' -or [int]"$grace" -gt 72)) { throw "Invalid grace period: $grace." }
     # 0.9.2-beta.1 comes before 0.9.2: the updater refuses a floor above the
-    # version it offers (aurora-updater feed.rs, "invalid update floor")
+    # version it offers (hge-updater feed.rs, "invalid update floor")
     $minimum = $Policy.minimum_supported_version
     if ($minimum -and $Version -ne $core -and [version]$minimum -eq [version]$core) {
         throw "Invalid minimum for the pre-release ${Version}: $minimum."
@@ -70,7 +70,7 @@ function Get-ReleaseFloorError([string]$Value, [string]$Floor, [string]$Version)
 }
 
 # How long a version below the minimum may still log in, in words:
-# absent is the viewer's default (12 h, aurora-updater feed.rs).
+# absent is the viewer's default (12 h, hge-updater feed.rs).
 function Get-GraceText($Hours) {
     if ($null -eq $Hours) { $Hours = 12 }
     if ([int]$Hours -eq 0) { 'login blocked at once' } else { "they can still log in for $Hours h, then login is blocked" }

@@ -11,7 +11,7 @@ pose. Contact authoring reads simulator objects and exports script source.
 **Animations > Create an animation from this pose** opens the related
 [native animation creator](ANIMATION_CREATION.md), with keyed posing and
 `.anim` save/import preparation.
-The `ik_edit` viewer command toggles the same tool. The shared Aurora tab
+The `ik_edit` viewer command toggles the same tool. The shared HGE tab
 strip separates **Projects**, **Bindings**, **Virtual bones**, **Animations**,
 and **Display**, in that order. **Options** and the two export buttons stay in
 a shared bottom panel across the authoring tabs, outside their scrolling content.
@@ -122,12 +122,12 @@ A malformed/missing destination leaves the current editor intact. Names are
 labels; UUID filenames prevent path characters in a title from selecting a
 folder. The local catalogue contains up to 128 projects.
 
-The **Project** row in the shared footer exchanges `.aurora-ik.json` files and
+The **Project** row in the shared footer exchanges `.hge-ik.json` files and
 inventory notecards. The project includes all profiles, binding calibrations,
 virtual controls, animation order/frames, suppression settings and selected
 profile. **Restore local draft** can recover an older unnamed draft; the
 adjacent cross keeps the current work instead. File exchange also provides
-portable snapshots. The notecard save icon creates an **Aurora IK - <project>**
+portable snapshots. The notecard save icon creates an **HGE IK - <project>**
 card in the inventory's Notecards folder. File and notecard loading are in the
 new-project menu above the tabs. Both formats carry the same versioned project, bounded to
 64 KiB. Inventory writes happen only on request.
@@ -168,7 +168,7 @@ bindings. No animation-stop, script-stop or script-activation message is sent.
 designation. Click any prim of the source linkset, or use the single prim
 already selected in Edit. Sitting is unnecessary. Escape cancels designation;
 the pending-request cross cancels a transfer. The source must contain the
-current IK companion. The Aurora bridge updates to version 1.33 to relay this
+current IK companion. The HGE bridge updates to version 1.33 to relay this
 explicit targeted request.
 
 The viewer requests a fresh full declaration using a dedicated nonce and zero
@@ -648,7 +648,7 @@ for compatibility, although the authoring interface currently offers only
 own-avatar bones. Each link target is scoped to its declared object root;
 an external target does not need to publish its own IK declaration.
 
-Protocol `auroraIK/5` sends bounded base64 fragments (up to 512 characters
+Protocol `hgeIK/5` sends bounded base64 fragments (up to 512 characters
 of data per message), an authenticated nonce, revision, bundle ID, activation epoch, enabled
 state, selected profile, per-binding activation generations, disabled-bone
 bitmask and virtual-control clock. Full definitions commit
@@ -685,7 +685,7 @@ editor suppression and unresolved/duplicate prim names. It adds no discovery
 or property queries and does not include authentication IDs or full rig data.
 
 The complete export uses `rig-contacts.lsl` for simple contacts as well as
-virtual rigs. The driver and every observer use the same `auroraIK/5`
+virtual rigs. The driver and every observer use the same `hgeIK/5`
 contract. Earlier prototype scripts are unsupported; replace their complete
 source with a new export.
 Each compatible viewer receives definitions and solves them for the affected
@@ -693,11 +693,11 @@ avatar using that PC's current animation, shape and object transforms.
 Unmodified viewers do not apply these corrections. The rider does not need
 to run a compatible viewer for observers to see the scripted effects.
 
-There is no simulator IK registry. The viewer installs **#Aurora Bridge IK**
+There is no simulator IK registry. The viewer installs **#HGE Bridge IK**
 as a third script in its existing bridge attachment, independently of movement
 and read-only services. On an authenticated relay handshake after login, arrival,
 region crossing or relay restart, the viewer asks it to discover regional sources
-once. The script emits `auroraIKDiscover|<relay session UUID>` with `llRegionSay`
+once. The script emits `hgeIKDiscover|<relay session UUID>` with `llRegionSay`
 on channel `-190018107`. Only publishers with a seated rider or worn attachment
 reply. An object also announces when its use or configuration changes.
 Replies to a regional discovery are scheduled after a random delay of 0–0.5
@@ -719,7 +719,7 @@ the old bundle cannot acknowledge the replacement.
 Only currently occupied seats and actually worn attachments are candidates.
 An unused object's availability announcement or unsolicited data is discarded,
 without creating a session, storing a definition or adding it to chat history.
-The companion announces `auroraIKAvailable|<bundle UUID>|<user UUID JSON array>`
+The companion announces `hgeIKAvailable|<bundle UUID>|<user UUID JSON array>`
 regionally on the negative channel when usage begins; it never sends rig data
 in that announcement. Listening bridges forward the event privately to their
 viewers. The viewer requests data only after verifying a listed user's actual
@@ -752,17 +752,17 @@ Excess, invalid and ignored traffic is discarded rather than saved as chat.
 
 The viewer sends a negative-channel `ScriptDialogReply` to its worn bridge root
 on channel `-190018106`, index 0. An authenticated relay session routes either
-`auroraIKRelay|<session UUID>|discover` or:
+`hgeIKRelay|<session UUID>|discover` or:
 
 ```text
-auroraIKRelay|<session UUID>|observe|<root UUID>|<affected avatar UUID>|<nonce UUID>|<cached bundle UUID or zero UUID>
+hgeIKRelay|<session UUID>|observe|<root UUID>|<affected avatar UUID>|<nonce UUID>|<cached bundle UUID or zero UUID>
 ```
 
 The relay's owner-filtered listener verifies the session and forwards the request
 to the publisher using `llRegionSayTo` on channel `-190018107`:
 
 ```text
-auroraIKObserve|<root UUID>|<affected avatar UUID>|<nonce UUID>|<cached bundle UUID or zero UUID>
+hgeIKObserve|<root UUID>|<affected avatar UUID>|<nonce UUID>|<cached bundle UUID or zero UUID>
 ```
 
 The publisher checks that the bridge's owner is an avatar in its region and that
@@ -778,7 +778,7 @@ must still be its wearer. This also permits discovery when the companion is
 installed after the viewer has already probed the seated object.
 `llRegionSayTo(bridge, -190018107, ...)` delivers full definitions only to the
 requesting bridge. The relay forwards each packet using `llOwnerSay` with
-`<auroraIKRelay><session>|<original sender>|<original owner>|<message></auroraIKRelay>`.
+`<hgeIKRelay><session>|<original sender>|<original owner>|<message></hgeIKRelay>`.
 The viewer consumes only messages from its exact worn bridge root and current
 relay session, then validates the original source with the ordinary source and
 byte-budget checks. Raw envelopes never reach chat or logs. Adaptive fragment
@@ -789,7 +789,7 @@ bundles. Up to 128 pending requests are retained, subject to free script memory;
 records are removed after completion or abandoned-request expiry without
 invalidating viewer data.
 
-Each `auroraIK/5 ` packet contains the affected `avatar` UUID and:
+Each `hgeIK/5 ` packet contains the affected `avatar` UUID and:
 `nonce`, monotonically increasing `revision`, `bundle`, non-nil `epoch`, `enabled`, `mask`, selected `profile`, per-binding `cycles`
 and elapsed control `time`. Full definitions additionally contain zero-based
 `part`, `count` and base64 `data`; state-only packets omit those three fields.
@@ -797,7 +797,7 @@ Definition bounds are described above. Nonces belong to a
 single viewer, affected avatar, root and region session. Out-of-order parts
 commit atomically; old revisions/nonces cannot resurrect released state.
 After a complete definition, no data is sent while state stays unchanged.
-Phase changes broadcast one small `auroraIKState/1 ` JSON event to listening
+Phase changes broadcast one small `hgeIKState/1 ` JSON event to listening
 bridges, including explicit off messages. It carries the same state fields as
 a snapshot header except `avatar` and `nonce`: original root identity and actual
 parentage identify existing sessions. Old revisions cannot undo newer state.
@@ -827,7 +827,7 @@ The own-avatar editor and its script-IK mask do not freeze remote avatars.
 
 ## Offline validation
 
-`AURORA_DEMO_IK_EDIT=1|move|release` reuses the synthetic motorcycle and
+`HGE_DEMO_IK_EDIT=1|move|release` reuses the synthetic motorcycle and
 opens the editor at frame 420. `move` edits the left palm position and
 orientation. `release` makes that edit, then closes at frame 720 without
 standing the rider, so the original motorcycle contacts must return.
@@ -846,7 +846,7 @@ and proposed first-profile name respectively. No implicit entry appears.
 `links-add`, `links-bone-pick`, `links-bone`, `links-prim` and `links-visible`
 show the guided target choices, the locked-source designation step, saved
 own-bone/prim associations and the visibility tab. `links-menu` opens the
-row's Aurora pencil menu; `links-pose` shows selected-source details in Bindings.
+row's HGE pencil menu; `links-pose` shows selected-source details in Bindings.
 `links-multiple` binds one wrist independently to Left and Right with 40/60%
 weights and expands the second association's calibration.
 `links-offsets` selects the right wrist, binds Right and opens the offsets/contact

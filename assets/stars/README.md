@@ -1,7 +1,7 @@
 # Night sky stars
 
 The viewer draws its night sky from two files, built into the executable
-(`crates/aurora-render/src/stars.rs`):
+(`crates/hge-render/src/stars.rs`):
 
 - `stars.bin`: the 8,795 stars of visual magnitude 6.5 or brighter (the
   stars visible to the naked eye under a dark sky): right ascension,

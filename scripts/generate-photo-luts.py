@@ -3,7 +3,7 @@
 Input: a folder of .cube files (Adobe / Resolve "Cube LUT Specification"
 1.0, 3D tables only), or a pack of the older 16-bit format (AURLUTS1) to
 convert. Output: one pack file, read by
-aurora-viewer/src/snapshot/lut_packs.rs (keep the two formats in step).
+hge-viewer/src/snapshot/lut_packs.rs (keep the two formats in step).
 
 Each table keeps its size. Its colours are mapped from its domain to 0..1,
 clamped there and stored as 8-bit values: the photo's look samples an 8-bit

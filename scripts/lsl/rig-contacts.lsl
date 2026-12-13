@@ -1,4 +1,4 @@
-// Aurora rig contacts: shared observer protocol 5.
+// HGE rig contacts: shared observer protocol 5.
 // Place one publisher in the ROOT prim of a seat or an owned attachment.
 // Observers read definitions; only seated avatars / the wearer are affected.
 string RIG = "";
@@ -78,7 +78,7 @@ announce()
     list users = activeUsers();
     if (validData && llGetListLength(users) <= 16
         && (llGetListLength(users) > 0 || llGetListLength(declaredUsers) > 0))
-        llRegionSay(DISCOVERY, "auroraIKAvailable|" + (string)bundle + "|" + llList2Json(JSON_ARRAY, users));
+        llRegionSay(DISCOVERY, "hgeIKAvailable|" + (string)bundle + "|" + llList2Json(JSON_ARRAY, users));
     declaredUsers = users;
 }
 
@@ -149,7 +149,7 @@ prepare()
     {
         payload = "";
         ends = [];
-        llOwnerSay("Aurora IK: the rig definition exceeds 8192 UTF-8 bytes.");
+        llOwnerSay("HGE IK: the rig definition exceeds 8192 UTF-8 bytes.");
         return;
     }
     // The viewer resolves each root/link pair. Never rebuild target JSON in LSL.
@@ -160,7 +160,7 @@ prepare()
     {
         payload = "";
         ends = [];
-        llOwnerSay("Aurora IK: rig data exceeds the supported limits.");
+        llOwnerSay("HGE IK: rig data exceeds the supported limits.");
         return;
     }
     validData = TRUE;
@@ -257,7 +257,7 @@ emit()
         body = llJsonSetValue(body, ["data"],
             llStringToBase64(llGetSubString(payload, first, llList2Integer(ends, last))));
     }
-    llRegionSayTo(peer, DISCOVERY, "auroraIK/5 " + body);
+    llRegionSayTo(peer, DISCOVERY, "hgeIK/5 " + body);
 }
 
 sample(integer index)
@@ -291,7 +291,7 @@ replyDiscoveries()
             if (llGetAgentSize(llGetOwnerKey(destination)) != ZERO_VECTOR
                 && llGetListLength(users) > 0 && llGetListLength(users) <= 16)
                 llRegionSayTo(destination, DISCOVERY,
-                    "auroraIKAvailable|" + (string)bundle + "|" + llList2Json(JSON_ARRAY, users));
+                    "hgeIKAvailable|" + (string)bundle + "|" + llList2Json(JSON_ARRAY, users));
             discoveryQueue = llDeleteSubList(discoveryQueue, i, i + 1);
         }
 }
@@ -368,7 +368,7 @@ publish()
         "mask", disabledMask, "time", llGetTime() - started, "profile", profile]);
     stateBody = llJsonSetValue(stateBody, ["cycles"], llList2Json(JSON_ARRAY, cycles));
     if (llGetListLength(activeUsers()) != 0 || llGetListLength(declaredUsers) != 0)
-        llRegionSay(DISCOVERY, "auroraIKState/1 " + stateBody);
+        llRegionSay(DISCOVERY, "hgeIKState/1 " + stateBody);
     integer i;
     for (i = 0; i < llGetListLength(peers); i += STRIDE)
     {
@@ -385,7 +385,7 @@ default
     {
         if (llGetLinkNumber() > 1)
         {
-            llOwnerSay("Aurora rig contacts: place this script in the ROOT prim.");
+            llOwnerSay("HGE rig contacts: place this script in the ROOT prim.");
             return;
         }
         epoch = llGenerateKey();
@@ -404,7 +404,7 @@ default
         if (channel != DISCOVERY || llGetAgentSize(llGetOwnerKey(id)) == ZERO_VECTOR) return;
         list fields = llParseStringKeepNulls(message, ["|"], []);
         integer count = llGetListLength(fields);
-        if (llList2String(fields, 0) == "auroraIKDiscover" && count == 2)
+        if (llList2String(fields, 0) == "hgeIKDiscover" && count == 2)
         {
             integer previous = llListFindList(discoveries, [id]);
             if (previous != -1 && llGetTime() - llList2Float(discoveries, previous + 1) < 5.0) return;
@@ -422,8 +422,8 @@ default
             }
             return;
         }
-        integer editing = llList2String(fields, 0) == "auroraIKEdit";
-        if ((!editing && llList2String(fields, 0) != "auroraIKObserve") || count != 5) return;
+        integer editing = llList2String(fields, 0) == "hgeIKEdit";
+        if ((!editing && llList2String(fields, 0) != "hgeIKObserve") || count != 5) return;
         key avatar = llList2Key(fields, 2);
         if (llList2Key(fields, 1) != llGetKey()) return;
         if (editing)
@@ -468,7 +468,7 @@ default
             integer mask = profileMask(selected);
             if (mask < 0 || llJsonGetValue(payload, ["profiles"]) == JSON_INVALID)
             {
-                llOwnerSay("Aurora IK: unknown profile '" + selected + "'.");
+                llOwnerSay("HGE IK: unknown profile '" + selected + "'.");
                 return;
             }
             applyState(TRUE, selected, mask);

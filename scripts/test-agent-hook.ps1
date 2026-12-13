@@ -52,8 +52,8 @@ function ConvertTo-JsonText([string]$Text) {
 }
 
 function New-HookInput([string]$Tool, [string]$Command) {
-    '{"session_id":"test","transcript_path":"C:\\Users\\someone\\.claude\\projects\\aurora\\test.jsonl",' +
-    '"cwd":"C:\\Aurora-Viewer\\work\\some-task","permission_mode":"default","hook_event_name":"PreToolUse",' +
+    '{"session_id":"test","transcript_path":"C:\\Users\\someone\\.claude\\projects\\hge\\test.jsonl",' +
+    '"cwd":"C:\\HyperGrid-Explorer\\work\\some-task","permission_mode":"default","hook_event_name":"PreToolUse",' +
     '"tool_name":"' + $Tool + '","tool_input":{"command":' + (ConvertTo-JsonText $Command) +
     ',"description":"What the command does"},"tool_use_id":"toolu_test"}'
 }
@@ -154,23 +154,23 @@ $cases = @(
     # a Windows path whose \n is two characters, not a new line
     @{ Tool = 'PowerShell'; Command = 'Get-Content .\ngrep -r foo'; Expect = $pass }
     # --- tests: the whole workspace
-    @{ Tool = 'Bash'; Command = 'cargo test -p aurora-render staging_round_trip -- --ignored'; Expect = $tests }
-    @{ Tool = 'PowerShell'; Command = 'Set-Location C:\Aurora-Viewer\work\some-task; cargo test --package aurora-i18n'; Expect = $tests }
-    @{ Tool = 'Bash'; Command = 'cargo test -paurora-net'; Expect = $tests }
-    @{ Tool = 'PowerShell'; Command = "`$env:RUST_BACKTRACE = '1'; cargo t -p aurora-viewer chat 2>&1 | Select-Object -Last 20"; Expect = $tests }
-    @{ Tool = 'PowerShell'; Command = 'Measure-Command { cargo test -p aurora-prim }'; Expect = $tests }
-    @{ Tool = 'PowerShell'; Command = '$out = cargo.exe test --locked -p aurora-net'; Expect = $tests }
+    @{ Tool = 'Bash'; Command = 'cargo test -p hge-render staging_round_trip -- --ignored'; Expect = $tests }
+    @{ Tool = 'PowerShell'; Command = 'Set-Location C:\HyperGrid-Explorer\work\some-task; cargo test --package hge-i18n'; Expect = $tests }
+    @{ Tool = 'Bash'; Command = 'cargo test -phge-net'; Expect = $tests }
+    @{ Tool = 'PowerShell'; Command = "`$env:RUST_BACKTRACE = '1'; cargo t -p hge-viewer chat 2>&1 | Select-Object -Last 20"; Expect = $tests }
+    @{ Tool = 'PowerShell'; Command = 'Measure-Command { cargo test -p hge-prim }'; Expect = $tests }
+    @{ Tool = 'PowerShell'; Command = '$out = cargo.exe test --locked -p hge-net'; Expect = $tests }
     @{ Tool = 'Bash'; Command = 'cargo test --workspace render_thread'; Expect = $pass }
     @{ Tool = 'Bash'; Command = 'cargo test --workspace --locked'; Expect = $pass }
     @{ Tool = 'Bash'; Command = 'cargo test --profile ci --workspace chat -- --test-threads 4'; Expect = $pass }
     @{ Tool = 'Bash'; Command = 'cargo test --release --manifest-path fuzz/Cargo.toml --lib'; Expect = $pass }
-    @{ Tool = 'PowerShell'; Command = 'cargo run -p aurora-viewer -- --title "Test some-task"'; Expect = $pass }
+    @{ Tool = 'PowerShell'; Command = 'cargo run -p hge-viewer -- --title "Test some-task"'; Expect = $pass }
     @{ Tool = 'PowerShell'; Command = 'cargo clippy --workspace --all-targets --locked -- -D warnings'; Expect = $pass }
-    @{ Tool = 'Bash'; Command = 'cargo build -p aurora-updater'; Expect = $pass }
+    @{ Tool = 'Bash'; Command = 'cargo build -p hge-updater'; Expect = $pass }
     # --- one toolchain
     @{ Tool = 'Bash'; Command = 'cargo +nightly build'; Expect = $toolchain }
     @{ Tool = 'PowerShell'; Command = 'cargo +1.99.0 clippy --workspace'; Expect = $toolchain }
-    @{ Tool = 'Bash'; Command = 'cd crates/aurora-net && cargo +stable test --workspace'; Expect = $toolchain }
+    @{ Tool = 'Bash'; Command = 'cd crates/hge-net && cargo +stable test --workspace'; Expect = $toolchain }
     @{ Tool = 'Bash'; Command = 'cd fuzz && cargo +nightly fuzz run -O mesh --features libfuzzer'; Expect = $pass }
     # --- the compiler wrapper
     @{ Tool = 'Bash'; Command = 'RUSTC_WRAPPER= cargo build'; Expect = $wrapper }
@@ -191,14 +191,14 @@ $cases = @(
     # the same text with spaces, as another JSON writer would print it
     @{ Json = '{ "tool_name": "Bash", "tool_input": { "command": "grep -r foo ." } }'; Expect = $search }
     # a long script (a file written through a here-document): fast, and read to its end
-    @{ Tool = 'Bash'; Command = ("echo line`n" * 20000) + 'cargo test -p aurora-net'; Expect = $tests; Long = $true }
+    @{ Tool = 'Bash'; Command = ("echo line`n" * 20000) + 'cargo test -p hge-net'; Expect = $tests; Long = $true }
     # --- a hook that cannot run lets everything through, it never refuses
     # everything: its file is missing, or an older bash stops on its syntax
-    @{ Tool = 'Bash'; Command = 'cargo test -p aurora-net'; Project = 'missing'; Expect = $pass }
-    @{ Tool = 'Bash'; Command = 'cargo test -p aurora-net'; Project = 'broken'; Expect = $pass }
+    @{ Tool = 'Bash'; Command = 'cargo test -p hge-net'; Project = 'missing'; Expect = $pass }
+    @{ Tool = 'Bash'; Command = 'cargo test -p hge-net'; Project = 'broken'; Expect = $pass }
 )
 
-$temp = Join-Path ([IO.Path]::GetTempPath()) "aurora-hook-test-$([Guid]::NewGuid().ToString('N'))"
+$temp = Join-Path ([IO.Path]::GetTempPath()) "hge-hook-test-$([Guid]::NewGuid().ToString('N'))"
 $withRg = Join-Path $temp 'with-rg'
 $withoutRg = Join-Path $temp 'without-rg'
 $projects = @{ missing = (Join-Path $temp 'missing'); broken = (Join-Path $temp 'broken') }

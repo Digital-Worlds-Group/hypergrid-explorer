@@ -1,8 +1,8 @@
 <!--
 News of the HyperGrid Explorer login screen, in English.
 
-HyperGrid Explorer is built from Aurora Viewer; these files replace Aurora's
-news, which are about Aurora's own releases. They are built into the viewer
+HyperGrid Explorer is built from HyperGrid Explorer; these files replace HGE's
+news, which are about HGE's own releases. They are built into the viewer
 (news/markdown.rs reads them); the viewer fetches no news feed until the fork
 publishes its own (links.rs NEWS_FEED).
 

@@ -1,10 +1,10 @@
-# Aurora 3D
+# HGE 3D
 
-`aurora-3d.glb` is the detailed model supplied by the user for material
+`hge-3d.glb` is the detailed model supplied by the user for material
 previews: 2,342 triangles, with its original extruded geometry and UVs.
 It is self-contained, including its PNG texture.
 
-The scene, nodes and meshes are named **Aurora 3D**. The material, textures,
+The scene, nodes and meshes are named **HGE 3D**. The material, textures,
 images, buffers, buffer views, accessors and samplers share that prefix;
 none of the previous model names remain in their metadata.
 
@@ -26,4 +26,4 @@ the animation are untouched. The author, the source and the licence stay in
 the file's `asset.extras`, with a note of these changes.
 
 The viewer reads the mesh, its morph target and its texture
-(`crates/aurora-viewer/src/scene/spinning_cat.rs`); it moves the cat itself.
+(`crates/hge-viewer/src/scene/spinning_cat.rs`); it moves the cat itself.

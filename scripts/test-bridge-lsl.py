@@ -15,7 +15,7 @@ from pathlib import Path
 import lummao
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "crates/aurora-viewer/src/world/bridge"
+SOURCE = Path(__file__).resolve().parents[1] / "crates/hge-viewer/src/world/bridge"
 OWNER = lummao.Key("00000000-0000-0000-0000-000000000001")
 # Hex letters in the first digits exercise the channel derivation.
 ROOT = lummao.Key("1a2b3c4d-0000-0000-0000-000000000002")
@@ -174,7 +174,7 @@ class Simulator:
             await self.event("http_request", self.requests[-1], method, "https://sim.example.invalid/cap/test")
 
     async def probe(self, owner=OWNER, channel=DISCOVERY, message=None):
-        await self.event("listen", channel, "", owner, message or f"auroraHello|{ROOT}")
+        await self.event("listen", channel, "", owner, message or f"hgeHello|{ROOT}")
 
 
 class BridgeScripts(unittest.IsolatedAsyncioTestCase):
@@ -204,7 +204,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(parameters[28], [""])
             await sim.event("attach", NULL)
 
-    async def test_cold_start_and_url_grants_are_silent_without_aurora(self):
+    async def test_cold_start_and_url_grants_are_silent_without_hge(self):
         for filename in SCRIPTS:
             with self.subTest(script=filename):
                 sim = Simulator(filename)
@@ -213,7 +213,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                 await sim.event("timer")
                 self.assertEqual(sim.messages, [])
 
-    async def test_url_denials_and_retries_are_silent_without_aurora(self):
+    async def test_url_denials_and_retries_are_silent_without_hge(self):
         for filename in SCRIPTS[:2]:
             with self.subTest(script=filename):
                 sim = Simulator(filename)
@@ -233,7 +233,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                 await sim.probe(owner=OTHER)
                 await sim.probe(channel=DISCOVERY - 1)
                 await sim.probe(channel=LEGACY_DISCOVERY)
-                await sim.probe(message=f"auroraHello|{OTHER}")
+                await sim.probe(message=f"hgeHello|{OTHER}")
                 self.assertEqual(sim.messages, [])
                 await sim.probe()
                 self.assertEqual(len(sim.messages), 1)
@@ -252,10 +252,10 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                 await sim.probe()
                 await sim.grant()
                 if filename == "bridge.lsl":
-                    self.assertFalse(any("<auroraBridge>" in text for text in sim.messages))
+                    self.assertFalse(any("<hgeBridge>" in text for text in sim.messages))
                     sim.permissions = PERMISSIONS
                     await sim.event("run_time_permissions", PERMISSIONS)
-                self.assertTrue(any("<auroraBridge>" in text or "<auroraBridgeQuery>" in text for text in sim.messages))
+                self.assertTrue(any("<hgeBridge>" in text or "<hgeBridgeQuery>" in text for text in sim.messages))
 
     async def test_region_changes_stay_silent_on_an_unsupported_viewer(self):
         for filename in SCRIPTS:
@@ -268,7 +268,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                     await sim.grant()
                     self.assertEqual(sim.messages, [])
 
-    async def test_confirmed_aurora_survives_duplicate_region_events_without_a_probe(self):
+    async def test_confirmed_hge_survives_duplicate_region_events_without_a_probe(self):
         for filename in SCRIPTS:
             with self.subTest(script=filename):
                 sim = Simulator(filename)
@@ -280,7 +280,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                     sim.messages.clear()
                     await sim.event("changed", change)
                     await sim.grant()
-                    self.assertEqual(len(sim.messages), 1, "the current Aurora login must be reconnected immediately")
+                    self.assertEqual(len(sim.messages), 1, "the current HGE login must be reconnected immediately")
                     if filename == "ik.lsl":
                         self.assertNotEqual(sim.script.session, previous_session)
                         self.assertEqual(len(sim.listeners), 3, "retired listeners must not accumulate")
@@ -390,7 +390,7 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(sim.messages, [])
                 self.assertEqual(sim.broadcasts, [])
 
-    async def test_current_aurora_commands_still_work_after_discovery(self):
+    async def test_current_hge_commands_still_work_after_discovery(self):
         sim = Simulator("bridge.lsl")
         await sim.start()
         await sim.grant()
@@ -421,15 +421,15 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
         await sim.probe()
         control = private_channel(sim.script.session)
         self.assertNotEqual(control, DISCOVERY)
-        await sim.event("listen", LEGACY_CONTROL, "", OWNER, f"auroraIKRelay|{sim.script.session}|discover")
+        await sim.event("listen", LEGACY_CONTROL, "", OWNER, f"hgeIKRelay|{sim.script.session}|discover")
         self.assertEqual(sim.broadcasts, [], "commands on the old fixed channel are ignored")
-        await sim.event("listen", control, "", OWNER, f"auroraIKRelay|{sim.script.session}|discover")
+        await sim.event("listen", control, "", OWNER, f"hgeIKRelay|{sim.script.session}|discover")
         # Only the seat in use and the wearer's own attachments are asked.
-        discover = f"auroraIKDiscover|{sim.script.session}"
+        discover = f"hgeIKDiscover|{sim.script.session}"
         self.assertEqual(sim.regionwide, [])
         self.assertEqual(sorted(sim.broadcasts), sorted([(SEAT, IK_CHANNEL, discover), (OWNER, IK_CHANNEL, discover)]))
-        await sim.event("listen", IK_CHANNEL, "", OTHER, "auroraIKAvailable|test")
-        self.assertTrue(sim.messages[-1].startswith("<auroraIKRelay>"))
+        await sim.event("listen", IK_CHANNEL, "", OTHER, "hgeIKAvailable|test")
+        self.assertTrue(sim.messages[-1].startswith("<hgeIKRelay>"))
         # A crossing draws a new session, and with it a new command channel.
         await sim.event("changed", REGION)
         self.assertNotEqual(private_channel(sim.script.session), control)
@@ -442,8 +442,8 @@ class BridgeScripts(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sim.messages, [])
         sim = Simulator("ik.lsl")
         await sim.start()
-        await sim.event("listen", private_channel(sim.script.session), "", OWNER, f"auroraIKRelay|{sim.script.session}|discover")
-        await sim.event("listen", IK_CHANNEL, "", OTHER, "auroraIKAvailable|test")
+        await sim.event("listen", private_channel(sim.script.session), "", OWNER, f"hgeIKRelay|{sim.script.session}|discover")
+        await sim.event("listen", IK_CHANNEL, "", OTHER, "hgeIKAvailable|test")
         self.assertEqual(sim.messages, [])
         self.assertEqual(sim.broadcasts, [])
 

@@ -57,8 +57,8 @@ foreach ($name in $PrRequiredSections) {
 # the issue line
 Assert-Complete ($good -replace 'Refs #2089', 'No issue (follows #2063)') 'No issue with a note'
 Assert-Complete ($good -replace 'Refs #2089', 'Closes #12') 'Closes'
-Assert-Complete ($good -replace 'Refs #2089', 'Fixes Aurora-Viewer/Aurora-Viewer#12') 'a cross-repository reference'
-Assert-Complete ($good -replace 'Refs #2089', 'Refs https://github.com/Aurora-Viewer/Aurora-Viewer/issues/12') 'an issue link'
+Assert-Complete ($good -replace 'Refs #2089', 'Fixes Digital-Worlds-Group/hypergrid-explorer#12') 'a cross-repository reference'
+Assert-Complete ($good -replace 'Refs #2089', 'Refs https://github.com/Digital-Worlds-Group/hypergrid-explorer/issues/12') 'an issue link'
 Assert-Misses ($good -replace 'Refs #2089', 'Closes #') 'the template issue line left as is' @('still the template''s `Closes #`')
 Assert-Misses ($good -replace 'Refs #2089', 'Follow-up to #2620.') 'a follow-up sentence' @('put `Refs #2620` on the first line')
 Assert-Misses ($good -replace 'Refs #2089', '<!-- Refs #1 -->') 'an issue line in a comment' @('`No issue` is perfectly fine')
@@ -84,7 +84,7 @@ Assert-Pr ((@(Get-PrDescriptionProblems 'No issue')[0]).Contains('TEMPLATE_URL')
 
 # the comment
 $comment = Format-PrDescriptionComment @('A.', 'See [it](TEMPLATE_URL).') 'https://example.org/t' '2026-11-11' 'someone'
-Assert-Pr ($comment.StartsWith('## Changes requested')) 'The comment must open with "## Changes requested" (Aurora Tools PR panel).'
+Assert-Pr ($comment.StartsWith('## Changes requested')) 'The comment must open with "## Changes requested" (HGE Tools PR panel).'
 Assert-Pr ($comment.TrimEnd().EndsWith($PrDescriptionMarker)) 'The comment must end with its marker.'
 Assert-Pr ($comment -match '(?m)^1\. A\.$' -and $comment.Contains('2. See [it](https://example.org/t).')) 'The comment numbers each missing part and links the template.'
 Assert-Pr ($comment.Contains('Hi @someone') -and $comment.Contains('2 things')) 'The comment greets the author and counts the points.'

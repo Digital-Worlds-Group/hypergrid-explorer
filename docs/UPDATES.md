@@ -16,7 +16,7 @@ a grey veil. A required offer shows only Quit and Update; neither Esc nor a
 click outside can close it. The login button stays disabled as long as this
 update is required.
 
-**Grace period** ([#3014](https://github.com/Aurora-Viewer/Aurora-Viewer/issues/3014)).
+**Grace period** ([#3014](https://github.com/Digital-Worlds-Group/hypergrid-explorer/issues/3014)).
 Below a new minimum version, the viewer may still log in for the release's
 grace period: 12 hours unless the policy says otherwise (`grace_hours`).
 It counts from the first time this installation sees that minimum (saved in
@@ -29,7 +29,7 @@ cut. The Legacy Viewer blocks at once, as a release with `grace_hours: 0`
 does.
 
 The modes take up the choices of the Legacy Viewer's `UpdaterServiceSetting`:
-required only, ask, download automatically. Aurora chooses "Ask before
+required only, ask, download automatically. HGE chooses "Ask before
 downloading" by default, to meet the request for an offer at launch;
 The Legacy Viewer chooses 0. The automatic mode prepares the files and waits for
 the user's agreement before quitting and restarting their session.
@@ -58,7 +58,7 @@ main a few days before a stable version, to catch crashes before everyone.
   below the stable version of its number, so a beta tester moves on to
   v0.7.7 (or any later stable) once it is out, then to the next betas.
   The beta's update policy takes over the thresholds of the newest stable
-  tag (`Aurora-Update-Policy` line), under its own version, raised to those
+  tag (`HGE-Update-Policy` line), under its own version, raised to those
   of `update-policy.json` at the tagged commit, as a release does; a
   minimum the beta itself does not reach is left out.
 - **Retention.** `scripts/nightly-prune.ps1` keeps the ten newest betas and
@@ -90,16 +90,16 @@ tried locally with `scripts/test-update.ps1 -Beta`
 
 The Release workflow publishes together:
 
-- `Aurora-Viewer-vX.Y.Z-windows-x64.zip`, with a single root folder of that name;
+- `HyperGrid-Explorer-vX.Y.Z-windows-x64.zip`, with a single root folder of that name;
 - its `.zip.sha256` file, in the format `hash  zip-name`;
-- `aurora-update-policy.json`: `schema: 1`, `version: X.Y.Z`,
+- `hge-update-policy.json`: `schema: 1`, `version: X.Y.Z`,
   `minimum_supported_version`, `cache_invalidation_before` and
   `settings_reset_before`: `null` or a stable SemVer version ≤ X.Y.Z;
   optionally `grace_hours`, 0 to 72 (absent: 12, above);
-- `Aurora-Viewer-vX.Y.Z-windows-x64-symbols.zip` and its `.zip.sha256`: the
+- `HyperGrid-Explorer-vX.Y.Z-windows-x64-symbols.zip` and its `.zip.sha256`: the
   exe's crash symbols ([crash reports](BUG_REPORTING.md#crash-symbols)),
   never downloaded by the viewer, which looks for the package's exact name;
-- then `Aurora-Viewer-vX.Y.Z-linux-x64.tar.gz` and its `.tar.gz.sha256`,
+- then `HyperGrid-Explorer-vX.Y.Z-linux-x64.tar.gz` and its `.tar.gz.sha256`,
   built on Ubuntu 24.04 by a second job and added once the release exists:
   a failed Linux build leaves the Windows release published.
 
@@ -117,7 +117,7 @@ update. The preferences and the skipped tag do not remove this check.
 Changing this policy is a release decision reviewed in a PR; it takes
 effect at the next release.
 
-In **aurora-tools.cmd → Manage releases → Create a release**, the Minimum
+In **hge-tools.cmd → Manage releases → Create a release**, the Minimum
 version, Cache and Settings choices come before the confirmation. The
 minimum keeps the current one by default (the higher of `update-policy.json`
 and the last stable tag), can require the release's own version (every
@@ -136,18 +136,18 @@ threshold: every earlier installation will have to apply it. The previous
 thresholds are taken over from the last annotated stable tag, including for
 a user who skips releases. They no longer apply once this version is
 installed.
-The tag contains an `Aurora-Update-Policy: {…}` line; the workflow validates
+The tag contains an `HGE-Update-Policy: {…}` line; the workflow validates
 it with `scripts/write-update-policy.ps1` before publishing the policy file.
 A tag created by hand without this line uses the thresholds of the versioned
 file. To also keep the choices made earlier in the tools, use an annotated
 tag with this line (or copy the thresholds into the versioned file).
 The interface announces separately what happens to the cache and to the
-settings, both before the download and before "Install and restart Aurora".
+settings, both before the download and before "Install and restart HGE".
 
 Old releases without a hash or a manifest go through their page for a manual
 installation. Platforms other than Windows remain out of scope. The current
 ZIP is kept: Velopack was studied, but its chain of packages and installers
-is not that of the Aurora releases.
+is not that of the HGE releases.
 
 ## Replacement and rollback
 
@@ -167,25 +167,25 @@ errors offer the release page.
 
 Settings, layout, accounts and cache are outside the replaced folder. If the
 policy requires it, the helper moves the cache and/or `settings.json` to a
-sibling backup `*.aurora-before-update-<UUID>`, after the parent has closed.
+sibling backup `*.hge-before-update-<UUID>`, after the parent has closed.
 This also works if the profile and the installation are on different disks.
 The new viewer recreates its cache and its default settings; the other files
 of the profile are kept. If the first start fails, the newly created data
 is removed and the backups are restored. On success, these backups are
 deleted; a clean-up error keeps them for recovery and does not trigger a
 rollback. A sudden interruption of the PC can prevent the automatic
-rollback; `.aurora-update-<UUID>/backup`, next to the installation, keeps
+rollback; `.hge-update-<UUID>/backup`, next to the installation, keeps
 the old version. Do not delete it before having restored the installed
 folder. Failed transactions are kept for diagnosis; the new instance cleans
 up the successful transactions after the helper has finished.
 
 ## Validation
 
-`cargo test -p aurora-updater`: loopback HTTP server and throwaway packages
+`cargo test -p hge-updater`: loopback HTTP server and throwaway packages
 for SemVer, required update, tampered hash, incomplete transfer,
 cancellation, dangerous ZIP, lock, backup and rollback of the package and of
 the data. `scripts/test-update-policy.ps1` checks the release choices (minimum
 version included, typed or refused), their carry-over into an annotated tag and the refusal of an invalid threshold,
 without touching the current repository. The visual demo downloads nothing
-(`AURORA_DEMO_UPDATE`). The human test with two real executables is
+(`HGE_DEMO_UPDATE`). The human test with two real executables is
 described in [TESTING.md](TESTING.md#interface).

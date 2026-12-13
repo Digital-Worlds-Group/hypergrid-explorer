@@ -21,7 +21,7 @@ The starting motorcycle declaration contains `drive` (both wrists) and
 `gas_only` (right wrist). Both reuse the same binding data; changing profile
 does not duplicate offsets or restart a contact that is common to both.
 
-The viewer automatically installs a separate **#Aurora Bridge IK** script.
+The viewer automatically installs a separate **#HGE Bridge IK** script.
 On region arrival it asks, once, the objects avatars sit on and your own
 attachments, each one directly, never the whole region; other avatars' worn
 publishers show at their next announcement. The motorcycle announces as soon as somebody sits and returns
@@ -56,7 +56,7 @@ Use `EXTERNAL_CONTROL = FALSE` only to start the first profile automatically
 while seated/worn. IK Edit itself stays independent of these commands.
 
 Keep the main script's `llStartAnimation("accel_F")` at the existing throttle
-event. All viewers receive exactly the same animations. Aurora applies IK
+event. All viewers receive exactly the same animations. HGE applies IK
 after normal animation blending; no fallback animation is filtered or stopped.
 Rotate `Right` at that same event so its bound wrist follows the moving grip.
 [motorcycle-throttle.lsl](../scripts/lsl/motorcycle-throttle.lsl) can consume
@@ -66,7 +66,7 @@ absolute local rotation from a saved rest pose, pulses for 0.46 seconds,
 and restores the rest pose on stop or reset. `THROTTLE_DEGREES` controls the
 angle; zero `THROTTLE_AXIS` selects the longest local prim axis. A helper
 prim may need an explicit axis. The rest rotation is stored per prim UUID
-in linkset data; remove its `aurora.throttle.rest.<UUID>` entry before a
+in linkset data; remove its `hge.throttle.rest.<UUID>` entry before a
 reset if intentionally recalibrating the grip's neutral rotation.
 
 Offsets are metric in the target prim's axes; prim scale does not resize
@@ -87,8 +87,8 @@ seat, removing the source or relay and changing region drop negotiated data.
 The [shared protocol contract](IK_EDIT.md#compatible-observers-and-lifecycle)
 describes event discovery, nonce/revision validation and the limits of detecting
 a silent stopped script without polling. There is one supported wire protocol,
-`auroraIK/5`.
+`hgeIK/5`.
 
-Offline checks use `AURORA_DEMO_HAND_IK=1|moving|release|observer|observer-release`.
+Offline checks use `HGE_DEMO_HAND_IK=1|moving|release|observer|observer-release`.
 Real LSL compilation and two-viewer motorcycle behaviour require human
 validation; agents never connect to a grid.

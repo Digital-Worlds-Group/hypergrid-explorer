@@ -1,12 +1,12 @@
-# Aurora Viewer branding and interface
+# HyperGrid Explorer branding and interface
 
-The Aurora interface is **clean, modern and slightly glassy**: dark, calm
+The HGE interface is **clean, modern and slightly glassy**: dark, calm
 surfaces, a single strong accent colour (violet), readable text, crisp and
 consistent icons. Every screen must look polished and finished.
 
 ## Palette
 
-The colours come from `crates/aurora-viewer/src/theme.rs` (`Theme::default`).
+The colours come from `crates/hge-viewer/src/theme.rs` (`Theme::default`).
 In the code, always use the resolved `Palette` (`p.violet`, `p.ink`…),
 **never a hard-coded colour**: a skin can change them, and so can the user,
 from Preferences › Appearance › Skin › Interface colours
@@ -25,7 +25,7 @@ On a chosen background the states and `teal` move in lightness to read
 | violet | `#8B5CF6` | main accent: selection, active button, focus, links |
 | indigo | `#4F46E5` | secondary accent, brand gradients (logo, login background) |
 | teal | `#5EEAD4` | small touch: "active / online" states, positive attention points; clickable links in texts (web, places, avatars, groups in the chat, the bubbles and the profiles) |
-| navy | `#070B1F` | deep background (login screen, auroras) |
+| navy | `#070B1F` | deep background (login screen, hges) |
 | violet_light | `#A78BFA` | violet on a dark background (accent text, hover) |
 | violet_pale | `#C4B5FD` | very light violet (discreet details) |
 | indigo_light | `#818CF8` | light variant of indigo |
@@ -88,23 +88,23 @@ dragging a handle switch to `violet_light`, like any selection.
   windows. Menus, submenus, right-click menus and drop-down lists get this
   glass from a single place (`menu::glaze`, at the end of the frame, in the
   world): a new menu has nothing to do to get it.
-  Gradients are reserved for brand elements (login background, auroras,
+  Gradients are reserved for brand elements (login background, hges,
   fill of the progress bar).
-- **Preferences › Aurora.** The page of what Aurora does differently from
+- **Preferences › HGE.** The page of what HGE does differently from
   the Legacy Viewer carries the brand in two places only: its entry in the
-  category list (edge mark and name in the aurora gradient, from `success`
+  category list (edge mark and name in the hge gradient, from `success`
   through `teal`, `indigo_light` and `violet_light` to `rose`) and the head
-  of the page (the aurora over the `navy` sky, a hairline of the same
+  of the page (the hge over the `navy` sky, a hairline of the same
   gradient along its bottom edge). The settings below keep the cards and
-  controls of the other pages; the choices between Aurora's look and
-  the Legacy Viewer's are a `widgets::segmented` track, Aurora's segment lit in the
+  controls of the other pages; the choices between HGE's look and
+  the Legacy Viewer's are a `widgets::segmented` track, HGE's segment lit in the
   accent and the Legacy Viewer's in `raised`. It is not a precedent for the other
   pages (human's choice, 2026-10-14).
 - **Login screen.** It is the viewer's showcase. The window blur only
   knows the 3D scene, which is absent here: each card (`login::card`)
   therefore redraws under its tint the sky it covers, out of focus
-  (`aurora_bg::frosted`: no stars, aurora rays melted together, ridges
-  softened), with two glows of the aurora (violet, turquoise) that spill
+  (`hge_bg::frosted`: no stars, hge rays melted together, ridges
+  softened), with two glows of the hge (violet, turquoise) that spill
   around it. Its top edge catches the light; the login card carries the
   hairline with the brand gradient. The news sits next to the login card,
   on its row and at its height (the list scrolls), the version above it.
@@ -271,7 +271,7 @@ dragging a handle switch to `violet_light`, like any selection.
   buttons, switches, help badges, warning triangle…) rather than recreating
   them.
 - **Interface texts are short and clear**, in English and French through
-  `aurora_i18n::tr!` (see [TRANSLATING.md](TRANSLATING.md)); English is the
+  `hge_i18n::tr!` (see [TRANSLATING.md](TRANSLATING.md)); English is the
   fallback. A tooltip explains every option whose effect is not obvious.
 - **Snapping windows.** A window moved near another one, a bar or an edge
   follows the pointer without a jump. Moving without Alt creates no snap
@@ -297,19 +297,14 @@ Files in [`assets/branding/`](../assets/branding/):
 
 | File | Use |
 |---|---|
-| `aurora-logo.svg` / `.png` (720 px) | full logo in colour, transparent background: README, window icon, login and loading screens, About, system notifications (`LOGO_PNG` of `app.rs`), the Linux desktop icon (`aurora-viewer.svg` of the archive) |
-| `aurora-logo-white.svg` / `.png` (4096 px) | white silhouette: the Aurora menu button of the toolbars (tinted with the palette), monochrome uses on a dark background |
-| `aurora-logo-black.svg` / `.png` (4096 px) | black silhouette: monochrome uses on a light background |
-| `aurora-logo-purple.png` / `aurora-logo-teal.png` (4096 px) | silhouette in violet or in turquoise |
-| `aurora-logo-bg.png` (4096 px) | full logo on a navy background (the only file with an opaque background): square icons that need one (website's Apple touch icon) |
-| `aurora.icns` | full logo on its navy background in Apple's rounded square (an 824 px body with 185 px corners on a 1024 px canvas, 16 to 1024 px, taken from `aurora-logo-bg.png`): icon of `Aurora Viewer.app` on macOS |
-| `aurora.ico` | full logo as a Windows icon (16 to 256 px, taken from `aurora-logo.png`): icon of `aurora-viewer.exe` (embedded by its `build.rs`), "Aurora Tools" and "Aurora PR" shortcuts |
+| `hypergrid-explorer-logo.png` | horizontal logo |
+| `hypergrid-explorer-icon-<size>.png` (16 to 1024 px), `-icon-master.png` | application icon: window icon, About, notifications, packaging |
+| `hypergrid-explorer.ico` | Windows icon of `hge-viewer.exe` (embedded by its `build.rs`) and the "HGE Tools" shortcut |
+| `hypergrid-explorer-background.png` | background image |
+| `hypergrid-explorer-theme/` | colour theme (`colors.css`, `colors.json`) |
 
-The logo is a howling wolf's head in profile, facing up and to the right,
-its mane made of aurora ribbons, in a circle. Its colours: violet `#8B5CF6`
-and indigo `#4F46E5` for the head, turquoise `#5EEAD4` and a deeper
-turquoise `#56CAA9` for the ribbons. Do not distort it, recolour it or add
-an effect to it; the one-colour versions above are the only recolourings.
+There is no macOS `.icns` yet: `scripts/package-macos.ps1` and the release workflow expect
+`hypergrid-explorer.icns`.
 
 ## README buttons
 
@@ -340,7 +335,7 @@ Do not mix them with another icon set.
   outline icons) and `filled/` (1,054 filled icons). This is where an icon
   is chosen; the Tabler site lets you search by keyword.
 - Only the icons in use are embedded in the viewer:
-  `crates/aurora-viewer/assets/icons/tabler/outline/<name>.svg` and
+  `crates/hge-viewer/assets/icons/tabler/outline/<name>.svg` and
   `…/tabler/filled/<name>.svg`.
 - In the code, an icon bears its Tabler name: `eye-off` for the outline
   version, `eye-filled` for the filled version.
@@ -376,10 +371,10 @@ already in use before adding one.
 
 1. Choose the name in `assets/tabler-icons/filled/`, otherwise in
    `assets/tabler-icons/outline/` (e.g. `microphone.svg`).
-2. Copy it into `crates/aurora-viewer/assets/icons/tabler/filled/` (or
+2. Copy it into `crates/hge-viewer/assets/icons/tabler/filled/` (or
    `outline/`).
 3. Add its name to the `FILLED` (or `OUTLINE`) list of
-   `crates/aurora-viewer/src/ui/icons.rs`.
+   `crates/hge-viewer/src/ui/icons.rs`.
 4. Use it with `icons.get("microphone-filled")` (or `icons.get("volume")`
    for an outline icon), tinted by the palette.
 
@@ -394,7 +389,7 @@ profiles is `circle-check-filled` in `success` (trusted site),
 
 The world cursors are drawn from the same Tabler outline icons, in the
 `ink` colour outlined with `bar` to stay readable over any scenery
-(`crates/aurora-viewer/src/cursors.rs`). The rules are those of the Legacy Viewer,
+(`crates/hge-viewer/src/cursors.rs`). The rules are those of the Legacy Viewer,
 only the drawings change:
 
 | Situation | Cursor |
