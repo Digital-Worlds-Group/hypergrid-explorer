@@ -516,291 +516,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hge-assets"
-version = "0.1.0"
-dependencies = [
- "hge-llsd",
- "base64 0.23.1",
- "cc",
- "flate2",
- "glam 0.34.1",
- "image",
- "log",
- "meshopt",
- "openjpeg-sys",
- "parry3d",
- "rayon",
- "ring",
- "serde_json",
- "thiserror 2.0.21",
- "uuid",
- "vorbis_rs",
-]
-
-[[package]]
-name = "hge-audio"
-version = "0.1.0"
-dependencies = [
- "hge-version",
- "cpal",
- "crossbeam-channel",
- "log",
- "parking_lot 0.13.0",
- "rcgen",
- "rtrb",
- "rustls",
- "rustls-platform-verifier",
- "serde_json",
- "sonora",
- "symphonia",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "hge-build-gate"
-version = "0.1.0"
-
-[[package]]
-name = "hge-i18n"
-version = "0.1.0"
-dependencies = [
- "fluent-bundle",
- "fluent-syntax",
- "log",
- "sys-locale",
-]
-
-[[package]]
-name = "hge-llsd"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "hge-media"
-version = "0.1.0"
-dependencies = [
- "hge-llsd",
- "env_logger",
- "image",
- "libc",
- "log",
- "pulseaudio",
- "rfd",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "hge-msg"
-version = "0.1.0"
-dependencies = [
- "glam 0.34.1",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "hge-net"
-version = "0.1.0"
-dependencies = [
- "hge-assets",
- "hge-i18n",
- "hge-llsd",
- "hge-msg",
- "hge-prim",
- "hge-version",
- "base64 0.23.1",
- "crossbeam-channel",
- "glam 0.34.1",
- "log",
- "md5",
- "parking_lot 0.13.0",
- "rcgen",
- "reqwest",
- "rustls",
- "rustls-webpki",
- "serde",
- "serde_json",
- "socket2",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "webpki-root-certs",
-]
-
-[[package]]
-name = "hge-prim"
-version = "0.1.0"
-dependencies = [
- "glam 0.34.1",
- "uuid",
-]
-
-[[package]]
-name = "hge-render"
-version = "0.1.0"
-dependencies = [
- "ash",
- "hge-assets",
- "hge-llsd",
- "bcdec_rs",
- "bytemuck",
- "egui",
- "egui-wgpu",
- "flate2",
- "glam 0.34.1",
- "intel_tex_2",
- "libc",
- "log",
- "naga",
- "objc2 0.6.5",
- "objc2-metal 0.3.2",
- "openxr",
- "parking_lot 0.13.0",
- "pollster 1.0.1",
- "spirv",
- "thiserror 2.0.21",
- "wgpu",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "hge-updater"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "hge-version",
- "directories",
- "log",
- "reqwest",
- "semver",
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "uuid",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "hge-version"
-version = "0.1.0"
-dependencies = [
- "semver",
-]
-
-[[package]]
-name = "hge-viewer"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "arboard",
- "hge-assets",
- "hge-audio",
- "hge-i18n",
- "hge-llsd",
- "hge-media",
- "hge-net",
- "hge-prim",
- "hge-render",
- "hge-updater",
- "hge-version",
- "hge-voice",
- "base64 0.23.1",
- "bevy_mikktspace",
- "chrono",
- "chrono-tz",
- "crossbeam-channel",
- "directories",
- "egui",
- "egui-winit",
- "emojis",
- "encoding_rs",
- "env_logger",
- "fancy-regex",
- "flate2",
- "foldhash 0.2.0",
- "fontconfig-parser",
- "gilrs-core",
- "glam 0.34.1",
- "hidapi",
- "iana-time-zone",
- "image",
- "keyring",
- "libc",
- "libmimalloc-sys",
- "log",
- "md5",
- "memmap2",
- "mimalloc",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-foundation 0.3.2",
- "parking_lot 0.13.0",
- "png",
- "pulldown-cmark",
- "rayon",
- "regex",
- "reqwest",
- "resvg",
- "rfd",
- "ron",
- "roxmltree 0.21.1",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha2",
- "softbuffer",
- "spellbook",
- "sysinfo",
- "tokio",
- "trash",
- "ttf-parser",
- "unicode-bidi",
- "unicode-bidi-mirroring",
- "uuid",
- "wayland-client",
- "windows",
- "windows-sys 0.61.2",
- "winit",
- "winresource",
- "x11rb",
- "xkbcommon-dl",
- "zbus",
- "zip",
-]
-
-[[package]]
-name = "hge-voice"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "hge-audio",
- "hge-llsd",
- "bytes",
- "glam 0.34.1",
- "log",
- "opus-decoder",
- "parking_lot 0.13.0",
- "reqwest",
- "rtc",
- "rustls",
- "rusty-opus",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "webrtc",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2651,6 +2366,291 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "hge-assets"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "cc",
+ "flate2",
+ "glam 0.34.1",
+ "hge-llsd",
+ "image",
+ "log",
+ "meshopt",
+ "openjpeg-sys",
+ "parry3d",
+ "rayon",
+ "ring",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+ "vorbis_rs",
+]
+
+[[package]]
+name = "hge-audio"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "crossbeam-channel",
+ "hge-version",
+ "log",
+ "parking_lot 0.13.0",
+ "rcgen",
+ "rtrb",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde_json",
+ "sonora",
+ "symphonia",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "hge-build-gate"
+version = "0.1.0"
+
+[[package]]
+name = "hge-i18n"
+version = "0.1.0"
+dependencies = [
+ "fluent-bundle",
+ "fluent-syntax",
+ "log",
+ "sys-locale",
+]
+
+[[package]]
+name = "hge-llsd"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "hge-media"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "hge-llsd",
+ "image",
+ "libc",
+ "log",
+ "pulseaudio",
+ "rfd",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "hge-msg"
+version = "0.1.0"
+dependencies = [
+ "glam 0.34.1",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "hge-net"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "crossbeam-channel",
+ "glam 0.34.1",
+ "hge-assets",
+ "hge-i18n",
+ "hge-llsd",
+ "hge-msg",
+ "hge-prim",
+ "hge-version",
+ "log",
+ "md5",
+ "parking_lot 0.13.0",
+ "rcgen",
+ "reqwest",
+ "rustls",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "socket2",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "webpki-root-certs",
+]
+
+[[package]]
+name = "hge-prim"
+version = "0.1.0"
+dependencies = [
+ "glam 0.34.1",
+ "uuid",
+]
+
+[[package]]
+name = "hge-render"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "bcdec_rs",
+ "bytemuck",
+ "egui",
+ "egui-wgpu",
+ "flate2",
+ "glam 0.34.1",
+ "hge-assets",
+ "hge-llsd",
+ "intel_tex_2",
+ "libc",
+ "log",
+ "naga",
+ "objc2 0.6.5",
+ "objc2-metal 0.3.2",
+ "openxr",
+ "parking_lot 0.13.0",
+ "pollster 1.0.1",
+ "spirv",
+ "thiserror 2.0.21",
+ "wgpu",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "hge-updater"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "directories",
+ "hge-version",
+ "log",
+ "reqwest",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "hge-version"
+version = "0.1.0"
+dependencies = [
+ "semver",
+]
+
+[[package]]
+name = "hge-viewer"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "base64 0.23.1",
+ "bevy_mikktspace",
+ "chrono",
+ "chrono-tz",
+ "crossbeam-channel",
+ "directories",
+ "egui",
+ "egui-winit",
+ "emojis",
+ "encoding_rs",
+ "env_logger",
+ "fancy-regex",
+ "flate2",
+ "foldhash 0.2.0",
+ "fontconfig-parser",
+ "gilrs-core",
+ "glam 0.34.1",
+ "hge-assets",
+ "hge-audio",
+ "hge-i18n",
+ "hge-llsd",
+ "hge-media",
+ "hge-net",
+ "hge-prim",
+ "hge-render",
+ "hge-updater",
+ "hge-version",
+ "hge-voice",
+ "hidapi",
+ "iana-time-zone",
+ "image",
+ "keyring",
+ "libc",
+ "libmimalloc-sys",
+ "log",
+ "md5",
+ "memmap2",
+ "mimalloc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "parking_lot 0.13.0",
+ "png",
+ "pulldown-cmark",
+ "rayon",
+ "regex",
+ "reqwest",
+ "resvg",
+ "rfd",
+ "ron",
+ "roxmltree 0.21.1",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2",
+ "softbuffer",
+ "spellbook",
+ "sysinfo",
+ "tokio",
+ "trash",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
+ "uuid",
+ "wayland-client",
+ "windows",
+ "windows-sys 0.61.2",
+ "winit",
+ "winresource",
+ "x11rb",
+ "xkbcommon-dl",
+ "zbus",
+ "zip",
+]
+
+[[package]]
+name = "hge-voice"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "glam 0.34.1",
+ "hge-audio",
+ "hge-llsd",
+ "log",
+ "opus-decoder",
+ "parking_lot 0.13.0",
+ "reqwest",
+ "rtc",
+ "rustls",
+ "rusty-opus",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "webrtc",
+]
 
 [[package]]
 name = "hidapi"

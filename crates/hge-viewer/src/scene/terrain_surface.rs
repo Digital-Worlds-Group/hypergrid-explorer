@@ -228,15 +228,30 @@ fn terrain_region_order(world: &World, eye: Vec3) -> Vec<u64> {
     priorities.into_iter().map(|p| p.0).collect()
 }
 
+/// How far from the eye terrain chunks are built: what the draw lists can
+/// show (`build_lists` skips a chunk past 1.5 draw distances) and a margin for
+/// the chunk's own size and a step of the eye. A very large region (an 8192 m
+/// one has 65 536 chunks, over 17 million vertices) is never built whole.
+fn terrain_reach(draw_distance: f32) -> f32 {
+    draw_distance * 1.5 + 64.0
+}
+
+/// Past this distance a built chunk is freed (and queued again), so that
+/// walking across a large region does not keep every chunk walked past.
+fn terrain_keep(draw_distance: f32) -> f32 {
+    terrain_reach(draw_distance) + 4.0 * CHUNK_CELLS as f32
+}
+
 /// Only the next batch is sorted, even on a large region with thousands
 /// of dirty chunks. Horizontal distance does not need unbuilt height bounds.
-fn terrain_chunk_order(heightmap: &terrain::Heightmap, dirty: &HashSet<u32>, eye: Vec3) -> Vec<u32> {
-    let mut chunks: Vec<_> = dirty.iter().copied().collect();
+/// Chunks farther than `reach` are left queued, for when the eye comes near.
+fn terrain_chunk_order(heightmap: &terrain::Heightmap, dirty: &HashSet<u32>, eye: Vec3, reach: f32) -> Vec<u32> {
     let columns = (heightmap.size_x / CHUNK_CELLS).max(1);
     let distance = |index: u32| {
         let center = glam::Vec2::new((index % columns) as f32 + 0.5, (index / columns) as f32 + 0.5) * CHUNK_CELLS as f32;
         center.distance_squared(eye.truncate())
     };
+    let mut chunks: Vec<_> = dirty.iter().copied().filter(|&index| distance(index) <= reach * reach).collect();
     let compare = |a: &u32, b: &u32| distance(*a).total_cmp(&distance(*b)).then_with(|| a.cmp(b));
     if chunks.len() > 8 {
         chunks.select_nth_unstable_by(8, compare);
@@ -259,14 +274,19 @@ impl Scene {
             }
         }
         let handles = terrain_region_order(world, eye);
+        let reach = terrain_reach(self.draw_distance);
+        let keep = terrain_keep(self.draw_distance);
         let mut built = 0;
         for handle in handles {
             let Some(offset) = world.region_offset(handle) else { continue };
-            let edges = world
+            // the chunks to build now, in reach of the eye
+            let wanted = world
                 .regions
                 .get(&handle)
-                .is_some_and(|r| !r.dirty_chunks.is_empty() && built <= 6)
-                .then(|| world.terrain_edge_heights(handle));
+                .filter(|_| built <= 6)
+                .map(|r| terrain_chunk_order(&r.heightmap, &r.dirty_chunks, eye - offset, reach))
+                .unwrap_or_default();
+            let edges = (!wanted.is_empty()).then(|| world.terrain_edge_heights(handle));
             let Some(region) = world.regions.get_mut(&handle) else { continue };
             let Some(info) = region.info.clone() else { continue };
             let comp = Composition {
@@ -308,11 +328,25 @@ impl Scene {
                 }
                 gpu.offset = offset;
             }
-            if region.dirty_chunks.is_empty() || built > 6 {
+            // chunks left far behind are freed and queued again
+            let eye_local = (eye - offset).truncate();
+            let far: Vec<u32> = gpu
+                .chunks
+                .iter()
+                .filter(|(_, c)| c.center.truncate().distance_squared(eye_local) > keep * keep)
+                .map(|(&index, _)| index)
+                .collect();
+            for index in far {
+                if let Some(old) = gpu.chunks.remove(&index) {
+                    renderer.free_mesh(old.alloc);
+                    renderer.records.free(old.record);
+                    region.dirty_chunks.insert(index);
+                }
+            }
+            if wanted.is_empty() || built > 6 {
                 continue;
             }
-            let chunks = terrain_chunk_order(&region.heightmap, &region.dirty_chunks, eye - offset);
-            for index in chunks {
+            for index in wanted {
                 let Some(edges) = edges.as_ref() else { break };
                 let (vertices, frames, indices) = terrain::build_chunk(&region.heightmap, &comp, index, edges);
                 // Terrain reuses the parallel frame bytes without enabling skinning.
@@ -525,11 +559,16 @@ mod crossing_tests {
         let heightmap = terrain::Heightmap::new(256, 256);
         let dirty = (0..64).collect();
         assert_eq!(
-            terrain_chunk_order(&heightmap, &dirty, Vec3::new(240.0, 240.0, 30.0)),
+            terrain_chunk_order(&heightmap, &dirty, Vec3::new(240.0, 240.0, 30.0), f32::MAX),
             [63, 55, 62, 54, 47, 61, 46, 53]
         );
         assert_eq!(dirty.len(), 64, "sorting must not consume queued updates");
-        assert!(terrain_chunk_order(&heightmap, &HashSet::new(), Vec3::ZERO).is_empty());
+        assert!(terrain_chunk_order(&heightmap, &HashSet::new(), Vec3::ZERO, f32::MAX).is_empty());
+        // only the chunks in reach are built: the eye is at a corner of the
+        // 8 x 8 chunks, 100 m reaches the chunks within three of it
+        let near = terrain_chunk_order(&heightmap, &dirty, Vec3::new(240.0, 240.0, 30.0), 100.0);
+        assert!(near.contains(&63) && near.len() <= 8 && near.iter().all(|&c| c % 8 >= 4 && c / 8 >= 4));
+        assert!(terrain_chunk_order(&heightmap, &dirty, Vec3::new(8.0, 8.0, 30.0), 20.0).iter().all(|&c| c <= 9));
     }
     #[test]
     fn terrain_crossing_fresh_renderer_requeues_heightmaps_after_gpu_recovery() {

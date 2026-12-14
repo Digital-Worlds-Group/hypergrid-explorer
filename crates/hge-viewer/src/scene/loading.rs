@@ -25,7 +25,7 @@
 //! region change (`ObjectStore::carry`); this covers what is left: an
 //! avatar removed all the same, then sent again.
 
-use super::{GeomKey, Scene, avatar};
+use super::{GeomKey, ObjGpu, Scene, avatar};
 use crate::world::World;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -34,6 +34,11 @@ use uuid::Uuid;
 /// processFullyLoadedChange: LOADED_DELAY, FIRST_APPEARANCE_CLOUD_MIN_DELAY.
 const LOADED_DELAY: f32 = 1.0;
 const FIRST_MIN_DELAY: f32 = 3.0;
+/// Our own avatar settles for a few frames only, once nothing is missing:
+/// it is the one the resident watches, and what the longer delays wait for
+/// (late prims of other people's linksets, the first LODs) does not matter
+/// for a view the resident controls. Other avatars keep the Legacy delays.
+const OWN_DELAY: f32 = 0.15;
 /// MAX_TEXTURE_WAIT_TIME_SEC / MAX_ATTACHMENT_WAIT_TIME_SEC: shown anyway.
 const MAX_WAIT: f32 = 60.0;
 /// Still a cloud after this long: what is missing goes to the log, once.
@@ -126,6 +131,8 @@ struct State {
     reported: bool,
     /// Progress shown so far (it never goes back when more parts arrive).
     shown: f32,
+    /// Our own avatar (settles faster: [`OWN_DELAY`]).
+    own: bool,
     /// When each part was last complete (the `shown after` log line).
     timeline: Timeline,
 }
@@ -205,6 +212,7 @@ impl State {
             all_came: false,
             reported: false,
             shown: 0.0,
+            own: false,
             timeline: Timeline::default(),
         }
     }
@@ -247,9 +255,14 @@ impl State {
         if still {
             self.loading_at = now;
         }
-        let delay = if self.shown_once { LOADED_DELAY } else { FIRST_MIN_DELAY };
+        let (loaded_delay, first_delay) = if self.own {
+            (OWN_DELAY, OWN_DELAY)
+        } else {
+            (LOADED_DELAY, FIRST_MIN_DELAY)
+        };
+        let delay = if self.shown_once { loaded_delay } else { first_delay };
         let since = now.duration_since(self.loading_at).as_secs_f32();
-        let settled = since > delay || (!self.shown_once && textures && since > LOADED_DELAY);
+        let settled = since > delay || (!self.shown_once && textures && since > loaded_delay);
         let loaded = !still && (settled || waited > MAX_WAIT);
         let first_show = loaded && !self.shown_once;
         if loaded {
@@ -427,6 +440,41 @@ impl Scene {
     /// Whether nothing of an avatar is missing (its bakes downloaded, what
     /// it wears built): the rez effect's line over our own avatar waits
     /// for it after an appearance change.
+    /// A prim whose wanted geometry will never come (its mesh asset is
+    /// missing or invalid, its sculpt map cannot be had, or the build
+    /// failed): not waited for, as `avatar_load_parts` does. The rez grid
+    /// of an avatar waited for such a mesh (a worn item the asset server does
+    /// not have) until its 20 s limit.
+    pub(super) fn geometry_gave_up(&self, g: &ObjGpu) -> bool {
+        let pending = g.wanted_geom.is_some_and(|k| Some(k) != g.geom) || g.sculpt_wait.is_some();
+        if !pending {
+            return false;
+        }
+        let unavailable = match g.wanted_geom {
+            Some(GeomKey::Mesh { id, .. }) => self.meshes.failed(&id),
+            Some(GeomKey::Sculpt { .. }) => g.sculpt_wait.is_some_and(|t| self.textures.is_unavailable(&t)),
+            _ => false,
+        };
+        let build_failed = g.wanted_geom.is_some_and(|k| self.geom_failed(&k));
+        geom_wait(pending, unavailable, build_failed) == GeomWait::GivenUp
+    }
+
+    /// The bakes of avatar `idx` are applied: every bake slot something
+    /// shows is defined and downloaded (`avatar_load_parts`), and none is
+    /// held back behind an older one (`shown_bakes.rs`). What it wears is
+    /// not counted.
+    pub(super) fn avatar_bakes_applied(&self, world: &World, idx: usize) -> bool {
+        let Some(av) = world.objects.get(idx) else {
+            return false;
+        };
+        !self.holds_bake(&av.full_id)
+            && self
+                .avatar_load_parts(world, idx, None)
+                .2
+                .iter()
+                .all(|m| !matches!(m, Missing::Appearance | Missing::Bake(..)))
+    }
+
     pub(super) fn avatar_complete(&self, world: &World, idx: usize) -> bool {
         self.avatar_load_parts(world, idx, None).2.is_empty()
     }
@@ -540,6 +588,7 @@ impl Scene {
             // what has come of its parts, weighted, and of the textures on
             // what it wears (the first time, it shows once they are there)
             let (parts, tex, tex_total) = self.avatar_load_progress(world, idx, announced);
+            s.own = own;
             let t = s.tick(now, worn, announced, missing.is_empty(), tex == tex_total);
             let appearance = !missing.contains(&Missing::Appearance);
             let tl = &mut s.timeline;
@@ -645,6 +694,20 @@ mod tests {
 
     fn secs(s: f32) -> Duration {
         Duration::from_secs_f32(s)
+    }
+
+    #[test]
+    fn our_own_avatar_shows_a_few_frames_after_nothing_is_missing() {
+        let t0 = Instant::now();
+        let mut s = State::new(t0);
+        s.own = true;
+        assert!(!s.tick(t0, 4, 0, false, false).loaded);
+        assert!(!s.tick(t0 + secs(0.05), 4, 0, true, false).loaded);
+        let t = s.tick(t0 + secs(0.3), 4, 0, true, false);
+        assert!(t.loaded && t.first_show, "no 1 s or 3 s wait");
+        // another avatar keeps the Legacy Viewer's delay
+        let mut other = State::new(t0);
+        assert!(!other.tick(t0 + secs(0.3), 4, 0, true, false).loaded);
     }
 
     #[test]

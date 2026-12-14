@@ -217,7 +217,7 @@ impl BanLines {
                         // segment's place on the region's grid (not its rank
                         // among the visible ones, which changes as you walk)
                         identity: [
-                            hge_render::oit_tie(*b"hge-ban-line!", ((x + y * stride) * 2 + usize::from(dir == WEST)) as u32),
+                            hge_render::oit_tie(*b"hge-ban-line!!!!", ((x + y * stride) * 2 + usize::from(dir == WEST)) as u32),
                             0,
                             0,
                             0,

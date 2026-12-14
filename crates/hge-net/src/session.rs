@@ -442,8 +442,14 @@ pub(crate) async fn run_session(sh: &Shared, req: LoginRequest, cmd_rx: &mut mps
             fraction: 0.1,
         },
     );
+    let login_started = std::time::Instant::now();
     let login = match login::login(&sh.login_http, &req).await {
-        Ok(l) => Arc::new(l),
+        Ok(l) => {
+            // how long the grid's login service took: the wait before the
+            // world appears is this, then the region's arrival
+            log::info!("login: the login server answered in {} ms", login_started.elapsed().as_millis());
+            Arc::new(l)
+        }
         Err(e) => {
             let (mfa, tos) = (matches!(e, LoginError::MfaRequired(_)), matches!(e, LoginError::TosRequired(_)));
             let critical = matches!(e, LoginError::CriticalMessage(_));

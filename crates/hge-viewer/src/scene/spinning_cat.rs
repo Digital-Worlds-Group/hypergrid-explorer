@@ -293,7 +293,7 @@ impl SpinningCat {
                 hge_render::textures::WHITE,
             ],
             flags: [flags::FULLBRIGHT | flags::ALPHA_BLEND | flags::DOUBLE_SIDED, 0, 0, 0],
-            identity: [hge_render::oit_tie(*b"hge-cat-ring!", 0), 0, 0, 0],
+            identity: [hge_render::oit_tie(*b"hge-cat-ring!!!!", 0), 0, 0, 0],
             ..Default::default()
         };
         let slot = match self.circle_record {

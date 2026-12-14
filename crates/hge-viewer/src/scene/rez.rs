@@ -575,6 +575,19 @@ impl Scene {
         }
     }
 
+    /// Whether the geometry of every prim of `members` is built (or will
+    /// never be: a mesh the asset server does not have). What an avatar's
+    /// grid waits for of what it wears: the Legacy Viewer does not hold an
+    /// avatar back for the textures of its attachments either, and a face
+    /// whose texture has not come is drawn as a grid by the shader until it
+    /// does (`rez_still_grey`). Waiting for them kept the avatar a grid for
+    /// as long as the slowest 404 of an asset server took (10 s and more).
+    fn members_built(&self, members: &[usize]) -> bool {
+        members
+            .iter()
+            .all(|&m| self.gpu.get(m).is_none_or(|g| g.geometry_built() || self.geometry_gave_up(g)))
+    }
+
     /// Whether every prim of `members` shows its own textures (or never
     /// will: a texture the asset server does not have).
     fn members_loaded(&self, members: &[usize]) -> bool {
@@ -582,7 +595,7 @@ impl Scene {
             let Some(g) = self.gpu.get(m) else {
                 return true;
             };
-            g.geometry_built()
+            (g.geometry_built() || self.geometry_gave_up(g))
                 && g.faces.iter().all(|f| {
                     f.tex_id.is_nil()
                         || self.textures.is_loaded(&f.tex_id)
@@ -941,11 +954,22 @@ impl Scene {
         }
         let loaded = if u.avatar {
             // (ours, and a new look: its bakes downloaded and shown too)
-            let complete = u.id == f.world.agent_id || u.outfit;
-            !self.loading.indices.contains(&root)
-                && self.gpu.get(root).is_some_and(|g| !g.faces.is_empty())
-                && (!complete || self.avatar_complete(f.world, root) && !self.holds_bake(&u.id))
-                && self.members_loaded(u.members.get(1..).unwrap_or_default())
+            if u.id == f.world.agent_id && !u.outfit {
+                // our own avatar at login: the grid ends once its bakes are
+                // applied (defined, downloaded, none held behind an older
+                // one), not when everything it wears has come: the worn
+                // objects and their textures join as they arrive (a face
+                // whose texture has not come is a grid by the shader), as
+                // they do at a teleport. The grid kept it a wireframe for
+                // about 10 s after a login, with its bakes there at 1 s.
+                self.gpu.get(root).is_some_and(|g| !g.faces.is_empty()) && self.avatar_bakes_applied(f.world, root)
+            } else {
+                let complete = u.outfit;
+                !self.loading.indices.contains(&root)
+                    && self.gpu.get(root).is_some_and(|g| !g.faces.is_empty())
+                    && (!complete || self.avatar_complete(f.world, root) && !self.holds_bake(&u.id))
+                    && self.members_built(u.members.get(1..).unwrap_or_default())
+            }
         } else {
             self.members_loaded(&u.members)
         };

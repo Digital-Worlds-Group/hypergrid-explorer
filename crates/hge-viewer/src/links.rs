@@ -12,7 +12,7 @@ pub const SOURCE: &str = "https://github.com/Digital-Worlds-Group/hypergrid-expl
 /// screen, top bar, Help menu) and by the crash window.
 /// HyperGrid Explorer: the website until the fork has its own tracker (never
 /// Aurora Viewer's).
-pub const NEW_ISSUE: &str = aurora_version::brand::WEBSITE;
+pub const NEW_ISSUE: &str = hge_version::brand::WEBSITE;
 /// The project's wiki, generated from the guides of `docs/`
 /// (`scripts/build-wiki.ps1`): Help › Aurora Viewer wiki.
 pub const WIKI: &str = "https://github.com/Aurora-Viewer/Aurora-Viewer/wiki";
@@ -20,7 +20,7 @@ pub const WIKI: &str = "https://github.com/Aurora-Viewer/Aurora-Viewer/wiki";
 /// HyperGrid Explorer: none yet (Aurora Viewer's server is not ours).
 pub const DISCORD: &str = "";
 /// Project website.
-pub const WEBSITE: &str = aurora_version::brand::WEBSITE;
+pub const WEBSITE: &str = hge_version::brand::WEBSITE;
 /// The privacy policy on the website (Preferences › Privacy › Your data).
 pub const PRIVACY_POLICY: &str = "https://hypergridexplorer.com/privacy/";
 /// News feed: this folder of `main`, hand-edited Markdown files, one

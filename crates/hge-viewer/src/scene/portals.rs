@@ -95,7 +95,7 @@ impl Portals {
                 // as portals come and go)
                 identity: [
                     hge_render::oit_tie(
-                        *b"hge-portal-fx",
+                        *b"hge-portal-fx!!!",
                         portal.center[0].to_bits()
                             ^ portal.center[1].to_bits().rotate_left(11)
                             ^ portal.center[2].to_bits().rotate_left(22),

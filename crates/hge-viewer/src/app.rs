@@ -10064,6 +10064,11 @@ impl App {
                 } else {
                     self.request_user_teleport(c, dest, show)
                 };
+                if accepted {
+                    // A teleport chosen on the World Map closes it, so it is
+                    // not still open on arrival (like Teleport Home above).
+                    self.panels.world_map = false;
+                }
                 if accepted && let Some(join) = join {
                     self.world.arm_friend_join(join);
                 }
@@ -20409,8 +20414,14 @@ impl App {
                             a.bar = BarAction::TeleportHome;
                             self.panels.world_map = false;
                         }
-                        ui::worldmap::WorldMapAction::TeleportLandmark(asset) => a.landmark = Some(asset),
-                        ui::worldmap::WorldMapAction::TeleportHistory(global) => self.teleport_saved_place(global),
+                        ui::worldmap::WorldMapAction::TeleportLandmark(asset) => {
+                            a.landmark = Some(asset);
+                            self.panels.world_map = false;
+                        }
+                        ui::worldmap::WorldMapAction::TeleportHistory(global) => {
+                            self.teleport_saved_place(global);
+                            self.panels.world_map = false;
+                        }
                         ui::worldmap::WorldMapAction::OpenPlace(source) => self.show_place_profile(source),
                     }
                 }
