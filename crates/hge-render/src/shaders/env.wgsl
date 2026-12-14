@@ -1506,6 +1506,15 @@ fn water_pixel(in: WaterOut) -> vec4<f32> {
         distort2=clamp(uv+n.xy*min(water_path*0.018,0.16)/max(dmod*0.5,1.0),vec2<f32>(0.0),vec2<f32>(0.999));
     }
     distort2 = mix(uv, distort2, min(1.0, fade * 10.0));
+    // Nothing drawn behind the surface here (the void water beyond the last
+    // region, the sky under the horizon): there is nothing to bend, and a bent
+    // lookup beside an avatar lands on its antialiased or faintly blended
+    // edge texels, which are in the scene copy but not in the depth. The
+    // unfogging below then lifts what they leave to white, a wavy rim around
+    // the avatar.
+    if (d0 <= 0.0) {
+        distort2 = uv;
+    }
     let d1 = scene_depth_at(distort2);
     var ref_pos = frame.camera_pos.xyz + view_vec * 1e5;
     if (d1 > 0.0) {
