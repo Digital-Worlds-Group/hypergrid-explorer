@@ -120,8 +120,8 @@ impl Mask {
         let (x, y) = self.size;
         x > 0
             && y > 0
-            && x <= 4096
-            && y <= 4096
+            && x <= 8192
+            && y <= 8192
             && x.is_multiple_of(4)
             && y.is_multiple_of(4)
             && self.parcel.bitmap.len() == (x as usize / 4 * (y as usize / 4)).div_ceil(8)

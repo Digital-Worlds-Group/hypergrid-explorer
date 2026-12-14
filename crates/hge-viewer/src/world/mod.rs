@@ -866,9 +866,10 @@ fn saved_prefix(timestamp: u32) -> String {
     ) + " "
 }
 
-/// The largest region a grid can have (Constants.MaximumRegionSize,
-/// OpenSim): a corrupt patch number must not make a land grid of gigabytes.
-const MAX_REGION_SIZE: u32 = 4096;
+/// The largest region a grid can have (8192 m, the same as
+/// `hge_net`'s `MAX_REGION_SIDE`): a corrupt patch number must not make a land
+/// grid of gigabytes.
+const MAX_REGION_SIZE: u32 = 8192;
 
 impl World {
     pub fn add_tracked_region(&mut self, name: &str, label: &str) {

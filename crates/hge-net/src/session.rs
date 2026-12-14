@@ -89,10 +89,12 @@ const LOGIN_ARRIVAL_TIMEOUT: Duration = Duration::from_secs(240);
 const DEFAULT_FOV: f32 = std::f32::consts::FRAC_PI_3;
 const PING_INTERVAL: Duration = Duration::from_secs(5);
 
-/// The largest region side a grid can announce (Constants.MaximumRegionSize,
-/// OpenSim). The viewer sizes the region's land and parcel grids from it: a
-/// broken or hostile simulator must not make it allocate gigabytes.
-pub(crate) const MAX_REGION_SIDE: u32 = 4096;
+/// The largest region side a grid can announce: 8192 m, as the Legacy Viewer
+/// and Singularity accept on large OpenSim regions (stock OpenSim's
+/// Constants.MaximumRegionSize is 4096). The viewer sizes the region's land and
+/// parcel grids from it: a broken or hostile simulator must not make it
+/// allocate gigabytes.
+pub(crate) const MAX_REGION_SIDE: u32 = 8192;
 
 /// A region side announced by the grid, held to 256..=[`MAX_REGION_SIDE`].
 pub(crate) fn region_side(n: u32) -> u32 {
