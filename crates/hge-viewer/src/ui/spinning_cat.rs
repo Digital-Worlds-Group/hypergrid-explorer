@@ -4,8 +4,8 @@
 
 use super::widgets::{self, ActionKind};
 use crate::theme::Palette;
-use hge_i18n::tr;
 use egui::{Id, Vec2};
+use hge_i18n::tr;
 
 /// The warning: Some(true) to start the show, Some(false) to leave. Cancel
 /// comes first and is what Escape answers: nothing starts by accident. It
@@ -25,9 +25,9 @@ pub fn warning(ctx: &egui::Context, p: &Palette) -> Option<bool> {
                     .color(p.ink),
             );
         });
-        ui.label(egui::RichText::new(tr!("ui-fun-cat-warning-body")).size(13.0).color(p.muted));
-        ui.label(egui::RichText::new(tr!("ui-fun-cat-warning-calm")).size(13.0).color(p.muted));
-        ui.label(egui::RichText::new(tr!("ui-fun-cat-warning-video")).size(13.0).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, egui::RichText::new(tr!("ui-fun-cat-warning-body")).size(13.0).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, egui::RichText::new(tr!("ui-fun-cat-warning-calm")).size(13.0).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, egui::RichText::new(tr!("ui-fun-cat-warning-video")).size(13.0).color(p.muted));
         ui.label(egui::RichText::new(tr!("ui-fun-cat-warning-ask")).size(13.0).strong().color(p.ink));
         ui.add_space(4.0);
         ui.horizontal(|ui| {

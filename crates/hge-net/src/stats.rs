@@ -1,6 +1,19 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llmeshrepository.cpp, newview/llmeshrepository.h,
+//   newview/llviewerobject.cpp, newview/llviewerobject.h
+//     Copyright (C) 2010-2014, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Lock-free network counters shared with the UI.
 
 use parking_lot::Mutex;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::Instant;
 
@@ -30,6 +43,7 @@ impl SimulatorMotion {
 
 #[derive(Default, Debug)]
 pub struct NetStats {
+    pub connectivity: crate::connectivity::Connectivity,
     /// One coherent snapshot: neighbor packets must not keep the main circuit alive.
     pub simulator_motion: Mutex<SimulatorMotion>,
     /// The same for every simulator of the session, the agent's included:
@@ -69,9 +83,14 @@ pub struct NetStats {
     pub object_cache_misses: AtomicU64,
     /// Objects received in full (ObjectUpdate, ObjectUpdateCompressed).
     pub objects_full: AtomicU64,
+    /// The same by region, since the login.
+    pub objects_full_of: Mutex<HashMap<crate::RegionHandle, u64>>,
     /// ObjectUpdate blocks not read (an ObjectData size the parser does not
-    /// know): those objects never show (issue #2747).
+    /// know) and ObjectUpdateCompressed ones cut short: those objects never
+    /// show (issue #2747).
     pub objects_unread: AtomicU64,
+    /// What came of the worn objects (HGE_WORN_TRACE, worn_trace.rs).
+    pub worn: Mutex<crate::worn_trace::WornTrace>,
     /// Provisional sequence holes, and those filled before their deadline.
     /// These are diagnostics, not confirmed losses.
     pub seq_gaps: AtomicU64,
@@ -92,6 +111,11 @@ pub struct NetStats {
     /// TEXTURE_NETWORK_DATA_RECEIVED and LLMeshRepository::sBytesReceived).
     pub texture_bytes: AtomicU64,
     pub mesh_bytes: AtomicU64,
+    /// Bytes of the object update packets, and of the terrain, wind and
+    /// cloud layer packets, as received (the statistics' gTotalObjectData
+    /// and gTotalWorldData; `viewer_stats::Download`).
+    pub object_bytes: AtomicU64,
+    pub world_bytes: AtomicU64,
     /// Oldest change of the control flags not sent yet (`note_controls`).
     control_changed: Mutex<Option<Instant>>,
     /// Longest wait of a control change before its AgentUpdate, and longest
@@ -145,6 +169,12 @@ fn micros(d: std::time::Duration) -> u32 {
 }
 
 impl NetStats {
+    /// `objects` more came in full from a region.
+    pub fn note_objects_full(&self, region: crate::RegionHandle, objects: u64) {
+        self.objects_full.fetch_add(objects, Ordering::Relaxed);
+        *self.objects_full_of.lock().entry(region).or_default() += objects;
+    }
+
     /// The viewer wrote new controls: remember when their flags changed (a
     /// key pressed or released), until an AgentUpdate carries them.
     pub fn note_controls(&self, flags_changed: bool) {
@@ -220,6 +250,16 @@ impl NetStats {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn objects_are_counted_in_all_and_by_region() {
+        let stats = NetStats::default();
+        stats.note_objects_full(7, 3);
+        stats.note_objects_full(9, 2);
+        stats.note_objects_full(7, 1);
+        assert_eq!(stats.objects_full.load(Ordering::Relaxed), 6);
+        assert_eq!(*stats.objects_full_of.lock(), [(7, 4), (9, 2)].into());
+    }
 
     #[test]
     fn input_delay_runs_from_the_first_unsent_change_to_its_agent_update() {

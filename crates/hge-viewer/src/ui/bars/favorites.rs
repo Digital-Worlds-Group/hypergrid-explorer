@@ -1,3 +1,17 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llfavoritesbar.cpp, newview/llfavoritesbar.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/skins/default/xui/en/menu_favorites.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The favourites of the islands, in the three ways the human can choose
 //! (Preferences › Interface › "Favourites access"): the place island's
 //! button and its menu (F1, the default), a row of pills under the islands
@@ -271,14 +285,7 @@ fn empty(ui: &mut egui::Ui, p: &Palette, icons: &Icons, here: bool, out: &mut Op
         // the mockup's 310 px column
         ui.scope(|ui| {
             ui.set_max_width(310.0);
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(hge_i18n::tr!("favorites-empty-text"))
-                        .size(12.0)
-                        .color(p.muted),
-                )
-                .wrap(),
-            );
+            ui.add(egui::Label::new(egui::RichText::new(hge_i18n::tr!("favorites-empty-text")).size(12.0).color(p.muted)).wrap());
         });
         ui.add_space(8.0);
         let label = hge_i18n::tr!("favorites-add-here");
@@ -312,16 +319,20 @@ pub fn drop_rank(rects: &[Rect], at: f32, vertical: bool) -> usize {
 /// The drop marker before the rank `rank` of `rects`.
 fn paint_drop(ui: &egui::Ui, p: &Palette, rects: &[Rect], rank: usize, vertical: bool) {
     let Some(first) = rects.first() else { return };
+    // over everything, on the screen: through the scale of the bar or the
+    // menu the rows are in (`bar_scale`)
     let painter = ui
         .ctx()
         .layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::unique("bars_favorites_drop")));
+    let to = ui.ctx().layer_transform_to_global(ui.layer_id()).unwrap_or_default();
+    let stroke = egui::Stroke::new(2.0 * to.scaling, p.violet_light);
     if vertical {
         let y = rects
             .get(rank)
             .map_or_else(|| rects[rects.len() - 1].bottom() + 1.0, |r| r.top() - 1.0);
         painter.line_segment(
-            [Pos2::new(first.left() + 4.0, y), Pos2::new(first.right() - 4.0, y)],
-            egui::Stroke::new(2.0, p.violet_light),
+            [to * Pos2::new(first.left() + 4.0, y), to * Pos2::new(first.right() - 4.0, y)],
+            stroke,
         );
     } else {
         let x = rects
@@ -329,8 +340,8 @@ fn paint_drop(ui: &egui::Ui, p: &Palette, rects: &[Rect], rank: usize, vertical:
             .map_or_else(|| rects[rects.len() - 1].right() + 1.0, |r| r.left() - 1.0);
         let r = rects[rank.min(rects.len() - 1)];
         painter.line_segment(
-            [Pos2::new(x, r.center().y - 11.0), Pos2::new(x, r.center().y + 11.0)],
-            egui::Stroke::new(2.0, p.violet_light),
+            [to * Pos2::new(x, r.center().y - 11.0), to * Pos2::new(x, r.center().y + 11.0)],
+            stroke,
         );
     }
 }
@@ -339,7 +350,8 @@ fn paint_drop(ui: &egui::Ui, p: &Palette, rects: &[Rect], rank: usize, vertical:
 /// once dropped.
 fn drop_on(ui: &egui::Ui, p: &Palette, zone: Rect, rects: &[(usize, Rect)], vertical: bool) -> Option<FavAction> {
     let dragged = egui::DragAndDrop::payload::<Dragged>(ui.ctx())?.favorite?;
-    let pointer = ui.ctx().pointer_interact_pos()?;
+    // in the rows' own points: a bar's, or its menu's
+    let pointer = crate::ui::bar_scale::pointer_in(ui.ctx(), ui.layer_id())?;
     if !ui.rect_contains_pointer(zone) {
         return None;
     }
@@ -484,18 +496,14 @@ pub fn menu_body(ui: &mut egui::Ui, p: &Palette, icons: &Icons, view: &View, out
         let height = (rows.len().clamp(1, MENU_ROWS)) as f32 * (ROW_H + ROW_GAP);
         let dragging = egui::DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx());
         let mut rects = Vec::with_capacity(rows.len());
-        let shown = egui::ScrollArea::vertical()
+        let shown = crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("bars_favorites_list")
             .max_height(height)
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = ROW_GAP;
                 if rows.is_empty() {
-                    ui.label(
-                        egui::RichText::new(hge_i18n::tr!("favorites-no-match"))
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(egui::RichText::new(hge_i18n::tr!("favorites-no-match")).size(12.0).color(p.muted));
                 }
                 for (i, fav) in &rows {
                     let r = menu_row(ui, p, icons, fav, view.added == Some(fav.item), dragging, out);
@@ -588,10 +596,19 @@ fn pill_width(ui: &egui::Ui, fav: &Favorite) -> f32 {
 /// rectangle.
 pub fn row(ctx: &egui::Context, p: &Palette, icons: &Icons, view: &View, under: Rect) -> (Rect, Option<BarAction>) {
     let mut out = None;
+    let editing = crate::ui::toolbar::ToolbarUi::intercepting(ctx);
+    // A moved navigation block keeps its favourites inside the viewport.
+    let (anchor, above, _) =
+        crate::ui::widgets::popup_vertical(crate::ui::bar_scale::screen(ctx), under, ROW_HEIGHT, super::islands::MARGIN);
+    let top = if above { anchor - ROW_HEIGHT } else { anchor };
+    let bounds = row_bounds(under, view.folded);
+    let rect = bounds.translate(Vec2::new(0.0, top - bounds.top()));
     if view.folded {
         // a tab under the place island's left end
-        let rect = row_bounds(under, true);
         area(ctx, p, "favorites_tab", rect, |ui| {
+            if editing {
+                crate::ui::toolbar::edit_mode::preview(ui);
+            }
             let slot = rect.shrink2(Vec2::new(PAD, (ROW_HEIGHT - PILL_H) / 2.0));
             let resp = ui.interact(slot, Id::unique("bars_favorites_unfold"), Sense::click());
             slot_face(ui, p, slot, resp.hovered(), false);
@@ -607,8 +624,10 @@ pub fn row(ctx: &egui::Context, p: &Palette, icons: &Icons, view: &View, under: 
         });
         return (rect, out.map(BarAction::from));
     }
-    let rect = row_bounds(under, false);
     area(ctx, p, "favorites_row", rect, |ui| {
+        if editing {
+            crate::ui::toolbar::edit_mode::preview(ui);
+        }
         mark_shown(ui.ctx());
         let back = ui.interact(rect, Id::unique("bars_favorites_row_back"), Sense::click());
         row_menu(&back, p, view, &mut out);
@@ -702,11 +721,7 @@ pub fn row(ctx: &egui::Context, p: &Palette, icons: &Icons, view: &View, under: 
                 if !facts.is_empty() {
                     ui.label(egui::RichText::new(facts.join(" · ")).size(12.0).color(p.ink));
                 }
-                ui.label(
-                    egui::RichText::new(hge_i18n::tr!("favorites-pill-hints"))
-                        .size(11.5)
-                        .color(p.muted),
-                );
+                ui.label(egui::RichText::new(hge_i18n::tr!("favorites-pill-hints")).size(11.5).color(p.muted));
             });
             if resp.clicked() {
                 out = Some(FavAction::Teleport(fav.asset));
@@ -777,7 +792,7 @@ pub fn grid_body(ui: &mut egui::Ui, p: &Palette, icons: &Icons, view: &View, out
         let height = lines.min(4) as f32 * (TILE.y + 4.0);
         let dragging = egui::DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx());
         let mut rects = Vec::with_capacity(view.list.len());
-        let shown = egui::ScrollArea::vertical()
+        let shown = crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("bars_favorites_grid")
             .max_height(height)
             .auto_shrink([false, true])

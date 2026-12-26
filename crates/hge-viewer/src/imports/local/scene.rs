@@ -1,11 +1,23 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/vjlocalmesh.cpp
+//     Copyright (C) 2022, Vaalith Jinn
+//     Authors: Vaalith Jinn
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Static file assemblies, centered on a support prim. Deliberately extends
 //! LLLocalMeshFile::applyToVObject (indra/newview/vjlocalmesh.cpp): preserve
 //! every instance's placement, with one uniform fit instead of stretching
 //! one selected model. Uploads and rigged local previews keep their own paths.
 
 use crate::imports::mesh;
-use hge_assets::{AssetError, import_mesh::Model};
 use glam::Vec3;
+use hge_assets::{AssetError, import_mesh::Model};
 use rayon::prelude::*;
 
 pub fn supported(draft: &mesh::Draft) -> bool {
@@ -107,8 +119,8 @@ pub fn assemble(draft: &mesh::Draft, prepared: &mesh::Prepared) -> Result<([Opti
 mod tests {
     use super::*;
     use crate::imports::{Entry, Imports, Source, demo};
-    use hge_assets::import_mesh::{collada, encode};
     use glam::{Mat4, Quat};
+    use hge_assets::import_mesh::{collada, encode};
     use std::{collections::HashMap, sync::Arc};
     use uuid::Uuid;
 

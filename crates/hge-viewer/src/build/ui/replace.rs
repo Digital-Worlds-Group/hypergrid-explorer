@@ -57,7 +57,7 @@ pub fn panel(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut W
     compact::heading(ui, p, "replace-filled", hge_i18n::tr!("replace-button"), |_| {});
     // Leave the confirmation/cancel row in reach when the inspector is short.
     let height = (ui.available_height() - 96.0).clamp(64.0, 380.0);
-    egui::ScrollArea::vertical()
+    crate::ui::scroll_area::ScrollArea::vertical()
         .id_salt("replace_prim")
         .max_height(height)
         .auto_shrink([false, true])
@@ -152,11 +152,7 @@ pub fn panel(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut W
                         name = object_name(tool, world, job.target)
                     ),
                 );
-                text(
-                    ui,
-                    p,
-                    &hge_i18n::tr!("replace-source", name = object_name(tool, world, job.source)),
-                );
+                text(ui, p, &hge_i18n::tr!("replace-source", name = object_name(tool, world, job.source)));
                 ui.add_space(8.0);
                 let width = ui.available_width();
                 crate::ui::widgets::progress(ui, p, "replace_progress", job.progress(), width, &job.progress_text(), None);

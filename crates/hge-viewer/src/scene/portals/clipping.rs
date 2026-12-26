@@ -1,7 +1,7 @@
 //! Geometry-driven portal cuts. An avatar root may stay still while its posed
 //! body or a worn object reaches the plane. Entry side is independent of camera.
-use hge_render::PortalClip;
 use glam::Vec3;
+use hge_render::PortalClip;
 use std::collections::HashMap;
 use uuid::Uuid;
 

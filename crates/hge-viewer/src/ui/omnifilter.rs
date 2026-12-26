@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/omnifilter.cpp, newview/omnifilterengine.cpp,
+//   newview/omnifilterengine.h
+//     Copyright (C) 2025, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The Omnifilter Rules Editor (Communicate › Omnifilter, toolbar
 //! `omnifilter`): port of the Omnifilter floater (indra/newview/
 //! omnifilter.cpp, floater_omnifilter.xml, originally LGPL 2.1). The rule
@@ -52,10 +64,7 @@ fn source_label(s: Source) -> (&'static str, &'static str) {
             hge_i18n::tr!("omnifilter-source-nearby"),
             hge_i18n::tr!("omnifilter-source-nearby-tip"),
         ),
-        Source::InstantMessage => (
-            hge_i18n::tr!("omnifilter-source-im"),
-            hge_i18n::tr!("omnifilter-source-im-tip"),
-        ),
+        Source::InstantMessage => (hge_i18n::tr!("omnifilter-source-im"), hge_i18n::tr!("omnifilter-source-im-tip")),
         Source::GroupChat => (
             hge_i18n::tr!("omnifilter-source-group"),
             hge_i18n::tr!("omnifilter-source-group-tip"),
@@ -92,18 +101,12 @@ fn source_label(s: Source) -> (&'static str, &'static str) {
             hge_i18n::tr!("omnifilter-source-friendship"),
             hge_i18n::tr!("omnifilter-source-friendship-tip"),
         ),
-        Source::Lure => (
-            hge_i18n::tr!("omnifilter-source-lure"),
-            hge_i18n::tr!("omnifilter-source-lure-tip"),
-        ),
+        Source::Lure => (hge_i18n::tr!("omnifilter-source-lure"), hge_i18n::tr!("omnifilter-source-lure-tip")),
         Source::TeleportRequest => (
             hge_i18n::tr!("omnifilter-source-tp-request"),
             hge_i18n::tr!("omnifilter-source-tp-request-tip"),
         ),
-        Source::UrlRequest => (
-            hge_i18n::tr!("omnifilter-source-url"),
-            hge_i18n::tr!("omnifilter-source-url-tip"),
-        ),
+        Source::UrlRequest => (hge_i18n::tr!("omnifilter-source-url"), hge_i18n::tr!("omnifilter-source-url-tip")),
     }
 }
 
@@ -189,7 +192,7 @@ impl OmnifilterUi {
                     self.rules_column(ui, p, engine, settings, height);
                 });
                 ui.vertical(|ui| {
-                    egui::ScrollArea::vertical()
+                    crate::ui::scroll_area::ScrollArea::vertical()
                         .id_salt("omnifilter_details")
                         .max_height(height)
                         .auto_shrink([false, false])
@@ -365,7 +368,7 @@ impl OmnifilterUi {
         let list_height = lists * 0.5;
         let mut toggled = None;
         let mut picked = None;
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("omnifilter_rules")
             .max_height(list_height)
             .min_scrolled_height(list_height)
@@ -437,7 +440,7 @@ impl OmnifilterUi {
             ],
         );
         let log_height = (lists * 0.5).min(ui.available_height()).max(0.0);
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("omnifilter_log")
             .max_height(log_height)
             .min_scrolled_height(log_height)
@@ -501,8 +504,11 @@ impl OmnifilterUi {
 
                 ui.label(hge_i18n::tr!("omnifilter-content"));
                 ui.vertical(|ui| {
-                    ui.add(egui::TextEdit::multiline(&mut rule.content).desired_width(width).desired_rows(3))
-                        .on_hover_text(hge_i18n::tr!("omnifilter-content-tip"));
+                    crate::ui::widgets::text_edit(
+                        ui,
+                        egui::TextEdit::multiline(&mut rule.content).desired_width(width).desired_rows(3),
+                    )
+                    .on_hover_text(hge_i18n::tr!("omnifilter-content-tip"));
                     ui.horizontal(|ui| {
                         match_row(
                             ui,
@@ -576,7 +582,8 @@ impl OmnifilterUi {
                     .on_hover_text(hge_i18n::tr!("omnifilter-button-reply-tip"));
                 ui.end_row();
                 ui.label(hge_i18n::tr!("omnifilter-textbox-reply"));
-                ui.add(
+                crate::ui::widgets::text_edit(
+                    ui,
                     egui::TextEdit::multiline(&mut rule.textbox_reply)
                         .desired_width(width)
                         .desired_rows(2),

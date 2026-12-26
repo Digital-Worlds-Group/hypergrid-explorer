@@ -1,3 +1,19 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloateraddtocontactset.cpp,
+//   newview/fsfloatercontactsetconfiguration.cpp,
+//   newview/fspanelcontactsets.cpp, newview/fspanelcontactsets.h
+//     (C) 2013 Cinder Roxley @ Second Life
+//     Boost Software License 1.0
+//   newview/lggcontactsets.cpp
+//     Copyright (C) 2011 Greg Hendrickson (LordGregGreg Back)
+//     originally LGPL 2.1 or later
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The list of sets of People › Contact sets: a column beside the members
 //! in a wide window, a picker above them in a narrow one. The sets in
 //! their priority order (dragged to reorder it), each with its tile, its
@@ -11,6 +27,7 @@ use crate::ui::contacts::SetEdit;
 use crate::ui::{context, menu, widgets};
 use crate::world::contact_sets;
 use egui::{FontId, Pos2, Rect, Sense, Vec2};
+use hge_i18n::UiUpper;
 
 /// The button of the options shared by every set and the import: the
 /// app's "more" dots; inside, the options keep the cog.
@@ -94,7 +111,7 @@ fn header(ui: &mut egui::Ui, c: &mut Ctx) {
 /// A small capitals caption.
 fn caption(ui: &egui::Ui, p: &Palette, text: &str, left: f32, y: f32) {
     let g = ui.painter().layout_no_wrap(
-        text.to_uppercase(),
+        text.ui_upper(),
         crate::ui::fonts::semibold_format(&crate::ui::fonts::semibold(ui.ctx()), 10.5, p.muted).font_id,
         p.muted,
     );
@@ -115,7 +132,7 @@ pub(super) fn column(ui: &mut egui::Ui, c: &mut Ctx, st: &mut PeopleUi, set: &st
     job.wrap.max_width = (ui.available_width() - 4.0).max(1.0);
     let hint = ui.painter().layout_job(job);
     let hint_h = hint.size().y;
-    egui::ScrollArea::vertical()
+    crate::ui::scroll_area::ScrollArea::vertical()
         .id_salt("people-sets-side-rows")
         .auto_shrink([false, false])
         .max_height((ui.available_height() - hint_h - 12.0).max(0.0))
@@ -373,11 +390,9 @@ fn set_rows(ui: &mut egui::Ui, c: &mut Ctx, st: &mut PeopleUi, current: &str, he
     let names = c.world.contact_sets.ordered_set_names();
     if names.is_empty() {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 34.0), Sense::hover());
-        let g = ui.painter().layout_no_wrap(
-            hge_i18n::tr!("people-sets-no-sets").to_owned(),
-            FontId::proportional(12.0),
-            p.muted,
-        );
+        let g = ui
+            .painter()
+            .layout_no_wrap(hge_i18n::tr!("people-sets-no-sets").to_owned(), FontId::proportional(12.0), p.muted);
         widgets::paint_row_text(ui.painter(), g, rect.left() + 8.0, rect.center().y, p.muted);
         return;
     }
@@ -696,6 +711,7 @@ mod tests {
                     actions: &mut actions,
                     embedded_contacts: false,
                     contact_sheet_on_click: false,
+                    contact_sheet_room: false,
                 };
                 set_rows(ui, &mut c, &mut st, "A", SET_ROW_H);
             });

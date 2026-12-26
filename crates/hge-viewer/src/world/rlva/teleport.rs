@@ -1,8 +1,22 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llagent.cpp, newview/llagent.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/rlvhandler.cpp, newview/rlvhandler.h
+//     Copyright (c) 2009-2018, Kitty Barnett
+//     originally LGPL 2.1
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! RlvHandler::onTeleportCallback and LLAgent::doTeleportViaLocation/LookAt
 //! (rlvhandler.cpp, llagent.cpp, LGPL 2.1). Named offsets become global before
 //! choosing the current variable-size region or the remote 256-metre tile.
-use hge_net::{NetCommand, RegionHandle, handle_to_origin, origin_to_handle};
 use glam::{DVec3, Vec3};
+use hge_net::{NetCommand, RegionHandle, handle_to_origin, origin_to_handle};
 
 fn destination(
     handle: RegionHandle,

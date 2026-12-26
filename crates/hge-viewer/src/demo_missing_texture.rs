@@ -2,11 +2,11 @@
 //! not have.
 
 use super::{HANDLE, floor_at, prim, shape};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::TextureEntry;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

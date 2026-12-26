@@ -21,8 +21,8 @@ pub mod konami;
 pub mod show;
 pub mod video;
 
-use hge_render::looks::{LookLayer, LookOp, PhotoLook};
 use glam::Vec3;
+use hge_render::looks::{LookLayer, LookOp, PhotoLook};
 use std::time::{Duration, Instant};
 
 /// Metres in front of the avatar the circle wakes, and to its right.

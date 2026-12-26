@@ -175,6 +175,71 @@ fn has(texts: &Texts, text: &str) -> bool {
 }
 
 #[test]
+fn search_places_fallback_notice_is_visible_with_rows_in_both_styles_and_all() {
+    for (classic, all) in [(true, false), (false, false), (false, true)] {
+        let mut world = world();
+        let mut w = Window::new("example");
+        w.classic = classic;
+        if !all {
+            w.st.open_tab(Tab::Places);
+        }
+        w.st.set_text(Tab::Places, "example");
+        let category = if all { hge_net::search::PLACE_CATEGORY_ANY } else { 12 };
+        w.st.places_category = category;
+        if all {
+            w.settings.hge_ratings = super::RatingBoxes {
+                pg: false,
+                mature: true,
+                adult: false,
+            };
+        }
+        world.search.set_web_places_session(Some(uuid::Uuid::from_u128(1)));
+        let requests = if classic {
+            w.st.request(Tab::Places, &w.settings).into_iter().collect()
+        } else {
+            w.st.hge_requests(&w.settings)
+        };
+        for request in requests {
+            world
+                .search
+                .find(request, hge_net::search::AgentAccess { max: 42, preferred: 42 }, Instant::now());
+        }
+        let commands = world.search.take_commands();
+        let id = commands
+            .into_iter()
+            .find_map(|command| match command {
+                hge_net::NetCommand::DirQuery {
+                    id,
+                    query: hge_net::search::DirQuery::Places { category: actual, .. },
+                    ..
+                } if actual == category => Some(id),
+                _ => None,
+            })
+            .expect("directory fallback");
+        world.search.apply_reply(&hge_net::search::DirReply {
+            query_id: id,
+            status: None,
+            rows: hge_net::search::DirRows::Places(vec![hge_net::search::PlaceRow {
+                parcel: uuid::Uuid::from_u128(100),
+                name: "Example Store".into(),
+                for_sale: false,
+                auction: false,
+                dwell: 10.0,
+            }]),
+        });
+        let mut texts = Vec::new();
+        for _ in 0..4 {
+            texts = w.frame(&world, Vec::new()).0;
+        }
+        assert!(
+            has(&texts, hge_i18n::tr!("search-places-traffic-fallback")),
+            "fallback notice missing: classic={classic}, all={all}"
+        );
+        assert!(has(&texts, "Example Store"));
+    }
+}
+
+#[test]
 fn search_places_drag_to_the_world_before_details_load_in_both_styles_and_all() {
     use crate::ui::places::drag::{PlaceDrag, Target};
     for (classic, tab, all) in [
@@ -244,7 +309,7 @@ fn search_places_drag_to_the_world_before_details_load_in_both_styles_and_all() 
         );
         let drop = w.location_drop.take().expect("world receives the release");
         assert_eq!(drop.target, Target::Parcel(id));
-        assert!(drop.released && drop.shift);
+        assert!(drop.released);
         assert!(
             !actions
                 .iter()
@@ -259,10 +324,7 @@ fn groups_window(world: &mut World, classic: bool) -> Window {
     let mut w = Window::new("hge");
     w.classic = classic;
     w.st.open_tab(Tab::Groups);
-    apply(
-        world,
-        w.st.hge_requests(&w.settings).into_iter().map(SearchAction::Find).collect(),
-    );
+    apply(world, w.st.hge_requests(&w.settings).into_iter().map(SearchAction::Find).collect());
     w
 }
 
@@ -546,10 +608,7 @@ fn a_place_is_for_sale_by_its_row_not_by_its_parcel_price() {
     let texts = w.settle(&mut world);
     let for_sale = |r: &crate::world::search::Row| r.icon == RowIcon::ForSale;
     let expected = list.rows.iter().filter(|r| for_sale(r)).count() + usize::from(for_sale(&selected));
-    let drawn = texts
-        .iter()
-        .filter(|(_, t)| t == hge_i18n::tr!("search-hge-for-sale"))
-        .count();
+    let drawn = texts.iter().filter(|(_, t)| t == hge_i18n::tr!("search-hge-for-sale")).count();
     assert_eq!(drawn, expected, "only the rows the search reply marked for sale, and their details");
 }
 

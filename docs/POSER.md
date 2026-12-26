@@ -7,9 +7,8 @@ The human validated the local demo on 2026-10-23 and authorized main integration
 
 The poser edits joint rotations and scales directly and moves joints through
 their articulated ancestor chains. It reuses the shaped Bento
-skeleton and transform tools from the IK editor; it does not evaluate IK
-projects or create bone-to-prim/bone bindings. Its selection, overlays and
-pose history are independent of the binding editor and virtual controls.
+skeleton and transform tools from the IK editor. Its selection, overlays and
+pose history are independent of IK Edit's.
 
 ## Posing
 
@@ -22,7 +21,7 @@ status, "Visible to you only" with the full notice as tooltip, Start / Stop),
 the tabs, the joints column on the left and the selected joint on the right,
 then the file footer. The subject button opens a menu with yourself and your
 owned animesh roots, then every nearby avatar with its consent action (see
-Consent); Privacy › "Who can ask to pose my avatar" is its last entry. Other subjects must be within 50 m, in the same region and unmuted.
+Consent). Other subjects must be within 50 m, in the same region and unmuted.
 Several subjects can retain independent poses at once. Eligibility is
 checked every frame; losing it removes the corresponding local pose.
 An active pose follows shape and worn-mesh rest changes: joint positions and
@@ -50,10 +49,10 @@ this one; Reset acts on all of them, as in the full window.
   depth of field switch, then Left / Right / Mirror.
 - **Selected joint**: a disclosure row with its name (a violet dot when it
   is edited) and its values (X · Y · Z). Opened, it shows Fine-tune:
-  Handles Show / Hide, Values Total / Change, and an X, Y and Z slider,
-  the full window's.
-- **Last row**, three groups of one kind each: picking (markers Always or
-  On hover, Ctrl + click body parts, Ctrl + click avatars), going back
+  Handles Show / Hide, an X, Y and Z slider, the full window's, and for
+  Scale Values Total / Change.
+- **Last row**, three groups of one kind each: picking (the eye, Ctrl +
+  click body parts, Ctrl + click avatars), going back
   (undo, redo, reset) and files (Save, Load, Upload). The reset greys out
   when it would change nothing; its tip names the joint; with Shift it
   resets the whole pose. Save is a small form: the name, BVH, pelvis,
@@ -63,9 +62,9 @@ this one; Reset acts on all of them, as in the full window.
 - **Start / Stop**, alone across the window under the last row.
 - **Options** (the title bar's gear): only the settings the window does not
   show itself: stop posing when the window closes (and the question before
-  losing the pose, shown while it is on), natural rotation, and the
-  question before replacing a pose. The full window's settings hold them
-  all.
+  losing the pose, shown while it is on), joint markers only when the cursor
+  is over the avatar, natural rotation, and the question before replacing a
+  pose. The full window's settings hold them all.
 
 Posing in the compact window goes through the markers and gizmos in the
 world, and the Fine-tune sliders; the joint list and the trackball are in
@@ -101,12 +100,19 @@ an oval that follows the head.
 The subject menu (both windows) uses the People list's rows: the picture,
 the name over the account name, and the distance at the right in Near
 you's colours. A nearby avatar's square button reads Ask, Asked (a click
-cancels), Accepted (a click poses them), Refused or No answer.
+cancels), Accepted (a click poses them), Declined or No answer.
 
-**Markers on hover** (Settings › Handling, and the compact window's eye /
-hand button): the joints and shafts fade in while the pointer is over the
-avatar being posed, and out when it leaves; the selected joint's gizmo
-stays, and a drag keeps them.
+**Hiding the armature**: the eye (the full window's title bar, the compact
+window's last row) hides the bones, the joint markers and the handles in one
+click, to judge the pose or a photo's framing without them; the next click
+brings them back with the same joint selected. While they are hidden the
+pose stays, the sliders, undo and reset work, a click on the avatar in the
+photo mode sets the focus, and the two Ctrl + click choices wait, greyed.
+
+**Markers on hover** (Settings › Handling, and the compact window's gear):
+the joints and shafts fade in while the pointer is over the avatar being
+posed, and out when it leaves; the selected joint's gizmo stays, and a drag
+keeps them.
 
 **Clicks in the world**, in both windows (HGE's own: the Legacy Viewer
 changes joint from its list only): a click that no joint, shaft or gizmo
@@ -138,7 +144,7 @@ Reset on the selected joint, with Mirror chosen, also resets its
 counterpart, as the Legacy Viewer's mirror does (`FSPoserAnimator::resetJoint`).
 
 The pose captures the displayed shaped skeleton and overrides its final
-animation palette. Body, Face, Hands, Other bones and Physics expose the
+animation palette. Body, Face, Hands, Other joints and Physics expose the
 actual Bento joints and collision volumes. Whole-avatar movement is the
 first Body row. Each joint pair has one row: the **Side** selector above the
 list (Left / Right / Mirror) chooses which one is edited, and Mirror is the
@@ -165,6 +171,13 @@ Use the Rotation / Position / Scale inspector, rotation trackball, axis
 sliders or in-world movement/rotation/scale gizmos. The trackball's axes and
 drag directions follow the current camera, including orbit and roll.
 Horizontal and vertical trackball drags rotate the joint with the pointer.
+
+The poser does not move the camera by default, as in the Legacy Viewer. Two
+HGE options in Preferences › Camera › Behavior change that, both off by
+default: "Frame the avatar while posing" frames the avatar when the poser
+opens and a joint when a click selects it (never a drag, a side or tab
+change, nor the photo viewfinder), and "Keep the camera still while posing"
+stops the camera's own follows and its reset on movement while you pose.
 Rotations use the joint's parent
 frame in degrees; positions use avatar axes in metres; scales are factors.
 Delta mode is
@@ -188,15 +201,23 @@ sign: some shape sliders mirror a face or pectoral joint on one axis (Head
 Shape at 100 does it to the forehead), and the poser keeps that axis.
 Dragging a joint marker directly rotates or moves that joint, according to
 the selected transform mode. This changes the pose without assigning a target.
-Loaded pose/animation translations also retain the captured shaped offsets;
-non-root displacement is retargeted through joint rotations.
+A saved pose loads as it was saved: a joint moved by position, with Move this
+joint only or not, keeps the offset the pose gives it, and a joint moved by
+hand keeps its own when a load brings no position for it. Only a position the
+file gives whole rather than as a change (`.anim`, `.bvh` and the old pose
+file formats) belongs to the shape the file was made on: there the joint keeps
+its captured shaped offset, and its displacement is retargeted through joint
+rotations.
 
 The joint's header holds its own actions: the world pin (lit while locked),
 Mirror (copies the joint to its counterpart) and Reset joint. The **Whole
 pose** group holds Flip, Left → right, Right → left, T-pose and Reset all.
 Mirror on the Side selector mirrors ongoing edits. The hand presets
 Relaxed, Fist, Open, Point and Pinch follow the Side selector. Undo/redo is independent per subject and retains 64 checkpoints;
-a continuous drag creates one checkpoint. The title bar's curved arrows undo
+a continuous drag creates one checkpoint. A number typed in a joint's
+Rotation, Position or Scale box is applied once, on Enter or when the box is
+left (to the joint it was typed for, when a click selects another), and is one
+checkpoint too; Escape gives it up. The title bar's curved arrows undo
 and redo, as do Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), unless a text field has
 the keyboard or the build tools' window is in front of the poser's (their
 Undo then). Gestures bound to these keys wait while the poser is open. Reset joint / Reset all restore
@@ -242,43 +263,110 @@ which apply to the destination's own pose (the Legacy Viewer's "Save Diff").
 Files saved before this are read as complete. BVH and uploads write the same
 changes on the rest skeleton: an untouched capture exports a T-pose.
 
+The screen shows what such an export writes (#5275). While **Also .bvh** is
+ticked, a joint drops the rotation the captured animation gave it as soon
+as you change it and keeps your change on the rest skeleton, as in Firestorm
+(`FSJointPose::setPublicRotation` with its base zeroed while "Also save BVH"
+is on). A turn is given to the joint as the export writes it, from the
+drag's first step: the joint jumps once to the exported pose, then turns. A
+ring of the joint's own axes turns it about that axis, and the export holds
+that turn alone, as Firestorm's bone frame does (`FSManipRotateJoint::drag`
+hands the turn over in the joint's own frame); a ring of the world's axes,
+the outer ring, a free rotation and the window's ball give the world's turn
+to the exported joint, and Mirror reflects what is shown. A slider keeps the
+value you give it, which is what the export writes. A position move starts from the exported pose: at its
+first step the joint and the chain it bends show what the export writes,
+changed or not, and the joint then moves as far from there as you drag it.
+It jumps once to the exported pose, as in Firestorm
+(`FSPoserAnimator::saveDragStartPose`, `moveJointFromDragStart`), and is not
+brought back to the place the animation gave it; "Move this joint only"
+bends no joint and releases none. A world lock holds only a chain that shows
+what the export writes, as in Firestorm (`pullPinnedJointToPin` clears a pin
+whose joint, parent or grandparent still has its captured rotation while
+"Also save BVH" is ticked): a joint whose chain still follows the animation
+cannot be locked while the option is on. The window says so and names the
+joints to turn first: those the lock bends that still follow the animation
+(the joints of the limb, and up to the chest for a shoulder). Moving a wrist
+or an ankle with its chain shows its whole limb as exported and does it too;
+a joint moved alone, or one that moves directly, leaves them on the
+animation. Such a lock goes when the option is ticked or at
+**Upload as animation…**. With the option on or off, a lock also goes when a
+joint of the chain it bends starts to count from the rest rotation (shown as
+exported, a hand preset, a loaded file, a counterpart given by Mirror or a
+mirrored edit): it was read on a pose that joint no longer holds, and the
+chain is not bent back to it. Lock the joint again on the pose shown then.
+A drag ends once another pose took the place of its own under it (Ctrl+Z
+while you drag, a file that finishes loading), with the option on or off:
+what a drag aims at was read on the pose it began on. Start a new drag.
+The joints you leave
+alone keep following the animation and are not exported; Reset joint gives a
+joint back to the animation. Ticking the option shows the joints you had
+already changed the same way, at once. With the option off, posing over an
+animation looks as before, and **Upload as animation…** makes the same
+change at the click, so that the pose on screen is the one the preview and
+the uploaded animation show. Each is one undo step, and the window says what
+happened. Save names the `.bvh` it wrote next to the pose file.
+
+The Rotation and Position values (sliders, fields, the compact window's
+readout) show your change alone, as Firestorm's do
+(`FSPoserAnimator::getJointRotation` and `getJointPosition` read the joint's
+own rotation and offset, never the base the animation gave it): right after
+a capture every value reads zero, whatever the animation makes of the joint,
+and a Rotation stays at zero until that joint is turned (by you, or by a
+move that bends it). A Position is how
+far the joint stands from where the pose without your changes puts it: the
+joints carried by one you turned or moved read that travel too. A joint
+still on its captured rotation counts from the captured pose: zero is where
+the animation holds it, and the export writes the change. A joint whose
+rotation is exported in full (after T-pose, a hand preset, a loaded file, or
+once it shows what the export writes) counts from its rest rotation: right
+after T-pose every value reads zero, and zero is the T-pose. HGE used to
+offer a "Total" reading of the whole angle and place, the animation's
+included; it is gone for these two transforms. Scale keeps the choice
+(Values Total / Change, "Sliders show only my change" in the full window): a
+size holds nothing of the animation.
+
 BVH export writes the actual skeleton hierarchy in inches and Y-up, with
 a reference frame and two identical posed frames. The pelvis-unlock setting
 controls root rotation and translation. Native animations and BVH have no
 scale tracks; BVH also omits collision volumes. The HGE pose document
 retains those channels. **Upload as animation…** reuses the existing native
-encoder and opens the normal import preview. Upload and the simulator price
+encoder and opens the normal import preview. The Poser stays open, with every
+subject's pose and undo history intact, so you can prepare the next subject's
+animation or cancel the import without restarting the pose. Upload and the simulator price
 confirmation still require the human's action; saving never uploads.
 
 ## Consent
 
 The subject menu lists every nearby avatar without probing their viewer or
-bridge. Ask needs the worn bridge (the request travels through its query
+bridge. Ask needs the worn bridge (the dialog is shown by its query
 service): until that service answers the button is disabled and the menu says
 why: the bridge is starting, it was taken off, it failed, or it is worn but
 its query script stays silent for 10 seconds. The last two offer **Repair
-HGE bridge**, the Movelock window's Repair. Ask sends one explicit request, with Cancel while
-pending. The target sees the requester, distance, the local-only photo use,
-the session lifetime, Refuse, Accept and a permanent-request-block checkbox.
-Accepted targets keep a reminder with Withdraw even when Poser is closed.
+HGE bridge**, the Movelock window's Repair. Ask sends one explicit request,
+with Cancel while pending. The Poser and the IK Poser (couple mode) share the
+same consent.
 
-Privacy > Who can ask to pose my avatar defaults to **Friends**; Everyone
-and Nobody are also available. Friendship permits a request, never posing
-without acceptance. Muted or blocked requesters do not get a modal. No
-answer after 60 seconds expires the request; refusal and timeout impose a
-10-minute cooldown. Responses require the matching request ID and peer.
-Withdrawal, disappearance, region changes, teleport and logout invalidate
-the relevant access. The requester immediately drops an invalid pose and
-receives a notice.
+The consent is asked the way any posing HUD asks it, whatever viewer the
+resident uses: our bridge shows them a standard script dialog (`llDialog`),
+in our language, with **Yes** and **No**. It says the pose is on our screen
+only and how to stop. Once they accept, a second dialog explains how to stop
+at any time, and the same text comes to them in an IM, which stays in their
+history: the dialog's **Stop** button, or `/2525 stop` in nearby chat (the stop
+channel, `POSE_STOP_CHANNEL`; not 99, which many HUDs use). Chat is heard
+within 20 m, hence the button. Stopping says a short line to them alone
+(`llRegionSayTo`) and ends our pose at once, with a notice.
 
-The bridge is version **1.34**, which triggers the existing reprovisioning
-flow. The new service lives in `query.lsl`, separately from the movement
-controller. HTTPS commands use the existing validated query endpoint and
-token. Attachment-to-attachment traffic uses `llRegionSayTo`, request IDs
-and action/target fields only. The receiving script authenticates the sender
-with `llGetOwnerKey` and `OBJECT_ATTACHED_POINT`; the viewer additionally
-checks the worn bridge root, owner and region before consuming the private
-owner-say tag. There are no IMs, software advertisements or capability probes.
+Nothing goes from our viewer to theirs: no message between viewers, no
+probe (Second Life's shared experience policy; AGENTS.md, "No data of our
+own in shared places"). The answers come from the resident's own avatar key
+(dialog buttons and chat), which no object can speak as; the viewer checks
+the worn bridge root, owner and region before reading the private owner-say
+tag, and needs the matching request ID and peer. No answer after 60 seconds
+expires the request; refusal and timeout impose a 10-minute cooldown. Muted
+residents cannot be asked. Their Stop, our Cancel, either leaving the region,
+a teleport or a logout end the consent; the bridge forgets every consent on
+a region change too.
 
 ## Settings and validation
 
@@ -288,8 +376,9 @@ while posing), Handling (markers, natural
 alignment, trackball sensitivity) and Files (overwrite confirmation, BVH,
 pelvis unlock, priority), with the note on the formats' limits.
 
-The eye next to the gear hides or shows the joint markers and gizmos in one
-click, the same setting as Handling's switch: an open eye while they are
+The eye (next to the full window's gear, in the compact window's last row)
+hides or shows the joint markers and gizmos in one click, the same setting
+as Handling's switch: an open eye while they are
 shown, a struck-through one once hidden. It follows the Legacy Viewer's
 visual manipulators button (`FSFloaterPoser::onToggleVisualManipulators`);
 HGE keeps the choice at the next opening.
@@ -297,7 +386,7 @@ HGE keeps the choice at the next opening.
 With stop on close, closing the window (its cross, Ctrl+W, the photo
 viewfinder's wand) loses the edited joints of every subject. When some are
 edited, a dialog asks first: **Minimize** keeps the pose in the window's bar,
-**Close anyway** closes, Escape or a click beside it cancels; "Don't ask
+**Close anyway** closes, Escape or a click beside it cancels; "Do not ask
 again" turns the setting off. The Legacy Viewer closes at once
 (`FSFloaterPoser::onClose`); HGE asks so that no pose is lost by mistake.
 
@@ -305,7 +394,7 @@ Defaults were checked against the local Legacy Viewer source: stop on close,
 joint markers and natural alignment on; DoF in edit, additional BVH, pelvis
 unlock and overwrite confirmation off; trackball sensitivity 0.5. DoF while
 posing permits the normal configured DoF effect, without enabling it globally.
-Settings and privacy are saved through HGE's existing settings store.
+Settings are saved through HGE's existing settings store.
 
 Main integration validation on 2026-10-24: the script parser, formatting and Clippy
 pass; the complete workspace has 4,860 passing tests, zero failures and 29
@@ -313,24 +402,24 @@ ignored tests. The suite used one test thread on the shared PC. Twenty-three pos
 regressions cover actual pointer actions for both hands, visible scroll
 clips, scaled text and window stability, pose/BVH/native files, eligibility,
 history and authenticated consent lifetime. Rotation and articulated movement drags create one undo
-step; idle controls preserve exact values, and stale IK bindings/virtual
-controls cannot affect the poser. Camera orbit/roll is checked against
+step; idle controls preserve exact values, and stale IK Edit goals cannot
+affect the poser. Camera orbit/roll is checked against
 projected axes; pointer tests cover axis/uniform scale drags and tab-exclusive
-marker sets. Seventeen native poser scenarios and a
-separate IK bindings regression were inspected, with zero runtime errors.
+marker sets. Seventeen native poser scenarios were inspected, with zero
+runtime errors.
 This does not validate real two-client LSL delivery.
 
-Offline demos use `HGE_DEMO=1` and `HGE_DEMO_POSER=` with `self`,
-`connected`, `camera`, `scale`, `hands`, `face`, `misc`, `physics`, `library`, `settings`, `animesh`,
-`consent-accept`, `consent-refuse`, `consent-timeout`, `consent-withdraw`,
-`consent-request` or `consent-reminder`. Capture frame 620. The synthetic
-request/answer events exercise the real consent state machine; they are
-not a substitute for two-client LSL transport validation.
+Offline demos use `HGE_DEMO=1` and `HGE_DEMO_POSER=` with `self`, `frame`,
+`connected`, `camera`, `scale`, `hands`, `face`, `misc`, `physics`, `library`, `settings`, `arm`, `bvh`, `bvh-move`, `animesh`,
+`consent-accept`, `consent-refuse`, `consent-timeout` or `consent-withdraw`.
+Capture frame 620. The synthetic answers exercise the real consent state
+machine; they are not a substitute for the real dialog between two
+residents.
 
 Human checks: edit each tab and channel, use presets and undo, save/reload
 each load mode, enable BVH and inspect its import, confirm overwrite, prepare
 an animation import, switch subjects, and test both close behaviours. On a
-grid, use two accounts running this build to verify bridge reprovisioning,
-request/accept/refuse/withdraw, mute/privacy, timeout, region departure and
-logout. Also validate owned and unowned ground/worn animesh and mesh/shape
+grid, use two accounts (the posed one on any viewer) to verify bridge
+reprovisioning, the dialog's Yes / No, Stop and `/2525 stop`, mute, timeout,
+region departure and logout. Also validate owned and unowned ground/worn animesh and mesh/shape
 overrides. The agent never logs into a grid or performs an upload.

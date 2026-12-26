@@ -1,3 +1,18 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llagent.cpp, newview/llagent.h, newview/llgroupactions.cpp,
+//   newview/llgroupactions.h, newview/llpanelgroup.cpp,
+//   newview/llpanelgroup.h, newview/llpanelgrouplandmoney.cpp,
+//   newview/llpanelgrouplandmoney.h, newview/llpanelgroupnotices.cpp,
+//   newview/llpanelgroupnotices.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! What the window shows of a group, gathered once a frame, and the head of
 //! the HGE look, laid out like an avatar's (`widgets::hero`): the banner
 //! with the insignia, the name, the founder and the counts, the badges, the
@@ -12,11 +27,12 @@ use crate::ui::widgets::{self, ActionKind, hero};
 use crate::world::World;
 use crate::world::group_data::GroupData;
 use crate::world::names::NameScope;
+use egui::epaint::{Mesh, Vertex, WHITE_UV};
+use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Vec2};
+use hge_i18n::UiUpper;
 use hge_net::GroupMembership;
 use hge_net::groups::powers;
 use hge_net::search::GroupProfile;
-use egui::epaint::{Mesh, Vertex, WHITE_UV};
-use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Vec2};
 use uuid::Uuid;
 
 /// Height of the banner, the insignia's side and where it starts below the
@@ -342,7 +358,8 @@ pub fn header(ui: &mut egui::Ui, c: &mut Ctx, v: &View, env: &super::Env, tab: &
             let founder = c.world.social.display_name_in(NameScope::Roster, &g.founder).to_string();
             let link = ui.add(egui::Label::new(egui::RichText::new(founder).size(12.5).color(p.violet_light)).sense(Sense::click()));
             if link.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                crate::ui::profile::request_open(ui.ctx(), g.founder);
+                // the name is the group's, not the world's: it opens whoever `@shownames` hides around us
+                crate::ui::profile::request_open_in(ui.ctx(), NameScope::Roster, g.founder);
             }
         }
         if let Some(n) = v.member_count() {
@@ -358,12 +375,9 @@ pub fn header(ui: &mut egui::Ui, c: &mut Ctx, v: &View, env: &super::Env, tab: &
         if let Some(online) = v.online_count() {
             ui.label(small(" · ".into()));
             ui.label(
-                egui::RichText::new(hge_i18n::tr!(
-                    "ui-group-profile-online",
-                    shown = hge_i18n::integer(online as i64)
-                ))
-                .size(12.5)
-                .color(p.success),
+                egui::RichText::new(hge_i18n::tr!("ui-group-profile-online", shown = hge_i18n::integer(online as i64)))
+                    .size(12.5)
+                    .color(p.success),
             );
         }
     });
@@ -434,14 +448,7 @@ fn actions_row(
             context::request(acts.ctx(), CtxAction::LeaveGroup(v.id));
         }
         if v.can(powers::MEMBER_INVITE)
-            && secondary(
-                acts,
-                "user-plus",
-                hge_i18n::tr!("ui-group-profile-invite"),
-                ActionKind::Flat,
-                true,
-            )
-            .clicked()
+            && secondary(acts, "user-plus", hge_i18n::tr!("ui-group-profile-invite"), ActionKind::Flat, true).clicked()
         {
             *clicked = Some(Header::Invite);
         }
@@ -457,16 +464,7 @@ fn actions_row(
         if call.clicked() {
             actions.push(GroupAction::Call(v.id));
         }
-        if widgets::action_button(
-            acts,
-            p,
-            "messages-filled",
-            hge_i18n::tr!("common-chat"),
-            ActionKind::Primary,
-            size,
-        )
-        .clicked()
-        {
+        if widgets::action_button(acts, p, "messages-filled", hge_i18n::tr!("common-chat"), ActionKind::Primary, size).clicked() {
             context::request(acts.ctx(), CtxAction::GroupChat(v.id));
         }
     } else if let Some(g) = v.profile.filter(|g| g.open_enrollment) {
@@ -858,7 +856,7 @@ pub fn card_with<R>(
                 let mut job = egui::text::LayoutJob::default();
                 let mut format = crate::ui::fonts::semibold_format(&crate::ui::fonts::semibold(ui.ctx()), 10.5, p.muted_dim);
                 format.extra_letter_spacing = 0.4;
-                job.append(&title.to_uppercase(), 0.0, format);
+                job.append(&title.ui_upper(), 0.0, format);
                 ui.label(job);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
             });
@@ -868,8 +866,9 @@ pub fn card_with<R>(
         .inner
 }
 
-/// A role chip: the owners' in amber, the officers' in violet, the others
-/// neutral.
+/// A role chip: the owners' in amber, the officers' in the skin's violet
+/// (`Palette::marks`, which an amber accent cannot turn into the owners'
+/// colour, #6124), the others neutral.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Chip {
     Owner,
@@ -880,7 +879,7 @@ pub enum Chip {
 pub fn role_chip(ui: &mut egui::Ui, p: &Palette, text: &str, chip: Chip) -> egui::Response {
     let (ink, fill) = match chip {
         Chip::Owner => (p.amber, p.amber.gamma_multiply(0.14)),
-        Chip::Officer => (p.violet_pale, p.violet.gamma_multiply(0.2)),
+        Chip::Officer => (p.marks.violet_pale, p.marks.violet.gamma_multiply(0.2)),
         Chip::Plain => (p.muted, p.raised),
     };
     let font = FontId::new(10.5, crate::ui::fonts::semibold(ui.ctx()));

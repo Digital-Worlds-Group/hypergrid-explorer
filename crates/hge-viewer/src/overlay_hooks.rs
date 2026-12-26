@@ -48,7 +48,7 @@ pub const KNOWN: &[Hook] = &[
     Hook {
         file: "RTSSHooks64.dll",
         program: "RivaTuner Statistics Server (MSI Afterburner's on-screen display)",
-        advice: "if the image is lost, add hge-viewer.exe to RivaTuner with Application detection level None",
+        advice: "if the image is lost, add HyperGridExplorer.exe to RivaTuner with Application detection level None",
     },
     Hook {
         file: "we-graphics-hook64.dll",
@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn each_hook_is_reported_once_when_it_arrives() {
         let mut seen = Vec::new();
-        let before: Vec<String> = ["hge-viewer.exe", "ntdll.dll"].map(String::from).into();
+        let before: Vec<String> = ["HyperGridExplorer.exe", "ntdll.dll"].map(String::from).into();
         assert!(arrived(&mut seen, &before).is_empty());
         let mut later = before.clone();
         later.push("DiscordHook64.dll".into());

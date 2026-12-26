@@ -1,11 +1,23 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/lltooldraganddrop.cpp, newview/lltooldraganddrop.h,
+//   newview/llviewertexteditor.cpp, newview/llviewertexteditor.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Wire contract of LLToolDragAndDrop::dropObject / pack_permissions_slam
 //! (Firestorm indra/newview/lltooldraganddrop.cpp, originally LGPL 2.1).
 //! Placement and permission decisions are made by HGE before queueing.
 
 use super::InvItem;
 use crate::types::RegionHandle;
-use hge_msg::msgs::{RezObject, RezObjectFromNotecard, rez_object, rez_object_from_notecard};
 use glam::Vec3;
+use hge_msg::msgs::{RezObject, RezObjectFromNotecard, rez_object, rez_object_from_notecard};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]

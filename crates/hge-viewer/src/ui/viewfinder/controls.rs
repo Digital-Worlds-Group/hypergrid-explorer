@@ -55,9 +55,9 @@ struct Ring {
     keys: &'static str,
 }
 
-/// A mark's label: one decimal under 10 when it has one.
+/// A mark's label: its decimals under 10 when it has any.
 fn mark_label(v: f32) -> String {
-    let d = if v < 10.0 && v.fract() > 0.01 { 1 } else { 0 };
+    let d = if v.fract() > 0.01 { vf::aperture_decimals(v) } else { 0 };
     hge_i18n::number(f64::from(v), d)
 }
 
@@ -85,28 +85,20 @@ impl Viewfinder {
         let ln = f32::ln;
         match dial {
             Dial::Aperture => {
-                let n = s.dof.f_number;
-                // past f/22, one more stop: all sharp (the depth of field off)
-                let all_sharp = vf::STOPS.len() as f32;
-                let u = if s.dof.enabled {
-                    vf::STOPS
-                        .iter()
-                        .enumerate()
-                        .min_by(|a, b| (a.1 - n).abs().total_cmp(&(b.1 - n).abs()))
-                        .map_or(0, |(i, _)| i) as f32
-                } else {
-                    all_sharp
-                };
-                let majors = [1.4, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0];
+                // past the last stop, one more: all sharp (the depth of field
+                // off), half a mark further for its words
+                let all_sharp = vf::STOPS.len() as f32 + 0.5;
+                let u = if s.dof.enabled { vf::stop_place(s.dof.f_number) } else { all_sharp };
                 let mut marks: Vec<(f32, String, bool)> = vf::STOPS
                     .iter()
                     .enumerate()
-                    .map(|(i, &v)| (i as f32, mark_label(v), majors.contains(&v)))
+                    // (a whole stop every third mark)
+                    .map(|(i, &v)| (i as f32, mark_label(v), i % 3 == 0))
                     .collect();
                 marks.push((all_sharp, hge_i18n::tr!("photo-vf-ring-all-sharp").to_owned(), true));
                 Ring {
                     u,
-                    k: 46.0,
+                    k: 34.0,
                     min: 0.0,
                     max: all_sharp,
                     marks,
@@ -188,21 +180,8 @@ impl Viewfinder {
                 *fov = fov_of_focal(mm);
             }
             Dial::Aperture => {
-                let i = u.round() as usize;
-                if i >= vf::STOPS.len() {
-                    // the last stop: all sharp
-                    if s.dof.enabled {
-                        s.dof.enabled = false;
-                        self.say(hge_i18n::tr!("photo-vf-dof-off"), false, f.now);
-                    }
-                } else {
-                    s.dof.f_number = vf::STOPS[i];
-                    // an aperture means a depth of field
-                    if !s.dof.enabled {
-                        s.dof.enabled = true;
-                        self.say(hge_i18n::tr!("photo-vf-dof-on"), false, f.now);
-                    }
-                }
+                // (past the last stop: all sharp)
+                self.set_aperture(vf::STOPS.get(u.round() as usize).copied(), s, f);
             }
             Dial::Exposure => {
                 let ev = u.round() / 3.0;
@@ -220,9 +199,35 @@ impl Viewfinder {
         }
     }
 
+    /// The aperture turned to `n`: an aperture means a depth of field, None
+    /// (all sharp) none.
+    fn set_aperture(&mut self, n: Option<f32>, s: &mut Settings, f: &Frame) {
+        if s.dof.enabled != n.is_some() {
+            s.dof.enabled = n.is_some();
+            let said = if s.dof.enabled {
+                hge_i18n::tr!("photo-vf-dof-on")
+            } else {
+                hge_i18n::tr!("photo-vf-dof-off")
+            };
+            self.say(said, false, f.now);
+        }
+        if let Some(n) = n {
+            s.dof.f_number = n;
+        }
+    }
+
     /// − or + on the ring: the next stop (the presets for the focal length).
     #[allow(clippy::too_many_arguments)]
     fn ring_step(&mut self, dial: Dial, dir: i32, s: &mut Settings, panel: &mut SnapshotUi, fov: &mut f32, f: &Frame, out: &mut Vec<Out>) {
+        if dial == Dial::Aperture {
+            let before = (s.dof.enabled, s.dof.f_number);
+            let (on, n) = vf::turn_aperture(before.0, before.1, dir);
+            if (on, n) != before {
+                self.set_aperture(on.then_some(n), s, f);
+                out.push(Out::Detent);
+            }
+            return;
+        }
         let r = self.ring(dial, s, panel, *fov, f);
         if dial == Dial::Focal {
             let mm = focal_of_fov(*fov).round();
@@ -264,6 +269,10 @@ impl Viewfinder {
         f: &Frame,
         out: &mut Vec<Out>,
     ) {
+        // (the wheel and the keys too: a 360° picture has no lens or focus)
+        if super::dial_greyed(panel.pano, dial) {
+            return;
+        }
         let r = self.ring(dial, s, panel, *fov, f);
         let x = resp.interact_pointer_pos().map(|p| p.x);
         if resp.drag_started()
@@ -505,33 +514,41 @@ impl Viewfinder {
                                     },
                                 );
                             });
-                            // the tilt
+                            // the tilt: the slider, its value to type, and the
+                            // button that levels it (feedback 585)
                             ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 8.0;
+                                ui.spacing_mut().item_spacing.x = 6.0;
                                 label(ui, p, hge_i18n::tr!("photo-vf-pad-tilt"));
-                                let value_w = 34.0;
-                                let w = ui.available_width() - value_w - 8.0;
-                                if let Some(roll) = tilt(ui, p, w, f.roll) {
+                                let (value_w, reset_w) = (52.0, 20.0);
+                                let w = ui.available_width() - value_w - reset_w - 12.0;
+                                if let Some(roll) = tilt(ui, p, w, f.roll, hge_i18n::tr!("photo-vf-pad-tilt-tip")) {
                                     out.push(Out::Roll(roll));
                                 }
-                                let text = roll_text(f.roll);
-                                let color = if f.roll == 0.0 { p.success } else { p.ink };
-                                let (r, _) = ui.allocate_exact_size(Vec2::new(value_w, 18.0), Sense::hover());
-                                ui.painter()
-                                    .text(r.right_center(), Align2::RIGHT_CENTER, text, regular(11.5), color);
-                            })
-                            .response
-                            .on_hover_text(hge_i18n::tr!("photo-vf-pad-tilt-tip"));
+                                let mut typed = f64::from(f.roll);
+                                let field = egui::DragValue::new(&mut typed)
+                                    .speed(0.1)
+                                    .range(-f64::from(vf::ROLL_MAX)..=f64::from(vf::ROLL_MAX))
+                                    .custom_formatter(|v, _| roll_text(v as f32))
+                                    .custom_parser(vf::parse_tilt);
+                                if ui
+                                    .add_sized(Vec2::new(value_w, 18.0), field)
+                                    .on_hover_text(hge_i18n::tr!("photo-vf-pad-tilt-value-tip"))
+                                    .changed()
+                                {
+                                    out.push(Out::Roll(((typed * 10.0).round() / 10.0) as f32));
+                                }
+                                let level = hge_i18n::tr!("controls-roll-level");
+                                if widgets::icon_button(ui, p, "tilt-shift-filled", level, f.roll != 0.0) {
+                                    out.push(Out::Roll(0.0));
+                                }
+                            });
                         });
                         // the zoom rocker, as tall as the rest
                         ui.allocate_ui_with_layout(Vec2::new(32.0, 200.0), egui::Layout::top_down(egui::Align::Center), |ui| {
                             ui.set_width(32.0);
                             ui.spacing_mut().item_spacing.y = 4.0;
                             let (in_tip, out_tip) = if mode == CamMode::Free {
-                                (
-                                    hge_i18n::tr!("photo-vf-pad-forward-tip"),
-                                    hge_i18n::tr!("photo-vf-pad-back-tip"),
-                                )
+                                (hge_i18n::tr!("photo-vf-pad-forward-tip"), hge_i18n::tr!("photo-vf-pad-back-tip"))
                             } else {
                                 (hge_i18n::tr!("photo-vf-pad-in-tip"), hge_i18n::tr!("photo-vf-pad-out-tip"))
                             };
@@ -876,7 +893,7 @@ fn rocker(ui: &mut egui::Ui, p: &Palette, tip: &str) -> f32 {
 /// The tilt, ±`ROLL_MAX` (finer near the middle, detents at 0 and a
 /// quarter turn; a double click puts it back, the wheel over it a degree a
 /// notch); the new value when it changed.
-fn tilt(ui: &mut egui::Ui, p: &Palette, width: f32, roll: f32) -> Option<f32> {
+fn tilt(ui: &mut egui::Ui, p: &Palette, width: f32, roll: f32, tip: &str) -> Option<f32> {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width.max(60.0), 24.0), Sense::click_and_drag());
     let mut new = None;
     if resp.double_clicked() {
@@ -928,7 +945,7 @@ fn tilt(ui: &mut egui::Ui, p: &Palette, width: f32, roll: f32) -> Option<f32> {
     if resp.drag_stopped() || resp.double_clicked() {
         resp.surrender_focus();
     }
-    let _ = resp.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+    let _ = resp.on_hover_cursor(egui::CursorIcon::ResizeHorizontal).on_hover_text(tip);
     new
 }
 

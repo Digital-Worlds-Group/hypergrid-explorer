@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llprimitive/llmodel.cpp, llprimitive/llmodel.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Isolated avatar hint geometry. Shared compressed assets are decoded once
 //! per snapshot off the frame thread, then visible min/max hints are morphed
 //! on workers. The existing GPU preview pass draws without a readback.
@@ -10,8 +21,8 @@ use crate::{
     },
     world::World,
 };
-use hge_render::preview::{Image, Material, Model, Part, Skin, Vertex};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::preview::{Image, Material, Model, Part, Skin, Vertex};
 use rayon::prelude::*;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -379,7 +390,7 @@ impl Rigid {
 impl Snapshot {
     pub fn model(&self, avatars: &AvatarLibrary, values: &[u8], params: &BTreeMap<i32, f32>, group: usize, elevation: f32) -> Arc<Model> {
         let weights = avatars.shape_params.weights_with(values, params);
-        let mut shape = avatars.shape_params.shape_weights(weights.clone(), &avatars.rig);
+        let mut shape = avatars.shape_params.shape_weights(&weights, &avatars.rig);
         let rig = &avatars.rig;
         let mut overrides = crate::scene::joint_overrides::JointOverrides::new(rig);
         for mesh in &self.meshes {
@@ -439,6 +450,7 @@ impl Snapshot {
             let texture = self.body.get(&part.bake_te).and_then(|id| self.textures.get(id)).cloned();
             parts.push(Part {
                 diagnostic: false,
+                guide: None,
                 vertices: vertices.into(),
                 indices: part.indices.iter().map(|i| u32::from(*i)).collect::<Vec<_>>().into(),
                 textures: [texture, None, None, None],
@@ -512,6 +524,7 @@ impl Snapshot {
                         .is_some_and(|image| image.rgba.iter().skip(3).step_by(4).any(|alpha| *alpha != 0 && *alpha != 255));
                 parts.push(Part {
                     diagnostic: false,
+                    guide: None,
                     vertices,
                     indices,
                     textures,
@@ -637,6 +650,8 @@ mod tests {
                 textures: [Uuid::nil(); 4],
                 material: Material::default(),
                 alpha_explicit: false,
+                gloss: None,
+                fullbright: false,
             }],
         });
         let unknown = snapshot.model(&library, &[], &BTreeMap::new(), 1, 0.0);
@@ -715,8 +730,7 @@ mod tests {
         assert_eq!(blank.rgba.as_ref(), &[255; 4]);
         let id = Uuid::from_u128(142);
         let mut source = scene.textures.preview_source(&id);
-        source.bytes =
-            Arc::new(hge_assets::j2k::encode_texture_j2k(64, 64, 4, &[200, 100, 50, 255].repeat(64 * 64), true).expect("jpeg"));
+        source.bytes = Arc::new(hge_assets::j2k::encode_texture_j2k(64, 64, 4, &[200, 100, 50, 255].repeat(64 * 64), true).expect("jpeg"));
         source.decoded = Some(3);
         let pixels = source.image(id).expect("same resolution as world");
         assert_eq!(pixels.size, [8, 8]);
@@ -964,6 +978,8 @@ mod tests {
                     textures: [id, Uuid::nil(), Uuid::nil(), Uuid::nil()],
                     material: Material::default(),
                     alpha_explicit: false,
+                    gloss: None,
+                    fullbright: false,
                 }],
             }],
             pose: (vec![Quat::IDENTITY], vec![Vec3::ZERO]),
@@ -979,6 +995,7 @@ mod tests {
                     blocks: Default::default(),
                     decoded: None,
                     size: None,
+                    cache_pending: false,
                     procedural: false,
                 },
             )]),
@@ -996,6 +1013,8 @@ mod tests {
                         ..Default::default()
                     },
                     alpha_explicit: false,
+                    gloss: None,
+                    fullbright: false,
                 }],
             }],
             pose: (vec![Quat::from_rotation_z(1.0)], vec![Vec3::ONE]),
@@ -1075,6 +1094,8 @@ mod tests {
                         ..Default::default()
                     },
                     alpha_explicit: false,
+                    gloss: None,
+                    fullbright: false,
                 }],
             }],
             pose: Default::default(),

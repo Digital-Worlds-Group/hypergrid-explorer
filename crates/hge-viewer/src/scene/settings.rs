@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llsettingsvo.cpp
+//     Copyright (C) 2017, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Environment settings assets (sky, water, day cycle): fetched through the
 //! ViewerAsset capability (`settings_id`, the AT_SETTINGS type name), kept
 //! in the disk cache and parsed in the background pool. Port of
@@ -220,21 +231,23 @@ impl SettingsStreamer {
         match r.data {
             Ok(d) => {
                 let path = self.path(&id);
-                let tx = self.tx.clone();
-                jobs.spawn(move || {
+                let (tx, disk) = (self.tx.clone(), jobs.raw_writer());
+                jobs.kept().spawn(move || {
                     let s = parse(&d);
-                    if s.is_some() {
-                        let _ = crate::cache::write(path, &d);
-                    }
+                    let good = s.is_some();
                     let _ = tx.send((id, s, false));
+                    if good {
+                        disk.keep(path, d);
+                    }
                     JobResult::Done
                 });
             }
             Err(err) => {
                 log::info!("settings asset {id}: HTTP {} {err}", r.status);
                 if let Some(e) = self.entries.get_mut(&id) {
-                    if r.status == 404 {
-                        // no such asset (e.g. a grid without Linden's library)
+                    if hge_net::fetch::asset_missing(r.status) {
+                        // no such asset (e.g. a grid without Linden's
+                        // library; the asset CDN answers 403, #1859)
                         e.step = Step::Failed;
                     } else {
                         Self::failed(e, Duration::from_secs(10));

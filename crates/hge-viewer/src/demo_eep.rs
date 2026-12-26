@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llinventory/llsettingssky.cpp, llinventory/llsettingssky.h
+//     Copyright (C) 2017, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! EEP environment answers in the offline demo
 //! (`HGE_DEMO_EEP_PARCEL=1|parcel|default|stale`): replays what the
 //! ExtEnvironment capability answers on the grid, 0.4 s apart like the
@@ -12,9 +23,9 @@
 //!   and for another region: both ignored, the dusk stays.
 
 use super::HANDLE;
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::NetEvent;
-use glam::{Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 
 /// Agent parcel of the demo (`AgentParcel` local id).

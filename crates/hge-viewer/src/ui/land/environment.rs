@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llenvironment.cpp, newview/llenvironment.h
+//     Copyright (C) 2011, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Environment" (LLPanelLandEnvironment / LLPanelEnvironmentInfo:
 //! setControlsEnabled, refresh, day length and offset committed on mouse up,
 //! "Use region settings" = resetParcel, apparent time, sky
@@ -8,8 +19,8 @@ use super::{Dialog, LandUi, View, dim, text};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{EnvState, EnvSummary, MIN_PARCEL_AREA, powers};
-use hge_net::land::LandCommand;
 use egui::{RichText, Vec2};
+use hge_net::land::LandCommand;
 
 /// Altitude slider range (min_val / max_val of sld_altitudes).
 const ALT_MIN: f32 = 100.0;
@@ -33,9 +44,9 @@ pub(super) fn unavailable(v: &View, env: &EnvState) -> Option<&'static str> {
         (Some(pa), _) if !pa.region_allow_env_override => Some(hge_i18n::tr!(
             "ui-land-environment-the-estate-manager-does-not-allow-parcel-environment-changes"
         )),
-        (Some(pa), _) if pa.area < MIN_PARCEL_AREA => Some(hge_i18n::tr!(
-            "ui-land-environment-the-parcel-must-be-at-least-128-square-meters"
-        )),
+        (Some(pa), _) if pa.area < MIN_PARCEL_AREA => {
+            Some(hge_i18n::tr!("ui-land-environment-the-parcel-must-be-at-least-128-square-meters"))
+        }
         _ => None,
     }
 }
@@ -63,11 +74,13 @@ pub(super) fn commit_day(world: &mut World, length_h: f32, offset_h: f32) {
     if offset <= 0 {
         offset += 24 * 3600;
     }
-    world.land.environment(|local_id| LandCommand::EnvironmentUpdate {
-        local_id,
-        day_length: length,
-        day_offset: offset,
-    });
+    world
+        .land
+        .environment(world.main_region, |local_id| LandCommand::EnvironmentUpdate {
+            local_id,
+            day_length: length,
+            day_offset: offset,
+        });
 }
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, world: &mut World) {

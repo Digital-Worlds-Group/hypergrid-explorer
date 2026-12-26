@@ -18,8 +18,10 @@ runs:
           merge_group)  base="${{ github.event.merge_group.base_sha }}" ;;
           *)            base="${{ github.event.before }}" ;;
         esac
+        # grep reads a here-string, not a pipe: with pipefail, grep -q stopping at the
+        # first match breaks a long echo (SIGPIPE) and a big change looked like docs only
         docs='^(docs/|assets/|[^/]*\.md$|LICENSE$|\.github/(pull_request_template\.md|release\.yml|dependabot\.yml)$)'
-        if files=$(git diff --name-only "$base" HEAD 2>/dev/null) && [ -n "$files" ] && ! echo "$files" | grep -qvE "$docs"; then
+        if files=$(git diff --name-only "$base" HEAD 2>/dev/null) && [ -n "$files" ] && ! grep -qvE "$docs" <<< "$files"; then
           echo "code=false" >> "$GITHUB_OUTPUT"
           echo "Documentation only: Rust checks skipped."
         else

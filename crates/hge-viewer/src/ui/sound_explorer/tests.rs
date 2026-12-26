@@ -188,10 +188,7 @@ fn sound_explorer_native_widgets_select_pause_filter_and_dispatch_all_actions() 
         assert_eq!(h.click(hge_i18n::tr!("sound-explorer-blacklist")), Some(Action::Blacklist(0)));
         assert_eq!(h.click(hge_i18n::tr!("sound-explorer-block-worn")), Some(Action::Blacklist(1)));
         assert_eq!(h.click(hge_i18n::tr!("sound-explorer-block-rezzed")), Some(Action::Blacklist(2)));
-        assert_eq!(
-            h.click(hge_i18n::tr!("sound-explorer-block-gestures")),
-            Some(Action::Blacklist(4))
-        );
+        assert_eq!(h.click(hge_i18n::tr!("sound-explorer-block-gestures")), Some(Action::Blacklist(4)));
         h.click(hge_i18n::tr!("sound-explorer-pause"));
         assert!(h.explorer.paused);
         h.click(hge_i18n::tr!("sound-explorer-objects"));

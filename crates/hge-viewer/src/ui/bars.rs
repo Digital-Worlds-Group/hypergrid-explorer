@@ -1,19 +1,61 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloatercontacts.cpp, newview/fsfloatercontacts.h
+//     Copyright (C) 2013, The Phoenix Firestorm Project, Inc.
+//     originally LGPL 2.1 only
+//   newview/fsnearbychathub.cpp, newview/fsnearbychathub.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2012, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+//   newview/llagent.cpp, newview/llagent.h, newview/llagentui.cpp,
+//   newview/llagentui.h, newview/llfloaterabout.cpp, newview/llfloaterabout.h,
+//   newview/llfloatergridstatus.cpp, newview/llfloatergridstatus.h,
+//   llui/llfloaterreg.cpp, llui/llfloaterreg.h, newview/llfloaterreporter.cpp,
+//   newview/llfloaterreporter.h, newview/llfloaterworldmap.cpp,
+//   newview/llfloaterworldmap.h, newview/lllocationinputctrl.cpp,
+//   newview/lllocationinputctrl.h, newview/llstatusbar.cpp,
+//   newview/llstatusbar.h, llui/lltoolbar.cpp, llui/lltoolbar.h,
+//   newview/lltoolmgr.cpp, newview/lltoolmgr.h, llui/llurlregistry.cpp,
+//   llui/llurlregistry.h, newview/llviewermenu.cpp
+//     Copyright (C) 2010-2017, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Liny Odell (Phoenix, quickjump), Arrehn Oberlander
+//     (fly override), Ansariel Hiller (FS:Ansariel, FIRE-14482, frame rate in
+//     the status bar) and Beq Janus (its colors)
+//   newview/rlvactions.cpp, newview/rlvactions.h
+//     Copyright (c) 2009-2020, Kitty Barnett
+//     originally LGPL 2.1
+//   newview/skins/default/xui/en/menu_viewer.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+//     with changes by Tonya Souther (auto reply modes) and PanteraPolnocy
+//     (refusal modes, ad-hoc conference options)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Firestorm-like chrome: menu/status bar and navigation bar at the top,
 //! chat input + feature buttons at the bottom. Flat, skinnable via
 //! `skin::Layout` and the theme palette. HGE's top bar, glass islands
 //! over the world, is in `islands.rs` and `place.rs`; these full-width bars
 //! are its Firestorm look (Preferences › HGE).
 
+pub mod chat_bar;
+pub(crate) mod chrome;
 pub(crate) mod clock;
 pub(crate) mod demo;
 pub mod dock;
 pub mod favorites;
 mod graphics;
 pub mod islands;
+pub(crate) mod location_popup;
 mod location_suggest;
-mod place;
+pub(crate) mod place;
 pub mod side;
 pub(crate) mod sizing;
+pub(crate) mod top;
 mod tp_list;
 
 use super::Panels;
@@ -21,6 +63,7 @@ use super::icons::Icons;
 use super::menu;
 use super::skin::Layout;
 use crate::theme::Palette;
+use crate::world::tphistory::HistoryItem;
 use egui::{Color32, RichText, Vec2};
 
 /// Advanced › Admin's entries (menu_viewer.xml, the Admin menu).
@@ -39,6 +82,9 @@ pub enum AdminAction {
 
 #[derive(Default)]
 pub enum BarAction {
+    /// The wolf menu's Vehicles entry (`ui::vehicle_hud::submenu`).
+    VehicleHud(crate::vehicle_hud::Action),
+    ToggleAddressBar,
     VrView(crate::camera::VrView),
     IkEdit,
     Poser,
@@ -48,6 +94,9 @@ pub enum BarAction {
     SaveToObjectContents,
     /// Build › Options: the switches as the menu left them.
     BuildOptions(crate::build::MenuOptions),
+    /// Build › Options › Default permissions (the Legacy Viewer's "Set
+    /// Default Permissions...", Floater.ToggleOrBringToFront perms_default).
+    DefaultPermissions,
     Portals,
     CheckUpdates,
     ReportBug,
@@ -63,6 +112,15 @@ pub enum BarAction {
     MessageOfTheDay,
     /// Same import chooser toggle as the configurable Import shortcut.
     Import,
+    ImportType(crate::imports::Choice),
+    /// The toolbar's "Import bar": the quick import bar, shown or hidden,
+    /// whatever the Import menu entry opens.
+    ImportBar,
+    /// The toolbar's "Advanced import": the import window in its folder
+    /// mode, with every option, and no file chooser.
+    ImportAdvanced,
+    /// The toolbar's "Import settings": the quick import bar's Settings.
+    ImportSettings,
     /// Advanced › Media streams backup (Streamlist.xml_import / xml_export).
     ImportStreamList,
     ExportStreamList,
@@ -73,8 +131,11 @@ pub enum BarAction {
     None,
     /// ShowBanLines: 0 hidden, 1 on collision, 2 on proximity.
     BanLines(u8),
-    /// Build floater: 0 toggle, 1 edit, 2 create, 3 land.
+    /// Build floater: 0 toggle, 1 edit, 2 create, 3 land, 4 camera, 5 move.
     Build(u8),
+    /// A Build toolbar button, as [`BarAction::Build`]: lit, it closes its
+    /// window (BuildTool::bar_click).
+    BuildButton(u8),
     Logout,
     Quit,
     TeleportHome,
@@ -86,8 +147,20 @@ pub enum BarAction {
     ToggleFlyOverride,
     /// The toolbar's Snapshot to disk (File.TakeSnapshotToDisk).
     PhotoToDisk,
+    /// The menu's Photo, as its Ctrl+Shift+S (Take Snapshot, `Floater.Show`
+    /// snapshot): opens the photo window, or brings it forward.
+    PhotoWindow,
+    /// The toolbar's Photo button (the snapshot command, `Floater.Toggle`):
+    /// the photo window of the chosen style opened or closed.
+    PhotoToggle,
     /// The toolbar's Photo roll: the reel's quick view on its newest photo.
     PhotoRoll,
+    /// The toolbar's 360° snapshot (Floater.ToggleOrBringToFront
+    /// 360capture): the photo window in its 360° format, or closed when it
+    /// is already open in it.
+    Photo360,
+    /// The toolbar's Gaming mode, on or off (app/gaming_mode.rs).
+    ToggleGamingMode,
     /// Our profile on its Picks tab, or closed when Picks is shown
     /// (Avatar.TogglePicks, llviewermenu.cpp).
     MyPicks,
@@ -105,7 +178,7 @@ pub enum BarAction {
     /// Toolbar `face_nearest_avatar`, Me › Face nearest avatar
     /// (Avatar.FaceNearest).
     FaceNearestAvatar,
-    /// Advanced › Quiet snapshots (PlayModeUISndSnapshot).
+    /// Advanced › Quiet photos (PlayModeUISndSnapshot).
     ToggleQuietSnapshots,
     /// Advanced › Animation Speed: global session-only keyframe rate.
     AnimationSpeed(f32),
@@ -117,6 +190,7 @@ pub enum BarAction {
     AdminStatus(bool),
     Admin(AdminAction),
     ToggleWaterWalk,
+    ToggleAoMini,
     ToggleSwimming,
     MoveLockOptions,
     MovementEnhancer,
@@ -135,6 +209,9 @@ pub enum BarAction {
     TeleportTo(String),
     /// A landmark chosen in the location field's suggestions, by its asset.
     TeleportLandmark(uuid::Uuid),
+    /// A click on an inventory item's button (`toolbar::items`): what the
+    /// item does, a landmark's teleport or an environment for the agent.
+    InventoryItem(String),
     /// A place of the teleport history chosen in the location field's
     /// suggestions (teleportViaLocation: the history does not move).
     TeleportPlace {
@@ -142,10 +219,12 @@ pub enum BarAction {
         handle: hge_net::RegionHandle,
         position: glam::Vec3,
     },
+    /// The exact visit selected in the place menu, including its grid.
+    TeleportSavedPlace(HistoryItem),
     /// Communicate > Online status changed.
     SetStatus(crate::world::status::StatusModes),
-    /// Open the chat preferences (automatic responses).
-    ChatPrefs,
+    /// Open Preferences on the auto-reply texts.
+    AutoReplyPrefs,
     /// Me > Profile.
     MyProfile,
     /// The toolbar's Profile: our profile, or closed when it is shown
@@ -157,9 +236,14 @@ pub enum BarAction {
     TogglePoser,
     ToggleReportAbuse,
     ToggleMarketplaceListings,
+    /// Communicate › Contacts: the Contacts tab of Conversations, or its
+    /// torn-off window (menu_viewer.xml, Floater.Toggle imcontacts).
+    Contacts,
     /// World › Environment › Use shared environments
     /// (setSharedEnvironment: drops every local choice).
     SharedEnvironment,
+    /// The top bar's "Clouds paused" chip: let the clouds move again.
+    ResumeClouds,
     /// World › Environment › New sky / water / day cycle (World.EnvPreset
     /// new_sky, new_water, new_day_cycle).
     NewEnvironment(crate::world::env_select::SettingsKind),
@@ -217,6 +301,9 @@ pub enum BarAction {
     /// Show User Interface (Alt+Shift+U), and hiding it once confirmed.
     ToggleInterface,
     HideInterface,
+    /// Advanced › Rendering features › UI (Ctrl+Alt+F1): the whole
+    /// interface drawn or not (#4092).
+    ToggleUiFeature,
     /// Immersive mode (#859): the interface hidden but the chat.
     ToggleImmersive,
     /// The HUDs shown or hidden in immersive mode (#1190).
@@ -242,18 +329,28 @@ pub struct IslandsLook {
     pub rights_text: bool,
 }
 
-/// A place of the teleport history, in the place menu.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RecentPlace {
-    pub name: String,
-    pub region: String,
-    pub slurl: String,
+/// The frame rate the frames are held to, for the frame rate's colour: the
+/// FPS limit when it is on, or the screen's rate under vsync when that is
+/// lower (FIRE-14482, LLStatusBar::refresh, indra/newview/llstatusbar.cpp).
+/// None when nothing holds them (#5982). HGE adds the rate power saving
+/// lowers the frames to (`power`, its own limits of Preferences › Graphics,
+/// `power_saving::lowering`), which Firestorm has no setting for. Nothing
+/// else counts, as in Firestorm: the background cap, `--fps-limit`, another
+/// viewer in front and gaming mode slow the frames without changing the
+/// colour's target.
+pub fn fps_target(cap: bool, limit: u32, vsync: bool, screen_hz: f32, power: Option<u32>) -> Option<f32> {
+    let limit = (cap && limit > 0).then_some(limit as f32);
+    let screen = (vsync && screen_hz.is_finite() && screen_hz > 0.0).then_some(screen_hz);
+    let power = power.map(|fps| fps as f32);
+    [limit, screen, power].into_iter().flatten().reduce(f32::min)
 }
 
 pub struct StatusInfo<'a> {
     pub location_hidden: bool,
     pub show_bug_report: bool,
     pub show_huds: bool,
+    /// The keys of World › HUDs › Show HUDs.
+    pub hud_keys: String,
     pub hud_zoom: f32,
     pub region: &'a str,
     /// Parcel the agent stands on (may be empty).
@@ -268,8 +365,15 @@ pub struct StatusInfo<'a> {
     pub maturity: &'a str,
     pub position: glam::Vec3,
     pub fps: f32,
+    /// While DLSS frame generation shows frames: the frames shown and the
+    /// frames drawn a second (hge_render::dlss_fg_status). The bars then
+    /// show the frames shown, marked FG, and their hover both.
+    pub fg_rates: Option<(f32, f32)>,
     pub flying: bool,
     pub seated: bool,
+    /// The clouds are paused (Pause clouds) while the photo window is
+    /// closed: a chip that resumes them.
+    pub clouds_paused: bool,
     pub ping_ms: u32,
     pub balance: Option<i32>,
     /// The balance shown (`show_balance`, #1340).
@@ -288,6 +392,8 @@ pub struct StatusInfo<'a> {
     pub status: crate::world::status::StatusModes,
     /// ShowBanLines mode (World › Ban lines).
     pub ban_lines: u8,
+    /// The vehicle instruments' choices (wolf menu › Vehicles).
+    pub vehicle_hud: crate::vehicle_hud::Prefs,
     /// Abilities of the current parcel (right end of the location field).
     pub parcel_icons: Vec<super::parcel_icons::ParcelIcon>,
     /// A local environment is shown (selector, preset, personal lighting).
@@ -305,7 +411,7 @@ pub struct StatusInfo<'a> {
     /// The fly override is on (Me › Fly override).
     pub fly_override: bool,
     /// Photos are taken without the shutter sound nor the snapshot
-    /// animation (Advanced › Quiet snapshots).
+    /// animation (Advanced › Quiet photos).
     pub quiet_snapshots: bool,
     pub animation_speed: f32,
     pub slow_motion_animations: bool,
@@ -363,7 +469,7 @@ pub struct StatusInfo<'a> {
     pub own_pic: Option<&'a egui::TextureHandle>,
     /// The last places of the teleport history, newest first, without the
     /// one we are in (the place menu).
-    pub recent: Vec<RecentPlace>,
+    pub recent: Vec<HistoryItem>,
     /// The favourites and where they live.
     pub favorites: &'a favorites::View,
     /// What the system island shows, the traffic indicator, the
@@ -377,6 +483,9 @@ pub struct StatusInfo<'a> {
     pub graphics_saved: Vec<(String, bool)>,
     pub fps_cap: bool,
     pub fps_limit: u32,
+    /// The frame rate the frames are held to (`fps_target`): the frame rate's
+    /// readout is teal once it reaches it.
+    pub fps_target: Option<f32>,
     pub camera_preset: crate::camera::CameraPreset,
     /// The interface hidden (an edge brought the islands back), and the
     /// keys of its shortcut.
@@ -399,9 +508,27 @@ pub struct StatusInfo<'a> {
     /// shortcut, in the order of `RENDER_TYPE_ACTIONS`.
     pub hidden_types: crate::scene::render_types::Hidden,
     pub render_type_keys: [String; 10],
+    /// The keys of Advanced › Rendering features › UI.
+    pub ui_feature_keys: String,
     /// The conversations' thumbnails at the top right (#1134): how many,
     /// 0 for none (`thumbnails::reserve_top`).
     pub conversation_thumbnails: usize,
+    /// Preferences › Chat: they scroll with arrows (#3552), else a "+N"
+    /// slot lists those that do not fit.
+    pub conversation_thumbnails_scroll: bool,
+    /// The states behind the menu rows of toolbar commands.
+    pub toggles: MenuToggles,
+}
+
+/// What the toolbar buttons keep in `ToolbarUi` and the menus tick too.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MenuToggles {
+    pub picks: bool,
+    pub swimming: bool,
+    pub water_walk: bool,
+    pub chat_bar: bool,
+    pub gaming_mode: bool,
+    pub photo_roll_empty: bool,
 }
 
 /// Help › Knowledge base, the Legacy Viewer's "[CURRENT_GRID] Help": the
@@ -520,14 +647,24 @@ pub(super) fn home_menu(resp: &egui::Response, p: &Palette, can_set_home: bool) 
     set
 }
 
+/// "Show the L$ balance" alone. The Legacy Viewer keeps it in the status
+/// bar's right click (menu_hide_navbar.xml), which is still there once the
+/// balance is hidden; here the online status block's right click carries it
+/// too (its left click a toggle of its own, `islands::account_part`), since
+/// a hidden balance block is not drawn and has no right click.
+pub(super) fn balance_switch(ui: &mut egui::Ui, p: &Palette, st: &StatusInfo, action: &mut BarAction) {
+    let shown = st.show_balance;
+    if menu::check(ui, p, "coin-filled", hge_i18n::tr!("ui-bars-show-balance"), shown, true) {
+        *action = BarAction::ShowBalance(!shown);
+    }
+}
+
 /// The balance's right click (the account island's in the islands): the
 /// Legacy Viewer's "Show Currency Balance" of its status bar menu
 /// (menu_hide_navbar.xml, FSShowCurrencyBalanceInStatusbar), then Buy L$.
 pub(super) fn balance_menu(ui: &mut egui::Ui, p: &Palette, st: &StatusInfo, action: &mut BarAction) {
     let shown = st.show_balance;
-    if menu::check(ui, p, "coin-filled", hge_i18n::tr!("ui-bars-show-balance"), shown, true) {
-        *action = BarAction::ShowBalance(!shown);
-    }
+    balance_switch(ui, p, st, action);
     // the L$ received and spent under it, each on its own: nowhere to show
     // them while it is hidden
     let rows = st.balance_rows;
@@ -557,9 +694,44 @@ pub(super) fn balance_menu(ui: &mut egui::Ui, p: &Palette, st: &StatusInfo, acti
             ..rows
         });
     }
-    if menu::item(ui, p, "coin-filled", hge_i18n::tr!("currency-menu")) {
+    if menu::toolbar_command(ui, p, "buy_currency") {
         *action = BarAction::BuyCurrency;
     }
+    super::toolbar::native_context::fallback(ui, p);
+}
+
+/// Copying the version is an explicit action in the common context menu.
+pub(super) fn bug_menu(
+    resp: &egui::Response,
+    p: &Palette,
+    toolbar: &mut super::toolbar::ToolbarUi,
+    locked: bool,
+    action: &mut BarAction,
+    also: bool,
+) {
+    menu::context_menu_also(resp, p, also, |ui| {
+        if menu::item(ui, p, "copy-filled", hge_i18n::tr!("bug-copy-version")) {
+            *action = BarAction::CopyVersion;
+        }
+        // the menu island's: no block of a bar, no block settings
+        let button = top::button("report_bug", "bug-filled");
+        // locked, its settings are gone (human request, 2026-11-29)
+        if !locked {
+            super::toolbar::section(ui, p, hge_i18n::tr!("toolbar-button-settings"));
+            toolbar.button_edit_option(ui, p, &button, locked);
+        }
+        super::toolbar::native_context::start_group(ui, p);
+        toolbar.interface_edit_menu(ui, p, Some("report_bug"));
+    });
+}
+
+pub(super) fn bell_menu(resp: &egui::Response, p: &Palette, dnd: bool) -> bool {
+    let mut changed = false;
+    menu::context_menu_of_button(resp, p, |ui| {
+        changed = menu::check(ui, p, "bell-off", hge_i18n::tr!("common-do-not-disturb"), dnd, true);
+        super::toolbar::native_context::fallback(ui, p);
+    });
+    changed
 }
 
 /// Local time of day choices (index = `Panels::time_of_day`; shown in the
@@ -717,13 +889,23 @@ fn render_types_menu(ui: &mut egui::Ui, p: &Palette, st: &StatusInfo, action: &m
     let icons = &RENDER_TYPE_ICONS[1..];
     for (((label, off), keys), icon) in rows.into_iter().zip(&st.render_type_keys).zip(icons) {
         let mut drawn = !*off;
-        if menu::toggle_keys(ui, p, icon, label, &mut drawn, keys) {
+        if menu::identified(ui, format!("type-{icon}"), |ui| {
+            menu::toggle_keys(ui, p, icon, label, &mut drawn, keys)
+        }) {
             *off = !drawn;
             changed = true;
         }
     }
+    // HGE's own: the objects not loaded at all (render_types::Hidden::unloaded)
+    let mut loaded = !h.unloaded;
+    if menu::identified(ui, "type-load-objects", |ui| {
+        menu::toggle(ui, p, "download", tr!("render-types-load-objects"), &mut loaded)
+    }) {
+        h.unloaded = !loaded;
+        changed = true;
+    }
     let any_hidden = h != Default::default() || particles;
-    if menu::item_if(ui, p, RENDER_TYPE_ICONS[11], tr!("render-types-show-all"), any_hidden) {
+    if menu::command(ui, p, "render-types-show-all").item_if(RENDER_TYPE_ICONS[11], tr!("render-types-show-all"), any_hidden) {
         h = Default::default();
         particles = false;
         changed = true;
@@ -746,31 +928,51 @@ fn flip_window(ui: &mut egui::Ui, p: &Palette, icon: &str, label: &str, id: &str
 fn status_menu(ui: &mut egui::Ui, p: &Palette, status: crate::world::status::StatusModes, action: &mut BarAction) {
     let mut m = status;
     let mut c = false;
-    c |= flip(ui, p, "hourglass-filled", hge_i18n::tr!("common-away"), &mut m.away, true);
-    c |= flip(ui, p, "bell-off", hge_i18n::tr!("common-do-not-disturb"), &mut m.dnd, true);
-    c |= flip(ui, p, INVISIBLE, hge_i18n::tr!("ui-bars-invisible"), &mut m.invisible, true);
-    c |= flip(ui, p, AUTO_REPLY, hge_i18n::tr!("ui-bars-auto-reply"), &mut m.autorespond, true);
+    c |= menu::identified(ui, "common-away", |ui| {
+        flip(ui, p, "hourglass-filled", hge_i18n::tr!("common-away"), &mut m.away, true)
+    });
+    c |= menu::identified(ui, "common-do-not-disturb", |ui| {
+        flip(ui, p, "bell-off", hge_i18n::tr!("common-do-not-disturb"), &mut m.dnd, true)
+    });
+    c |= menu::identified(ui, "ui-bars-invisible", |ui| {
+        flip(ui, p, INVISIBLE, hge_i18n::tr!("ui-bars-invisible"), &mut m.invisible, true)
+    });
+    c |= menu::identified(ui, "ui-bars-auto-reply", |ui| {
+        flip(ui, p, AUTO_REPLY, hge_i18n::tr!("ui-bars-auto-reply"), &mut m.autorespond, true)
+    });
     let non_friends = hge_i18n::tr!("ui-bars-auto-reply-to-non-friends");
-    c |= flip(ui, p, AUTO_REPLY, non_friends, &mut m.autorespond_nonfriends, true);
-    menu::separator(ui, p);
-    let teleports = hge_i18n::tr!("ui-bars-reject-teleport-offers-and-requests");
-    c |= flip(ui, p, NO_TELEPORT, teleports, &mut m.reject_teleports, true);
-    let invites = hge_i18n::tr!("ui-bars-reject-all-group-invitations");
-    c |= flip(ui, p, NO_INVITE, invites, &mut m.reject_group_invites, true);
-    let friendship = hge_i18n::tr!("ui-bars-reject-all-friendship-requests");
-    c |= flip(ui, p, NO_FRIENDSHIP, friendship, &mut m.reject_friendship, true);
-    menu::submenu(ui, p, AD_HOC, hge_i18n::tr!("ui-bars-ad-hoc-conferences"), true, |ui| {
-        let ignore = hge_i18n::tr!("ui-bars-ignore-all-and-exit-automatically");
-        c |= flip(ui, p, "message-off", ignore, &mut m.ignore_adhoc, true);
-        let enabled = m.ignore_adhoc;
-        let report = hge_i18n::tr!("ui-bars-report-ignored-residents-in-nearby-chat");
-        c |= flip(ui, p, "message-filled", report, &mut m.report_ignored_adhoc, enabled);
-        let friends = hge_i18n::tr!("ui-bars-do-not-ignore-my-friends");
-        c |= flip(ui, p, "users", friends, &mut m.adhoc_from_friends, enabled);
+    c |= menu::identified(ui, "non_friends", |ui| {
+        flip(ui, p, AUTO_REPLY, non_friends, &mut m.autorespond_nonfriends, true)
     });
     menu::separator(ui, p);
-    if menu::item(ui, p, "settings-filled", hge_i18n::tr!("ui-bars-auto-reply-messages")) {
-        *action = BarAction::ChatPrefs;
+    let teleports = hge_i18n::tr!("ui-bars-reject-teleport-offers-and-requests");
+    c |= menu::identified(ui, "teleports", |ui| {
+        flip(ui, p, NO_TELEPORT, teleports, &mut m.reject_teleports, true)
+    });
+    let invites = hge_i18n::tr!("ui-bars-reject-all-group-invitations");
+    c |= menu::identified(ui, "invites", |ui| {
+        flip(ui, p, NO_INVITE, invites, &mut m.reject_group_invites, true)
+    });
+    let friendship = hge_i18n::tr!("ui-bars-reject-all-friendship-requests");
+    c |= menu::identified(ui, "friendship", |ui| {
+        flip(ui, p, NO_FRIENDSHIP, friendship, &mut m.reject_friendship, true)
+    });
+    menu::command(ui, p, "ui-bars-ad-hoc-conferences").submenu(AD_HOC, hge_i18n::tr!("ui-bars-ad-hoc-conferences"), true, |ui| {
+        let ignore = hge_i18n::tr!("ui-bars-ignore-all-and-exit-automatically");
+        c |= menu::identified(ui, "ignore", |ui| flip(ui, p, "message-off", ignore, &mut m.ignore_adhoc, true));
+        let enabled = m.ignore_adhoc;
+        let report = hge_i18n::tr!("ui-bars-report-ignored-residents-in-nearby-chat");
+        c |= menu::identified(ui, "report", |ui| {
+            flip(ui, p, "message-filled", report, &mut m.report_ignored_adhoc, enabled)
+        });
+        let friends = hge_i18n::tr!("ui-bars-do-not-ignore-my-friends");
+        c |= menu::identified(ui, "friends", |ui| {
+            flip(ui, p, "users", friends, &mut m.adhoc_from_friends, enabled)
+        });
+    });
+    menu::separator(ui, p);
+    if menu::command(ui, p, "ui-bars-auto-reply-messages").item("settings-filled", hge_i18n::tr!("ui-bars-auto-reply-messages")) {
+        *action = BarAction::AutoReplyPrefs;
         return;
     }
     if c {
@@ -799,7 +1001,9 @@ fn status_dot(ui: &mut egui::Ui, p: &Palette, status: crate::world::status::Stat
     // demo captures: HGE_DEMO_STATUSMENU=1 opens it (=invisible: with
     // that status, set by the viewer)
     static DEMO_OPEN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *DEMO_OPEN.get_or_init(|| std::env::var_os("HGE_DEMO_STATUSMENU").is_some()) && ui.ctx().cumulative_frame_nr() == 300 {
+    if *DEMO_OPEN.get_or_init(|| std::env::var_os("HGE_DEMO_STATUSMENU").is_some())
+        && ui.ctx().cumulative_frame_nr_for(egui::ViewportId::ROOT) == 300
+    {
         egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&resp));
     }
     menu::dropdown(&resp, p, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
@@ -892,7 +1096,7 @@ fn status_menu_body(ui: &mut egui::Ui, p: &Palette, status: crate::world::status
         }
         menu::separator(ui, p);
         if menu::item(ui, p, "settings-filled", hge_i18n::tr!("ui-bars-auto-reply-messages")) {
-            sub = BarAction::ChatPrefs;
+            sub = BarAction::AutoReplyPrefs;
         }
         if !matches!(sub, BarAction::None) {
             *action = sub;
@@ -900,71 +1104,151 @@ fn status_menu_body(ui: &mut egui::Ui, p: &Palette, status: crate::world::status
     }
 }
 
+/// Me › Appearance is enabled: not while seated with RLVa refusing to stand
+/// (`sit_locked`, the app's `rlva_sit_locked_id`, which reads @unsit for a
+/// seated avatar). It is menu_viewer.xml's "Outfits", the checked entry
+/// that toggles the Appearance window, enabled like "Now wearing…" by
+/// Edit.EnableCustomizeAvatar: LLEditEnableCustomizeAvatar
+/// (indra/newview/llviewermenu.cpp) asks RlvActions::canStand
+/// (indra/newview/rlvactions.cpp). The toolbar button (commands.xml,
+/// Floater.Toggle with no enable function) and Edit Shape
+/// (Edit.EnableEditShape) do not ask it.
+fn customize_avatar_enabled(seated: bool, sit_locked: bool) -> bool {
+    !(seated && sit_locked)
+}
+
+/// Me › Stand up and its toolbar button are enabled only while seated and
+/// allowed to stand (`sit_locked` reads @unsit for a seated avatar):
+/// enable_standup_self (indra/newview/llviewermenu.cpp), Self.EnableStandUp
+/// in menu_viewer.xml, asks isSitting and RlvActions::canStand. The Legacy
+/// Viewer also hides the menu entry while standing; HGE greys it, so that
+/// it can still be added to a toolbar.
+fn stand_up_enabled(seated: bool, sit_locked: bool) -> bool {
+    seated && !sit_locked
+}
+
+/// A toolbar command as a menu row: the catalogue's icon and label, and the
+/// button's own handler (`run_command`). `checked`: a tick, set while on.
+fn command_entry(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, action: &mut BarAction, id: &'static str, checked: Option<bool>) {
+    let row = menu::command(ui, p, id);
+    let clicked = match checked {
+        Some(on) => row.toolbar_command_check(id, on),
+        None => row.toolbar_command(id),
+    };
+    if clicked {
+        *action = run_command(ui.ctx(), id, panels);
+    }
+}
+
+/// [`command_entry`] of a window, ticked while its toolbar button is lit.
+fn window_entry(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, action: &mut BarAction, id: &'static str) {
+    let open = command_active(id, panels, false, false, false);
+    command_entry(ui, p, panels, action, id, Some(open));
+}
+
+/// World > VR view: the choices of the toolbar button's own menu.
+fn vr_view_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction) {
+    use crate::camera::VrView;
+    let Some(command) = super::toolbar::command("vr_view").filter(|command| command.ready) else {
+        return;
+    };
+    menu::command(ui, p, command.id).submenu(command.icon, command.label(), true, |ui| {
+        for (key, icon, mode, label) in [
+            (
+                "vr-first-person",
+                "eye-filled",
+                VrView::FirstPerson,
+                hge_i18n::tr!("ui-options-camera-vr-view-first-person"),
+            ),
+            ("vr-avatar", "user-filled", VrView::Avatar, hge_i18n::tr!("vr-mode-avatar")),
+            ("vr-flycam", "video-filled", VrView::Flycam, hge_i18n::tr!("vr-mode-flycam")),
+        ] {
+            if menu::command(ui, p, key).item(icon, label) {
+                *action = BarAction::VrView(mode);
+            }
+        }
+    });
+}
+
 /// Viewer menus: the submenus of the wolf menu button of the navigation bar
 /// (without "Advanced" unless `advanced`). An entry carries the icon its
 /// function has in the bottom toolbar and in the world menus.
 fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusInfo, action: &mut BarAction, advanced: bool) {
-    menu::submenu(ui, p, "user-filled", hge_i18n::tr!("common-me"), true, |ui| {
-        flip_window(
-            ui,
-            p,
-            "shirt-filled",
-            hge_i18n::tr!("ui-bars-appearance"),
-            "appearance",
-            &mut panels.appearance,
-        );
-        if menu::item(ui, p, "user-filled", hge_i18n::tr!("ui-bars-profile")) {
+    if menu::command(ui, p, "toolbar-interface-edit").item(super::toolbar::drawers::CUSTOMIZE_ICON, hge_i18n::tr!("toolbar-interface-edit"))
+    {
+        *action = BarAction::CustomizeBars;
+    }
+    menu::command(ui, p, "common-me").submenu("user-filled", hge_i18n::tr!("common-me"), true, |ui| {
+        let sit_locked = ui.ctx().data(|d| d.get_temp::<bool>(rlva_sit_locked_id())).unwrap_or(false);
+        let appearance = hge_i18n::tr!("ui-bars-appearance");
+        let can_customize = customize_avatar_enabled(st.seated, sit_locked);
+        if menu::command(ui, p, "ui-bars-appearance").check("shirt-filled", appearance, panels.appearance, can_customize) {
+            super::widgets::toggle_floater(ui.ctx(), "appearance", &mut panels.appearance);
+        }
+        if menu::command(ui, p, "ui-bars-profile").item("user-filled", hge_i18n::tr!("ui-bars-profile")) {
             *action = BarAction::MyProfile;
         }
+        // menu_viewer.xml: Avatar > Picks
+        command_entry(ui, p, panels, action, "picks", Some(st.toggles.picks));
         // menu_viewer.xml: Marketplace listings, before Buy L$
-        if st.marketplace && menu::item(ui, p, "tag-filled", hge_i18n::tr!("marketplace-listings-menu")) {
+        if st.marketplace
+            && menu::command(ui, p, "marketplace-listings-menu").item("tag-filled", hge_i18n::tr!("marketplace-listings-menu"))
+        {
             *action = BarAction::MarketplaceListings;
         }
         // menu_viewer.xml: Avatar › Favorite Wearables, after Marketplace listings
-        flip_window(
-            ui,
-            p,
-            "hanger-2-filled",
-            hge_i18n::tr!("toolbar-command-wearable-favorites"),
-            super::appearance::wearable_favorites::WINDOW,
-            &mut panels.wearable_favorites,
-        );
-        if menu::item(ui, p, "coin-filled", hge_i18n::tr!("currency-menu")) {
+        menu::identified(ui, "toolbar-command-wearable-favorites", |ui| {
+            flip_window(
+                ui,
+                p,
+                "hanger-2-filled",
+                hge_i18n::tr!("toolbar-command-wearable-favorites"),
+                super::appearance::wearable_favorites::WINDOW,
+                &mut panels.wearable_favorites,
+            )
+        });
+        if menu::command(ui, p, "currency-menu").toolbar_command("buy_currency") {
             *action = BarAction::BuyCurrency;
         }
         // menu_viewer.xml: Avatar › Money Tracker
-        let tracker = hge_i18n::tr!("money-tracker-title");
-        if menu::check(ui, p, "receipt-filled", tracker, panels.money_tracker, true) {
+        if menu::command(ui, p, "tracker").toolbar_command_check("money_tracker", panels.money_tracker) {
             super::money_tracker::toggle(ui.ctx(), &mut panels.money_tracker);
+        }
+        // menu_viewer.xml: Pose Stand... (Floater.Show fs_posestand, enabled
+        // by fs_when_not_sitting): it opens the window, or brings it forward
+        // when open; the toolbar button is the one that toggles it
+        if menu::command(ui, p, "ui-bars-pose-stand").item_if("man-filled", hge_i18n::tr!("ui-bars-pose-stand"), !st.seated) {
+            super::widgets::open_floater(ui.ctx(), super::pose_stand::WINDOW, &mut panels.pose_stand);
+            super::widgets::bring_floater_front(ui.ctx(), super::pose_stand::WINDOW);
         }
         // menu_viewer.xml: Me › Experiences (Picks, before it there, has
         // no entry in this menu)
-        flip_window(
-            ui,
-            p,
-            "flask-filled",
-            hge_i18n::tr!("ui-experiences-title"),
-            super::experiences::WINDOW,
-            &mut panels.experiences,
-        );
+        if menu::command(ui, p, "ui-experiences-title").toolbar_command_check("experiences", panels.experiences) {
+            super::widgets::toggle_floater(ui.ctx(), super::experiences::WINDOW, &mut panels.experiences);
+        }
         // menu_viewer.xml: Avatar Welcome Pack… (Floater.Toggle
         // avatar_welcome_pack), after the attachments, which this menu does
         // not hold; on a grid with the page
-        if st.avatar_welcome && menu::item(ui, p, "user-circle", hge_i18n::tr!("ui-bars-avatar-welcome-pack")) {
+        if st.avatar_welcome
+            && menu::command(ui, p, "ui-bars-avatar-welcome-pack").item("user-circle", hge_i18n::tr!("ui-bars-avatar-welcome-pack"))
+        {
             super::widgets::toggle_floater(ui.ctx(), super::avatar_welcome::WINDOW, &mut panels.avatar_welcome);
         }
         menu::separator(ui, p);
-        if menu::item_if(ui, p, "home-filled", hge_i18n::tr!("common-go-home"), st.home_entry) {
+        if menu::command(ui, p, "common-go-home").item_if("home-filled", hge_i18n::tr!("common-go-home"), st.home_entry) {
             *action = BarAction::TeleportHome;
         }
         menu::separator(ui, p);
         // enable_sitdown_self / enable_standup_self: greyed when RLVa would
         // refuse the one that applies (@sit standing, @unsit seated)
-        let locked = ui.ctx().data(|d| d.get_temp::<bool>(rlva_sit_locked_id())).unwrap_or(false);
-        if menu::item_if(ui, p, "armchair", hge_i18n::tr!("ui-bars-sit-on-ground"), st.seated || !locked) {
+        if menu::command(ui, p, "ui-bars-sit-on-ground").item_if(
+            "armchair",
+            hge_i18n::tr!("ui-bars-sit-on-ground"),
+            st.seated || !sit_locked,
+        ) {
             *action = BarAction::SitGround;
         }
-        if menu::item_if(ui, p, "man-filled", hge_i18n::tr!("common-stand-up"), !st.seated || !locked) {
+        if menu::command(ui, p, "common-stand-up").toolbar_command_tip("stand_up", stand_up_enabled(st.seated, sit_locked), "") {
             *action = BarAction::StandUp;
         }
         let fly = if st.flying {
@@ -975,12 +1259,11 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
         // enable_fly_land (indra/newview/llviewermenu.cpp): no takeoff under
         // @fly or over a land without flight; landing is never refused
         let grounded = ui.ctx().data(|d| d.get_temp::<bool>(fly_locked_id())).unwrap_or(false);
-        if menu::item_if(ui, p, "plane-tilt-filled", fly, st.flying || !grounded) {
+        if menu::command(ui, p, "fly").item_if("plane-tilt-filled", fly, st.flying || !grounded) {
             *action = BarAction::ToggleFly;
         }
         // menu_viewer.xml: Fly Override (FSAlwaysFly), beside the flight
-        let fly_override = hge_i18n::tr!("ui-bars-fly-override");
-        if menu::check(ui, p, "plane-departure-filled", fly_override, st.fly_override, true) {
+        if menu::command(ui, p, "fly_override").toolbar_command_check("fly_override", st.fly_override) {
             *action = BarAction::ToggleFlyOverride;
         }
         // Firestorm keeps its double-click teleport beside its movement
@@ -988,45 +1271,52 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             .ctx()
             .data(|d| d.get_temp::<bool>(egui::Id::unique("movelock_requested")))
             .unwrap_or(false);
-        if menu::check(ui, p, "lock-filled", hge_i18n::tr!("movelock-title"), locked, true) {
+        if menu::command(ui, p, "movelock-title").check("lock-filled", hge_i18n::tr!("movelock-title"), locked, true) {
             *action = BarAction::ToggleMoveLock;
         }
-        if menu::item(ui, p, "settings-filled", hge_i18n::tr!("movelock-options")) {
+        if menu::command(ui, p, "movelock-options").toolbar_command("movelock_options") {
             *action = BarAction::MoveLockOptions;
         }
         // menu_viewer.xml: Avatar › Movement › Quickjump, after Movelock
-        let quickjump = hge_i18n::tr!("ui-bars-quickjump");
-        if menu::check(ui, p, "arrow-big-up-lines-filled", quickjump, st.quickjump, true) {
+        if menu::command(ui, p, "quickjump").toolbar_command_check("quickjump", st.quickjump) {
             *action = BarAction::ToggleQuickjump;
         }
         // menu_viewer.xml: Avatar › Movement › Face nearest avatar and
         // Avatar alignment (Avatar.FaceNearest, Avatar.AlignToggle), after
         // Quickjump
-        if menu::item(ui, p, "user-search", hge_i18n::tr!("toolbar-command-face-nearest")) {
+        if menu::command(ui, p, "toolbar-command-face-nearest").item("user-search", hge_i18n::tr!("toolbar-command-face-nearest")) {
             *action = BarAction::FaceNearestAvatar;
         }
         let align = hge_i18n::tr!("toolbar-command-avatar-align");
-        if menu::check(ui, p, "user-scan", align, panels.avatar_align, true) {
+        if menu::command(ui, p, "toolbar-command-avatar-align").check("user-scan", align, panels.avatar_align, true) {
             super::widgets::toggle_floater(
                 ui.ctx(),
                 super::avatar_align::window(panels.avatar_align_mini),
                 &mut panels.avatar_align,
             );
         }
-        if menu::item(ui, p, "swimming", hge_i18n::tr!("movement-title")) {
+        if menu::command(ui, p, "movement-title").toolbar_command("movement_enhancer") {
             *action = BarAction::MovementEnhancer;
         }
+        command_entry(ui, p, panels, action, "movement", Some(st.toggles.swimming));
+        command_entry(ui, p, panels, action, "water_walk", Some(st.toggles.water_walk));
+        let ao_open = panels.ao;
+        command_entry(ui, p, panels, action, "ao", Some(ao_open));
+        window_entry(ui, p, panels, action, "ao_mini");
         // Firestorm keeps its double-click teleport beside its movement
         // entries (Avatar › Movement): the four choices of the preference
-        menu::submenu(
-            ui,
-            p,
+        menu::command(ui, p, "ui-options-double-click-ground").submenu(
             "hand-click",
             hge_i18n::tr!("ui-options-double-click-ground"),
             true,
             |ui| {
                 for choice in crate::autopilot::DoubleClick::ALL {
-                    if menu::check(ui, p, choice.icon(), choice.label(), st.double_click == choice, true) {
+                    if menu::command(ui, p, format!("double-click-{}", choice.icon())).check(
+                        choice.icon(),
+                        choice.label(),
+                        st.double_click == choice,
+                        true,
+                    ) {
                         *action = BarAction::SetDoubleClick(choice);
                     }
                 }
@@ -1034,53 +1324,56 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
         );
         health_menu(ui, p, &st.health);
         menu::separator(ui, p);
-        if menu::item(ui, p, "settings-filled", hge_i18n::tr!("ui-bars-preferences")) {
-            super::widgets::open_floater(ui.ctx(), "options", &mut panels.settings);
+        if menu::command(ui, p, "ui-bars-preferences").item("settings-filled", hge_i18n::tr!("ui-bars-preferences")) {
+            super::widgets::open_floater(ui.ctx(), super::options::WINDOW, &mut panels.settings);
         }
         // menu_viewer.xml: Show User Interface (alt|shift|U), after
         // Preferences, Toolbar Buttons and Show HUD Attachments
-        if interface_item(ui, p, st) {
+        if menu::identified(ui, "interface_item", |ui| interface_item(ui, p, st)) {
             *action = BarAction::ToggleInterface;
         }
-        if immersive_item(ui, p) {
+        if menu::identified(ui, "immersive_item", |ui| immersive_item(ui, p)) {
             *action = BarAction::ToggleImmersive;
         }
         menu::separator(ui, p);
-        if menu::item(ui, p, "logout", hge_i18n::tr!("ui-bars-log-out")) {
+        if menu::command(ui, p, "ui-bars-log-out").item("logout", hge_i18n::tr!("ui-bars-log-out")) {
             *action = BarAction::Logout;
         }
-        if menu::item(ui, p, "power", hge_i18n::tr!("ui-bars-quit-hge-viewer")) {
+        if menu::command(ui, p, "ui-bars-quit-hge-viewer").item("power", hge_i18n::tr!("ui-bars-quit-hge-viewer")) {
             *action = BarAction::Quit;
         }
     });
-    menu::submenu(ui, p, "messages-filled", hge_i18n::tr!("ui-bars-communicate"), true, |ui| {
-        flip_window(
-            ui,
-            p,
-            "messages-filled",
-            hge_i18n::tr!("common-conversations"),
-            "conversations",
-            &mut panels.chat,
-        );
+    menu::command(ui, p, "ui-bars-communicate").submenu("messages-filled", hge_i18n::tr!("ui-bars-communicate"), true, |ui| {
+        menu::identified(ui, "common-conversations", |ui| {
+            flip_window(
+                ui,
+                p,
+                "messages-filled",
+                hge_i18n::tr!("common-conversations"),
+                "conversations",
+                &mut panels.chat,
+            )
+        });
+        command_entry(ui, p, panels, action, "defaultchatbar", Some(st.toggles.chat_bar));
         // menu_viewer.xml: Omnifilter, after Conversations (Floater.Toggle)
-        flip_window(
-            ui,
-            p,
-            "filter-filled",
-            hge_i18n::tr!("toolbar-command-omnifilter"),
-            super::omnifilter::WINDOW,
-            &mut panels.omnifilter,
-        );
+        menu::identified(ui, "toolbar-command-omnifilter", |ui| {
+            flip_window(
+                ui,
+                p,
+                "filter-filled",
+                hge_i18n::tr!("toolbar-command-omnifilter"),
+                super::omnifilter::WINDOW,
+                &mut panels.omnifilter,
+            )
+        });
         let gestures = crate::keybinds::chord_label("KeyG", true, false, false);
-        if menu::item_keys(ui, p, "hand-move", hge_i18n::tr!("gesture-title"), &gestures) {
+        if menu::command(ui, p, "gesture-title").item_keys("hand-move", hge_i18n::tr!("gesture-title"), &gestures) {
             super::widgets::toggle_floater(ui.ctx(), "gestures", &mut panels.gestures);
         }
         // menu_viewer.xml: Conversation Log… after Gestures (Floater.Toggle
         // conversation, checked while it is open; always enabled, its
         // logging check is left out of the Legacy Viewer's menu)
-        if menu::check(
-            ui,
-            p,
+        if menu::command(ui, p, "ui-bars-conversation-log").check(
             "file-text-filled",
             hge_i18n::tr!("ui-bars-conversation-log"),
             panels.conversation_log,
@@ -1088,27 +1381,35 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
         ) {
             super::widgets::toggle_floater(ui.ctx(), super::conversation_log::WINDOW, &mut panels.conversation_log);
         }
+        // menu_viewer.xml: Contacts (Floater.Toggle imcontacts), the first
+        // tab of Conversations or its torn-off window
+        // (FSFloaterContacts::onOpen), shortcut="control|alt|shift|F"
+        let contacts = crate::keybinds::chord_label("KeyF", true, true, true);
+        if menu::command(ui, p, "common-contacts").item_keys("users", hge_i18n::tr!("common-contacts"), &contacts) {
+            *action = BarAction::Contacts;
+        }
         for (tab, icon, label) in [
             (1, "users", hge_i18n::tr!("common-friends")),
             (0, "radar-filled", hge_i18n::tr!("common-nearby-people")),
             (2, "users-group", hge_i18n::tr!("common-groups")),
             (4, "ban", hge_i18n::tr!("ui-bars-block-list")),
         ] {
-            if menu::item(ui, p, icon, label) {
+            if menu::command(ui, p, format!("entry-{icon}")).item(icon, label) {
                 super::widgets::open_floater(ui.ctx(), "people", &mut panels.people);
                 panels.people_tab = tab;
             }
         }
+        command_entry(ui, p, panels, action, "contact_sets", None);
+        window_entry(ui, p, panels, action, "group_titles");
+        window_entry(ui, p, panels, action, "voice");
         menu::separator(ui, p);
         // Firestorm "Online Status" menu
-        menu::submenu(ui, p, "circle-filled", hge_i18n::tr!("ui-bars-online-status"), true, |ui| {
+        menu::command(ui, p, "ui-bars-online-status").submenu("circle-filled", hge_i18n::tr!("ui-bars-online-status"), true, |ui| {
             status_menu(ui, p, st.status, action)
         });
     });
-    menu::submenu(ui, p, "world-filled", hge_i18n::tr!("common-world"), true, |ui| {
-        if menu::item_keys(
-            ui,
-            p,
+    menu::command(ui, p, "common-world").submenu("world-filled", hge_i18n::tr!("common-world"), true, |ui| {
+        if menu::command(ui, p, "toolbar-command-resync-animations").item_keys(
             "refresh",
             hge_i18n::tr!("toolbar-command-resync-animations"),
             &st.health.resync_keys,
@@ -1116,155 +1417,157 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             *action = BarAction::ResyncAnimations;
         }
         menu::separator(ui, p);
-        menu::submenu(ui, p, "device-desktop-filled", "HUDs", true, |ui| {
-            let mut visible = st.show_huds;
-            if flip(ui, p, "eye-filled", hge_i18n::tr!("ui-bars-show-huds"), &mut visible, true) {
-                *action = BarAction::ShowHuds(visible);
+        menu::command(ui, p, "-HUDs-").submenu("device-desktop-filled", "HUDs", true, |ui| {
+            let label = hge_i18n::tr!("ui-bars-show-huds");
+            if menu::command(ui, p, "ui-bars-show-huds").check_keys("eye-filled", label, st.show_huds, true, &st.hud_keys) {
+                *action = BarAction::ShowHuds(!st.show_huds);
             }
             for (zoom, icon, label) in [
                 (1.0, "restore", hge_i18n::tr!("ui-bars-normal-size")),
-                (
-                    (st.hud_zoom / 1.2).max(0.1),
-                    "zoom-out-filled",
-                    hge_i18n::tr!("ui-bars-zoom-out"),
-                ),
+                ((st.hud_zoom / 1.2).max(0.1), "zoom-out-filled", hge_i18n::tr!("ui-bars-zoom-out")),
                 ((st.hud_zoom * 1.2).min(1.0), "zoom-in-filled", hge_i18n::tr!("ui-bars-zoom-in")),
             ] {
-                if menu::item(ui, p, icon, label) {
+                if menu::command(ui, p, format!("entry-{icon}")).item(icon, label) {
                     *action = BarAction::HudZoom(zoom);
                 }
             }
         });
         // menu_viewer.xml: Teleport history (Alt+H), Places
-        if menu::item(ui, p, "door-enter", hge_i18n::tr!("portal-title")) {
+        if menu::command(ui, p, "portal-title").item("door-enter", hge_i18n::tr!("portal-title")) {
             *action = BarAction::Portals;
         }
         let history = crate::keybinds::chord_label("KeyH", false, true, false);
-        if menu::item_keys(ui, p, "history", hge_i18n::tr!("common-teleport-history"), &history) {
+        if menu::command(ui, p, "common-teleport-history").item_keys("history", hge_i18n::tr!("common-teleport-history"), &history) {
             *action = BarAction::TeleportHistory;
         }
-        flip_window(
-            ui,
-            p,
-            "map-pin-filled",
-            hge_i18n::tr!("common-places"),
-            "places",
-            &mut panels.places,
-        );
+        menu::identified(ui, "common-places", |ui| {
+            flip_window(
+                ui,
+                p,
+                "map-pin-filled",
+                hge_i18n::tr!("common-places"),
+                "places",
+                &mut panels.places,
+            )
+        });
         // menu_viewer.xml: Destinations, after Places (Floater.Toggle), on a
         // grid with a guide
-        if st.destinations && menu::item(ui, p, "map-2", hge_i18n::tr!("toolbar-command-destinations")) {
+        if st.destinations
+            && menu::command(ui, p, "toolbar-command-destinations").item("map-2", hge_i18n::tr!("toolbar-command-destinations"))
+        {
             super::widgets::toggle_floater(ui.ctx(), super::destinations::WINDOW, &mut panels.destinations);
         }
         // menu_viewer.xml: Parcel Details (About Land), then Region Details
         // (Region / Estate, Alt+R)
-        // (About Land's floater has an id per layout: the flag alone)
-        if menu::check(
-            ui,
-            p,
+        // (About Land's floater has an id per layout: `about_land_classic`)
+        if menu::command(ui, p, "common-about-land").check(
             "info-circle-filled",
             hge_i18n::tr!("common-about-land"),
             panels.about_land,
             true,
         ) {
-            panels.about_land = !panels.about_land;
+            let id = super::land::window_id(panels.about_land_classic);
+            super::widgets::toggle_floater(ui.ctx(), id, &mut panels.about_land);
         }
         let region = crate::keybinds::chord_label("KeyR", false, true, false);
-        if menu::item_keys(ui, p, "building-castle", hge_i18n::tr!("region-title"), &region) {
-            super::widgets::toggle_floater(ui.ctx(), super::region::WINDOW, &mut panels.region_estate);
+        if menu::command(ui, p, "region-title").item_keys("building-castle", hge_i18n::tr!("region-title"), &region) {
+            let id = super::region::window_id(panels.region_estate_classic);
+            super::widgets::toggle_floater(ui.ctx(), id, &mut panels.region_estate);
         }
         // menu_viewer.xml: Set Home to Here, after Region Details
-        if menu::item_if(ui, p, "home-check", hge_i18n::tr!("world-set-home-here"), st.can_set_home) {
+        if menu::command(ui, p, "world-set-home-here").item_if("home-check", hge_i18n::tr!("world-set-home-here"), st.can_set_home) {
             *action = BarAction::SetHome;
         }
         // menu_viewer.xml: Search (Ctrl+F)
         let search = crate::keybinds::chord_label("KeyF", true, false, false);
-        if menu::item_keys(ui, p, "search-filled", hge_i18n::tr!("search-title"), &search) {
+        if menu::command(ui, p, "search-title").item_keys("search-filled", hge_i18n::tr!("search-title"), &search) {
             super::widgets::toggle_floater(ui.ctx(), super::search::WINDOW, &mut panels.search);
         }
-        flip_window(
-            ui,
-            p,
-            "zoom-scan-filled",
-            hge_i18n::tr!("toolbar-command-area-search"),
-            super::area_search::WINDOW,
-            &mut panels.area_search,
-        );
+        menu::identified(ui, "toolbar-command-area-search", |ui| {
+            flip_window(
+                ui,
+                p,
+                "zoom-scan-filled",
+                hge_i18n::tr!("toolbar-command-area-search"),
+                super::area_search::WINDOW,
+                &mut panels.area_search,
+            )
+        });
         // menu_viewer.xml: SL Marketplace, after Search
-        if st.marketplace && menu::item(ui, p, "building-store", hge_i18n::tr!("marketplace-menu")) {
+        if st.marketplace && menu::command(ui, p, "marketplace-menu").item("building-store", hge_i18n::tr!("marketplace-menu")) {
             *action = BarAction::Marketplace;
         }
-        flip(
-            ui,
-            p,
-            "compass-filled",
-            hge_i18n::tr!("common-mini-map"),
-            &mut panels.minimap,
-            true,
-        );
-        flip_window(
-            ui,
-            p,
-            "map",
-            hge_i18n::tr!("common-world-map"),
-            "worldmap",
-            &mut panels.world_map,
-        );
-        flip_window(
-            ui,
-            p,
-            "location-filled",
-            hge_i18n::tr!("toolbar-command-region-tracker"),
-            super::region_tracker::WINDOW,
-            &mut panels.region_tracker,
-        );
+        menu::identified(ui, "common-mini-map", |ui| {
+            flip(ui, p, "compass-filled", hge_i18n::tr!("common-mini-map"), &mut panels.minimap, true)
+        });
+        menu::identified(ui, "common-world-map", |ui| {
+            flip_window(ui, p, "map", hge_i18n::tr!("common-world-map"), "worldmap", &mut panels.world_map)
+        });
+        menu::identified(ui, "toolbar-command-region-tracker", |ui| {
+            flip_window(
+                ui,
+                p,
+                "location-filled",
+                hge_i18n::tr!("toolbar-command-region-tracker"),
+                super::region_tracker::WINDOW,
+                &mut panels.region_tracker,
+            )
+        });
+        let address = location_popup::is_open(ui.ctx());
+        command_entry(ui, p, panels, action, "location_bar", Some(address));
         // menu_viewer.xml: Stream Title (its window keeps the history of
         // the titles), then Landmark this Place, after the maps
-        flip_window(
-            ui,
-            p,
-            "playlist-filled",
-            hge_i18n::tr!("ui-bars-stream-title"),
-            super::stream_title::WINDOW,
-            &mut panels.stream_title,
-        );
-        if menu::item(ui, p, "bookmark-filled", hge_i18n::tr!("landmark-create-here")) {
+        menu::identified(ui, "ui-bars-stream-title", |ui| {
+            flip_window(
+                ui,
+                p,
+                "playlist-filled",
+                hge_i18n::tr!("ui-bars-stream-title"),
+                super::stream_title::WINDOW,
+                &mut panels.stream_title,
+            )
+        });
+        if menu::command(ui, p, "landmark-create-here").item("bookmark-filled", hge_i18n::tr!("landmark-create-here")) {
             *action = BarAction::CreateLandmark;
         }
-        if menu::item(ui, p, "map", hge_i18n::tr!("owned-land-title")) {
+        if menu::command(ui, p, "owned-land-title").item("map", hge_i18n::tr!("owned-land-title")) {
             *action = BarAction::OwnedLand;
         }
         // menu_viewer.xml: My Linden Home after Show Owned Land, Second
         // Life grids only
-        if st.linden_home && menu::item(ui, p, "home-2-filled", hge_i18n::tr!("linden-home-menu")) {
+        if st.linden_home && menu::command(ui, p, "linden-home-menu").item("home-2-filled", hge_i18n::tr!("linden-home-menu")) {
             *action = BarAction::LindenHome;
         }
-        menu::submenu(ui, p, "dots-filled", hge_i18n::tr!("world-show-more"), true, |ui| {
-            flip_window(
-                ui,
-                p,
-                "bulb-filled",
-                hge_i18n::tr!("beacons-title"),
-                super::beacons::WINDOW,
-                &mut panels.beacons,
-            );
+        menu::command(ui, p, "world-show-more").submenu("dots-filled", hge_i18n::tr!("world-show-more"), true, |ui| {
+            menu::identified(ui, "beacons-title", |ui| {
+                flip_window(
+                    ui,
+                    p,
+                    "bulb-filled",
+                    hge_i18n::tr!("beacons-title"),
+                    super::beacons::WINDOW,
+                    &mut panels.beacons,
+                )
+            });
             let mut overlays = st.world_overlays;
             let before = overlays;
-            flip(
-                ui,
-                p,
-                "border-all",
-                hge_i18n::tr!("world-property-lines"),
-                &mut overlays.property_lines,
-                true,
-            );
-            flip(ui, p, "map", hge_i18n::tr!("world-land-owners"), &mut overlays.land_owners, true);
+            menu::identified(ui, "world-property-lines", |ui| {
+                flip(
+                    ui,
+                    p,
+                    "border-all",
+                    hge_i18n::tr!("world-property-lines"),
+                    &mut overlays.property_lines,
+                    true,
+                )
+            });
+            menu::identified(ui, "world-land-owners", |ui| {
+                flip(ui, p, "map", hge_i18n::tr!("world-land-owners"), &mut overlays.land_owners, true)
+            });
             if overlays != before {
                 *action = BarAction::WorldOverlays(overlays);
             }
-            if menu::check(
-                ui,
-                p,
+            if menu::command(ui, p, "common-show-transparency").check(
                 "layers-subtract",
                 hge_i18n::tr!("common-show-transparency"),
                 st.show_transparency,
@@ -1272,35 +1575,35 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             ) {
                 *action = BarAction::ShowTransparency;
             }
-            if flip(
-                ui,
-                p,
-                "sparkles-filled",
-                hge_i18n::tr!("world-hide-particles"),
-                &mut overlays.hide_particles,
-                true,
-            ) {
+            if menu::identified(ui, "world-hide-particles", |ui| {
+                flip(
+                    ui,
+                    p,
+                    "sparkles-filled",
+                    hge_i18n::tr!("world-hide-particles"),
+                    &mut overlays.hide_particles,
+                    true,
+                )
+            }) {
                 *action = BarAction::WorldOverlays(overlays);
             }
         });
-        menu::submenu(ui, p, "barrier-block-filled", hge_i18n::tr!("ui-bars-ban-lines"), true, |ui| {
+        menu::command(ui, p, "ui-bars-ban-lines").submenu("barrier-block-filled", hge_i18n::tr!("ui-bars-ban-lines"), true, |ui| {
             for (v, icon, label) in [
                 (0u8, "eye-off", hge_i18n::tr!("ui-bars-hidden")),
                 (1, "alert-triangle-filled", hge_i18n::tr!("ui-bars-on-collision")),
                 (2, "radar-filled", hge_i18n::tr!("common-nearby")),
             ] {
-                if menu::check(ui, p, icon, label, st.ban_lines == v, true) {
+                if menu::command(ui, p, format!("entry-{icon}")).check(icon, label, st.ban_lines == v, true) {
                     *action = BarAction::BanLines(v);
                 }
             }
         });
         // menu_viewer.xml: Show Info › Show Tips (Ctrl+Shift+T), Show Land
         // Tooltips, Show Tips On All Objects
-        menu::submenu(ui, p, "pointer-filled", hge_i18n::tr!("ui-options-hover-tips"), true, |ui| {
+        menu::command(ui, p, "ui-options-hover-tips").submenu("pointer-filled", hge_i18n::tr!("ui-options-hover-tips"), true, |ui| {
             let mut tips = st.hover_tips;
-            let mut changed = menu::check(
-                ui,
-                p,
+            let mut changed = menu::command(ui, p, "ui-bars-hover-tips-show").check(
                 "pointer-filled",
                 hge_i18n::tr!("ui-bars-hover-tips-show"),
                 tips.enabled,
@@ -1309,9 +1612,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             if changed {
                 tips.enabled = !tips.enabled;
             }
-            if menu::check(
-                ui,
-                p,
+            if menu::command(ui, p, "ui-options-hover-tips-land").check(
                 "map-pin-filled",
                 hge_i18n::tr!("ui-options-hover-tips-land"),
                 tips.land,
@@ -1320,9 +1621,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
                 tips.land = !tips.land;
                 changed = true;
             }
-            if menu::check(
-                ui,
-                p,
+            if menu::command(ui, p, "ui-bars-hover-tips-all-objects").check(
                 "cube",
                 hge_i18n::tr!("ui-bars-hover-tips-all-objects"),
                 tips.all_objects,
@@ -1335,15 +1634,13 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
                 *action = BarAction::HoverTips(tips);
             }
         });
-        menu::submenu(ui, p, "sunset-2-filled", hge_i18n::tr!("common-environment"), true, |ui| {
+        menu::command(ui, p, "common-environment").submenu("sunset-2-filled", hge_i18n::tr!("common-environment"), true, |ui| {
             // menu_viewer.xml, RLV.EnableIfNot setenv: every entry here is
             // greyed while RLVa holds the environment
             let free = !ui.ctx().data(|d| d.get_temp::<bool>(rlva_env_locked_id())).unwrap_or(false);
             // back to the region / parcel EEP cycle, in real time
             let shared = !st.local_env;
-            if menu::check_keys(
-                ui,
-                p,
+            if menu::command(ui, p, "ui-bars-use-shared-environments").check_keys(
                 "world-filled",
                 hge_i18n::tr!("ui-bars-use-shared-environments"),
                 shared,
@@ -1365,21 +1662,32 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             let labels = time_of_day();
             for i in crate::world::env::TIME_OF_DAY_ORDER {
                 let n = i as usize;
-                if menu::check_keys(ui, p, icons[n], labels[n], panels.time_of_day == i, free, &st.env_keys[n]) {
+                if menu::command(ui, p, format!("time-of-day-{i}")).check_keys(
+                    icons[n],
+                    labels[n],
+                    panels.time_of_day == i,
+                    free,
+                    &st.env_keys[n],
+                ) {
                     panels.time_of_day = i;
                 }
             }
             menu::separator(ui, p);
             // Firestorm's quick preferences lists, and World > Environment >
             // Personal Lighting...
-            if menu::item_if(ui, p, "sun-filled", hge_i18n::tr!("ui-bars-environment-picker"), free) {
-                panels.environment = true;
+            if menu::command(ui, p, "ui-bars-environment-picker").item_if("sun-filled", hge_i18n::tr!("ui-bars-environment-picker"), free) {
+                super::widgets::open_floater(ui.ctx(), "environment_selector", &mut panels.environment);
             }
-            if menu::item_if(ui, p, "adjustments-filled", hge_i18n::tr!("common-personal-lighting"), free) {
-                panels.personal_lighting = true;
+            if menu::command(ui, p, "common-personal-lighting").item_if(
+                "adjustments-filled",
+                hge_i18n::tr!("common-personal-lighting"),
+                free,
+            ) {
+                super::widgets::open_floater(ui.ctx(), "personal_lighting", &mut panels.personal_lighting);
             }
-            // HGE's own: the weather beside the lighting it rides on
-            if menu::item(ui, p, "umbrella-filled", hge_i18n::tr!("ui-bars-hge-weather")) {
+            // HGE's own: the weather beside the lighting it rides on; it
+            // lights the scene, so @setenv holds it like the rest
+            if menu::command(ui, p, "ui-bars-hge-weather").item_if("umbrella-filled", hge_i18n::tr!("ui-bars-hge-weather"), free) {
                 *action = BarAction::HgeWeather;
             }
             // Firestorm's Phototools "New preset" buttons (World.EnvPreset)
@@ -1390,49 +1698,55 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
                 (SettingsKind::Water, "droplet-filled", hge_i18n::tr!("ui-bars-new-water")),
                 (SettingsKind::Day, "sunset-2-filled", hge_i18n::tr!("ui-bars-new-day-cycle")),
             ] {
-                if menu::item_if(ui, p, icon, label, free) {
+                if menu::command(ui, p, format!("entry-{icon}")).item_if(icon, label, free) {
                     *action = BarAction::NewEnvironment(kind);
                 }
             }
         });
         // menu_viewer.xml: World › Asset Blacklist, after the explorers
-        flip_window(
-            ui,
-            p,
-            "music",
-            hge_i18n::tr!("toolbar-command-sound-explorer"),
-            super::sound_explorer::WINDOW,
-            &mut panels.sound_explorer,
-        );
-        flip_window(
-            ui,
-            p,
-            "run",
-            hge_i18n::tr!("ui-bars-animation-explorer"),
-            super::animation_explorer::WINDOW,
-            &mut panels.animation_explorer,
-        );
-        flip_window(
-            ui,
-            p,
-            "eye-off",
-            hge_i18n::tr!("blacklist-title"),
-            super::blacklist::WINDOW,
-            &mut panels.asset_blacklist,
-        );
-        flip_window(
-            ui,
-            p,
-            "adjustments-horizontal-filled",
-            hge_i18n::tr!("avatar-render-title"),
-            super::avatar_render_settings::WINDOW,
-            &mut panels.avatar_render_settings,
-        );
+        menu::identified(ui, "toolbar-command-sound-explorer", |ui| {
+            flip_window(
+                ui,
+                p,
+                "music",
+                hge_i18n::tr!("toolbar-command-sound-explorer"),
+                super::sound_explorer::WINDOW,
+                &mut panels.sound_explorer,
+            )
+        });
+        menu::identified(ui, "ui-bars-animation-explorer", |ui| {
+            flip_window(
+                ui,
+                p,
+                "run",
+                hge_i18n::tr!("ui-bars-animation-explorer"),
+                super::animation_explorer::WINDOW,
+                &mut panels.animation_explorer,
+            )
+        });
+        menu::identified(ui, "blacklist-title", |ui| {
+            flip_window(
+                ui,
+                p,
+                "eye-off",
+                hge_i18n::tr!("blacklist-title"),
+                super::blacklist::WINDOW,
+                &mut panels.asset_blacklist,
+            )
+        });
+        menu::identified(ui, "avatar-render-title", |ui| {
+            flip_window(
+                ui,
+                p,
+                "adjustments-horizontal-filled",
+                hge_i18n::tr!("avatar-render-title"),
+                super::avatar_render_settings::WINDOW,
+                &mut panels.avatar_render_settings,
+            )
+        });
         // menu_viewer.xml: World › Show Friends only (TogglePerAccountControl
         // FSRenderFriendsOnly), after Avatar Render Settings
-        if menu::check(
-            ui,
-            p,
+        if menu::command(ui, p, "toolbar-command-friends-only").check(
             "user-check",
             hge_i18n::tr!("toolbar-command-friends-only"),
             st.friends_only,
@@ -1440,9 +1754,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
         ) {
             *action = BarAction::ToggleFriendsOnly;
         }
-        if menu::check(
-            ui,
-            p,
+        if menu::command(ui, p, "ui-bars-immersive-hide-tags").check(
             "label-off",
             hge_i18n::tr!("ui-bars-immersive-hide-tags"),
             !st.show_name_tags,
@@ -1451,32 +1763,81 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             *action = BarAction::ToggleNameTags;
         }
         menu::separator(ui, p);
-        // Firestorm's View › Camera Controls and Movement Controls
+        // The Legacy Viewer's View › Camera Controls and Movement Controls: checked
+        // while shown, a click toggles them as the toolbar buttons do
+        // (View.ToggleCameraFloater, Floater.Toggle "moveview"), compact
+        // windows included (#3904); here in the World menu
         let camera = crate::keybinds::chord_label("KeyC", true, false, true);
-        if menu::item_keys(ui, p, "video-filled", hge_i18n::tr!("controls-camera-title"), &camera) {
+        if menu::command(ui, p, "controls-camera-title").check_keys(
+            "video-filled",
+            hge_i18n::tr!("controls-camera-title"),
+            panels.camera_controls,
+            true,
+            &camera,
+        ) {
             *action = BarAction::Controls {
                 movement: false,
-                toggle: false,
+                toggle: true,
             };
         }
-        if menu::item(ui, p, "walk", hge_i18n::tr!("controls-movement-title")) {
+        if menu::command(ui, p, "controls-movement-title").check(
+            "walk",
+            hge_i18n::tr!("controls-movement-title"),
+            panels.movement_controls,
+            true,
+        ) {
             *action = BarAction::Controls {
                 movement: true,
-                toggle: false,
+                toggle: true,
             };
         }
-        if menu::item(ui, p, "eye-filled", hge_i18n::tr!("common-mouselook-m")) {
+        if menu::command(ui, p, "common-mouselook-m").item("eye-filled", hge_i18n::tr!("common-mouselook-m")) {
             *action = BarAction::ToggleMouselook;
         }
-        if menu::item(ui, p, "camera-filled", hge_i18n::tr!("ui-bars-reset-camera-esc")) {
+        if menu::command(ui, p, "ui-bars-reset-camera-esc").item("camera-filled", hge_i18n::tr!("ui-bars-reset-camera-esc")) {
             *action = BarAction::ResetCamera;
         }
+        vr_view_menu(ui, p, action);
         let photo = crate::keybinds::chord_label("KeyS", true, false, true);
-        if menu::item_keys(ui, p, "photo-filled", hge_i18n::tr!("photo-title"), &photo) {
-            super::widgets::toggle_floater(ui.ctx(), super::snapshot::WINDOW, &mut panels.snapshot);
+        if menu::command(ui, p, "photo-title").item_keys("photo-filled", hge_i18n::tr!("photo-title"), &photo) {
+            *action = BarAction::PhotoWindow;
+        }
+        command_entry(ui, p, panels, action, "snapshot_to_disk", None);
+        window_entry(ui, p, panels, action, "360capture");
+        // dimmed while the session has no photo, as its button
+        let empty = st.toggles.photo_roll_empty;
+        let tip = if empty { hge_i18n::tr!("photo-reel-none") } else { "" };
+        if menu::command(ui, p, "photo_roll").toolbar_command_tip("photo_roll", !empty, tip) {
+            *action = BarAction::PhotoRoll;
+        }
+        // Phototools (menu_viewer.xml `phototools_item_call`, alt|P)
+        let phototools = crate::keybinds::chord_label("KeyP", false, true, false);
+        if menu::command(ui, p, "toolbar-command-phototools").item_keys(
+            "camera-cog",
+            hge_i18n::tr!("toolbar-command-phototools"),
+            &phototools,
+        ) {
+            super::widgets::toggle_floater(ui.ctx(), super::phototools::WINDOW, &mut panels.phototools);
+        }
+        // the Director (camera tracks and films), HGE's own, beside the
+        // photo: it was only on the toolbar
+        if menu::command(ui, p, "toolbar-command-director").item("movie", hge_i18n::tr!("toolbar-command-director")) {
+            super::widgets::toggle_floater(ui.ctx(), super::director::WINDOW, &mut panels.director);
+        }
+        // HGE's own: our avatar seen by a camera of its own
+        if menu::command(ui, p, "second-camera-title").check(
+            "device-cctv-filled",
+            hge_i18n::tr!("second-camera-title"),
+            panels.second_camera,
+            true,
+        ) {
+            super::widgets::toggle_floater(ui.ctx(), super::second_camera::WINDOW, &mut panels.second_camera);
         }
     });
-    menu::submenu(ui, p, "box", hge_i18n::tr!("common-build"), true, |ui| {
+    if let Some(chosen) = super::vehicle_hud::submenu(ui, p, &st.vehicle_hud) {
+        *action = BarAction::VehicleHud(chosen);
+    }
+    menu::command(ui, p, "common-build").submenu("box", hge_i18n::tr!("common-build"), true, |ui| {
         build_menu(
             ui,
             p,
@@ -1488,50 +1849,73 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             st.build_options,
         );
     });
-    menu::submenu(ui, p, "briefcase-filled", hge_i18n::tr!("common-contents"), true, |ui| {
+    menu::command(ui, p, "common-contents").submenu("briefcase-filled", hge_i18n::tr!("common-contents"), true, |ui| {
         contents_menu(ui, p, panels, action, st.marketplace, st.motd);
     });
     if advanced {
-        menu::submenu(ui, p, "adjustments-filled", hge_i18n::tr!("common-advanced"), true, |ui| {
+        menu::command(ui, p, "common-advanced").submenu("adjustments-filled", hge_i18n::tr!("common-advanced"), true, |ui| {
             let perf = hge_i18n::tr!("ui-bars-performance-ctrl-shift-1");
-            flip_window(ui, p, "gauge-filled", perf, "perf", &mut panels.perf);
+            menu::identified(ui, "perf", |ui| flip_window(ui, p, "gauge-filled", perf, "perf", &mut panels.perf));
             let graphics = hge_i18n::tr!("ui-bars-graphics-preferences");
-            flip_window(ui, p, "settings-filled", graphics, "options", &mut panels.settings);
+            menu::identified(ui, "graphics", |ui| {
+                flip_window(ui, p, "settings-filled", graphics, super::options::WINDOW, &mut panels.settings)
+            });
+            window_entry(ui, p, panels, action, "quickprefs");
+            command_entry(ui, p, panels, action, "gaming_mode", Some(st.toggles.gaming_mode));
             let toolbox = hge_i18n::tr!("dev-toolbox-menu");
-            flip_window(
-                ui,
-                p,
-                "code-circle-filled",
-                toolbox,
-                crate::ui::dev_toolbox::WINDOW,
-                &mut panels.dev_toolbox,
-            );
+            menu::identified(ui, "toolbox", |ui| {
+                flip_window(
+                    ui,
+                    p,
+                    "code-circle-filled",
+                    toolbox,
+                    crate::ui::dev_toolbox::WINDOW,
+                    &mut panels.dev_toolbox,
+                )
+            });
             // Advanced.ShowDebugSettings
             let debug_settings = hge_i18n::tr!("toolbar-command-debug-settings");
-            flip_window(
-                ui,
-                p,
-                "terminal-2",
-                debug_settings,
-                crate::ui::debug_settings::WINDOW,
-                &mut panels.debug_settings,
-            );
+            menu::identified(ui, "debug-settings", |ui| {
+                flip_window(
+                    ui,
+                    p,
+                    "terminal-2",
+                    debug_settings,
+                    crate::ui::debug_settings::WINDOW,
+                    &mut panels.debug_settings,
+                )
+            });
             // Develop › Rendering Types (LLAdvancedToggleRenderType)
-            menu::submenu(ui, p, RENDER_TYPE_ICONS[0], hge_i18n::tr!("render-types-menu"), true, |ui| {
+            menu::command(ui, p, "render-types-menu").submenu(RENDER_TYPE_ICONS[0], hge_i18n::tr!("render-types-menu"), true, |ui| {
                 render_types_menu(ui, p, st, action);
+            });
+            // Advanced › Rendering Features › UI (menu_viewer.xml, ToggleUI:
+            // Advanced.CheckFeature / ToggleFeature "ui"), ticked while the
+            // interface is drawn, which is whenever this menu shows; its
+            // shortcut brings the interface back. The Legacy Viewer's other
+            // features (Selected, Highlighted, Dynamic Textures, Foot
+            // Shadows, Fog, Test FRInfo, Flexible Objects) are debugging
+            // switches of its own pipeline, not ported.
+            menu::command(ui, p, "render-features-menu").submenu("stack-filled", hge_i18n::tr!("render-features-menu"), true, |ui| {
+                let label = hge_i18n::tr!("render-features-ui");
+                if menu::command(ui, p, "render-features-ui").check_keys("app-window-filled", label, true, true, &st.ui_feature_keys) {
+                    *action = BarAction::ToggleUiFeature;
+                }
             });
             // Develop › Consoles › Region Debug Console, for those the
             // region gives the console to
             if st.region_console {
                 let console = hge_i18n::tr!("sim-console-menu");
-                flip_window(
-                    ui,
-                    p,
-                    "terminal-2",
-                    console,
-                    crate::ui::sim_console::WINDOW,
-                    &mut panels.sim_console,
-                );
+                menu::identified(ui, "console", |ui| {
+                    flip_window(
+                        ui,
+                        p,
+                        "terminal-2",
+                        console,
+                        crate::ui::sim_console::WINDOW,
+                        &mut panels.sim_console,
+                    )
+                });
             }
             // Advanced › Request Admin Status (Ctrl+Alt+G) / Leave Admin
             // Status (Advanced.RequestAdminStatus / LeaveAdminStatus): asked
@@ -1539,10 +1923,10 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             if st.god_level == 0 {
                 // the default chord (⌘⌥G on macOS), as the other menu rows
                 let keys = crate::keybinds::chord_label("KeyG", true, true, false);
-                if menu::item_keys(ui, p, "crown-filled", hge_i18n::tr!("god-mode-request"), &keys) {
+                if menu::command(ui, p, "god-mode-request").item_keys("crown-filled", hge_i18n::tr!("god-mode-request"), &keys) {
                     *action = BarAction::AdminStatus(true);
                 }
-            } else if menu::item(ui, p, "crown-filled", hge_i18n::tr!("god-mode-leave")) {
+            } else if menu::command(ui, p, "god-mode-leave").item("crown-filled", hge_i18n::tr!("god-mode-leave")) {
                 *action = BarAction::AdminStatus(false);
             }
             // Advanced › Admin (menu_viewer.xml), while the region keeps
@@ -1552,29 +1936,29 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             }
             // Advanced › Quiet Snapshots (PlayModeUISndSnapshot)
             let quiet = hge_i18n::tr!("photo-quiet-snapshots");
-            if menu::check(ui, p, "camera-off", quiet, st.quiet_snapshots, true) {
+            if menu::command(ui, p, "quiet").check("camera-off", quiet, st.quiet_snapshots, true) {
                 *action = BarAction::ToggleQuietSnapshots;
             }
-            menu::submenu(
-                ui,
-                p,
+            menu::command(ui, p, "ui-bars-animation-speed").submenu(
                 "player-play-filled",
                 hge_i18n::tr!("ui-bars-animation-speed"),
                 true,
                 |ui| {
-                    if menu::item(ui, p, "player-skip-forward-filled", hge_i18n::tr!("ui-bars-animation-faster")) {
+                    if menu::command(ui, p, "ui-bars-animation-faster")
+                        .item("player-skip-forward-filled", hge_i18n::tr!("ui-bars-animation-faster"))
+                    {
                         *action = BarAction::AnimationSpeed(crate::scene::anim::adjusted_animation_speed(st.animation_speed, 0.1));
                     }
-                    if menu::item(ui, p, "player-skip-back-filled", hge_i18n::tr!("ui-bars-animation-slower")) {
+                    if menu::command(ui, p, "ui-bars-animation-slower")
+                        .item("player-skip-back-filled", hge_i18n::tr!("ui-bars-animation-slower"))
+                    {
                         *action = BarAction::AnimationSpeed(crate::scene::anim::adjusted_animation_speed(st.animation_speed, -0.1));
                     }
-                    if menu::item(ui, p, "refresh", hge_i18n::tr!("ui-bars-animation-reset")) {
+                    if menu::command(ui, p, "ui-bars-animation-reset").item("refresh", hge_i18n::tr!("ui-bars-animation-reset")) {
                         *action = BarAction::AnimationSpeed(1.0);
                     }
                     menu::separator(ui, p);
-                    if menu::check(
-                        ui,
-                        p,
+                    if menu::command(ui, p, "ui-bars-slow-motion-animations").check(
                         "player-pause-filled",
                         hge_i18n::tr!("ui-bars-slow-motion-animations"),
                         st.slow_motion_animations,
@@ -1586,17 +1970,19 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             );
             // Advanced › Media Streams Backup: the parcel stream list to
             // and from an XML file (Streamlist.xml_import / xml_export)
-            menu::submenu(
-                ui,
-                p,
+            menu::command(ui, p, "ui-bars-media-streams-backup").submenu(
                 "database-filled",
                 hge_i18n::tr!("ui-bars-media-streams-backup"),
                 true,
                 |ui| {
-                    if menu::item(ui, p, "database-import", hge_i18n::tr!("ui-bars-import-stream-list")) {
+                    if menu::command(ui, p, "ui-bars-import-stream-list")
+                        .item("database-import", hge_i18n::tr!("ui-bars-import-stream-list"))
+                    {
                         *action = BarAction::ImportStreamList;
                     }
-                    if menu::item(ui, p, "database-export", hge_i18n::tr!("ui-bars-export-stream-list")) {
+                    if menu::command(ui, p, "ui-bars-export-stream-list")
+                        .item("database-export", hge_i18n::tr!("ui-bars-export-stream-list"))
+                    {
                         *action = BarAction::ExportStreamList;
                     }
                 },
@@ -1604,48 +1990,60 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             // Advanced › Release Keys (Tools.ReleaseKeys), greyed while no
             // script holds a control (Tools.EnableReleaseKeys); no shortcut
             let release = hge_i18n::tr!("ui-bars-release-keys");
-            if menu::item_if(ui, p, "keyboard-filled", release, st.release_keys) {
+            if menu::command(ui, p, "ui-bars-release-keys").item_if("keyboard-filled", release, st.release_keys) {
                 *action = BarAction::ReleaseKeys;
             }
         });
     }
-    menu::submenu(ui, p, "help-circle-filled", hge_i18n::tr!("common-help"), true, |ui| {
+    menu::command(ui, p, "common-help").submenu("help-circle-filled", hge_i18n::tr!("common-help"), true, |ui| {
         // menu_viewer.xml: the viewer's wiki and the grid's help first, then
         // Check Grid status before the reports. The wiki is the project's
         // own, without the Legacy Viewer's F1 (the favourites' key here).
         // The grid's help shows only when the grid info gives a help page
         // (update_grid_help, llviewermenu.cpp).
         use super::context::{CtxAction, request};
-        if menu::item(ui, p, "book-filled", hge_i18n::tr!("ui-bars-wiki")) {
+        if menu::command(ui, p, "ui-bars-wiki").item("book-filled", hge_i18n::tr!("ui-bars-wiki")) {
             request(ui.ctx(), CtxAction::OpenUrl(crate::links::WIKI.into()));
         }
         if let Some(help) = &st.grid_help
-            && menu::item_detail(ui, p, "article-filled", hge_i18n::tr!("ui-bars-knowledge-base"), &help.grid)
+            && menu::command(ui, p, "ui-bars-knowledge-base").item_detail(
+                "article-filled",
+                hge_i18n::tr!("ui-bars-knowledge-base"),
+                &help.grid,
+            )
         {
             request(ui.ctx(), CtxAction::OpenUrl(help.url.clone()));
         }
         menu::separator(ui, p);
         let grid_status = hge_i18n::tr!("toolbar-command-grid-status");
         let tower = "building-broadcast-tower-filled";
-        flip_window(ui, p, tower, grid_status, super::grid_status::WINDOW, &mut panels.grid_status);
-        if crate::updater::checks_enabled() && menu::item(ui, p, "download-filled", hge_i18n::tr!("update-check")) {
+        menu::identified(ui, "grid_status", |ui| {
+            flip_window(ui, p, tower, grid_status, super::grid_status::WINDOW, &mut panels.grid_status)
+        });
+        if crate::updater::checks_enabled() && menu::command(ui, p, "update-check").item("download-filled", hge_i18n::tr!("update-check")) {
             *action = BarAction::CheckUpdates;
         }
-        if menu::item(ui, p, "bug-filled", hge_i18n::tr!("bug-title")) {
+        if menu::command(ui, p, "bug-title").item("bug-filled", hge_i18n::tr!("bug-title")) {
             *action = BarAction::ReportBug;
         }
-        if menu::item(ui, p, "flag-filled", hge_i18n::tr!("report-abuse-title")) {
+        if menu::command(ui, p, "report-abuse-title").item("flag-filled", hge_i18n::tr!("report-abuse-title")) {
             *action = BarAction::ReportAbuse;
         }
         // menu_viewer.xml: Help › Bumps, Pushes & Hits, after the reports
         let bumps = hge_i18n::tr!("bumps-title");
-        flip_window(ui, p, "bounce-right-filled", bumps, super::bumps::WINDOW, &mut panels.bumps);
-        if st.release_notes && menu::item(ui, p, "file-text-filled", hge_i18n::tr!("help-server-release-notes")) {
+        menu::identified(ui, "bumps", |ui| {
+            flip_window(ui, p, "bounce-right-filled", bumps, super::bumps::WINDOW, &mut panels.bumps)
+        });
+        if st.release_notes
+            && menu::command(ui, p, "help-server-release-notes").item("file-text-filled", hge_i18n::tr!("help-server-release-notes"))
+        {
             *action = BarAction::ServerReleaseNotes;
         }
         menu::separator(ui, p);
         let about = hge_i18n::tr!("ui-bars-about");
-        flip_window(ui, p, "info-circle-filled", about, super::about::WINDOW, &mut panels.about);
+        menu::identified(ui, "about", |ui| {
+            flip_window(ui, p, "info-circle-filled", about, super::about::WINDOW, &mut panels.about)
+        });
         let version = hge_i18n::tr!("common-hge-viewer", value0 = hge_version::version().to_string());
         menu::info(ui, p, "info-circle-filled", &version);
         menu::separator(ui, p);
@@ -1672,28 +2070,23 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
 /// ("Character Test") and complexity information are left out.
 fn health_menu(ui: &mut egui::Ui, p: &Palette, h: &HealthMenu) {
     use super::context::{CtxAction, request};
-    menu::submenu(ui, p, "medical-cross-filled", hge_i18n::tr!("avatar-health-menu"), true, |ui| {
-        if menu::item_keys(
-            ui,
-            p,
+    menu::command(ui, p, "avatar-health-menu").submenu("medical-cross-filled", hge_i18n::tr!("avatar-health-menu"), true, |ui| {
+        if menu::command(ui, p, "avatar-health-stop-animations").item_keys(
             "player-stop-filled",
             hge_i18n::tr!("avatar-health-stop-animations"),
             &h.stop_keys,
         ) {
             request(ui.ctx(), CtxAction::StopAnimationsKeepPermissions);
         }
-        if menu::item(
-            ui,
-            p,
-            "player-stop-filled",
-            hge_i18n::tr!("avatar-health-stop-animations-revoke"),
-        ) {
+        if menu::command(ui, p, "avatar-health-stop-animations-revoke")
+            .item("player-stop-filled", hge_i18n::tr!("avatar-health-stop-animations-revoke"))
+        {
             request(ui.ctx(), CtxAction::StopAnimations);
         }
-        if menu::item(ui, p, "stretching", hge_i18n::tr!("avatar-health-undeform")) {
+        if menu::command(ui, p, "avatar-health-undeform").item("stretching", hge_i18n::tr!("avatar-health-undeform")) {
             request(ui.ctx(), CtxAction::Undeform);
         }
-        if menu::item(ui, p, "bone-filled", hge_i18n::tr!("ui-context-reset-skeleton")) {
+        if menu::command(ui, p, "ui-context-reset-skeleton").item("bone-filled", hge_i18n::tr!("ui-context-reset-skeleton")) {
             request(
                 ui.ctx(),
                 CtxAction::ResetSkeleton {
@@ -1702,7 +2095,9 @@ fn health_menu(ui: &mut egui::Ui, p: &Palette, h: &HealthMenu) {
                 },
             );
         }
-        if menu::item(ui, p, "run", hge_i18n::tr!("ui-context-reset-skeleton-and-animations")) {
+        if menu::command(ui, p, "ui-context-reset-skeleton-and-animations")
+            .item("run", hge_i18n::tr!("ui-context-reset-skeleton-and-animations"))
+        {
             request(
                 ui.ctx(),
                 CtxAction::ResetSkeleton {
@@ -1711,12 +2106,10 @@ fn health_menu(ui: &mut egui::Ui, p: &Palette, h: &HealthMenu) {
                 },
             );
         }
-        if menu::item_keys(ui, p, "reload", hge_i18n::tr!("ui-context-rebake"), &h.rebake_keys) {
+        if menu::command(ui, p, "ui-context-rebake").item_keys("reload", hge_i18n::tr!("ui-context-rebake"), &h.rebake_keys) {
             request(ui.ctx(), CtxAction::Rebake);
         }
-        if menu::item_keys(
-            ui,
-            p,
+        if menu::command(ui, p, "avatar-health-refresh-attachments").item_keys(
             "paperclip",
             hge_i18n::tr!("avatar-health-refresh-attachments"),
             &h.refresh_keys,
@@ -1736,40 +2129,67 @@ fn build_menu(
     save_to_contents: bool,
     options: crate::build::MenuOptions,
 ) {
-    if menu::check(
-        ui,
-        p,
-        "man-filled",
+    if menu::command(ui, p, "avatar-studio-title").check(
+        "accessible-filled",
         hge_i18n::tr!("avatar-studio-title"),
         panels.avatar_studio,
         true,
     ) {
         *action = run_command(ui.ctx(), "avatar_studio", panels);
     }
-    if menu::item(ui, p, "wand", hge_i18n::tr!("poser-title")) {
+    if menu::command(ui, p, "poser-title").item("wand", hge_i18n::tr!("poser-title")) {
         *action = BarAction::Poser;
     }
-    if menu::item_keys(ui, p, "bone-filled", hge_i18n::tr!("ik-edit-title"), ik_keys) {
+    if menu::command(ui, p, "ik-edit-title").toolbar_command_keys("ik_edit", ik_keys) {
         *action = BarAction::IkEdit;
     }
-    for (mode, icon, label) in [
-        (0, "box", hge_i18n::tr!("ui-bars-build-ctrl-b")),
-        (1, "pencil-filled", hge_i18n::tr!("ui-bars-edit-objects-ctrl-3")),
-        (2, "circle-plus-filled", hge_i18n::tr!("ui-bars-create-prims-ctrl-4")),
-        (3, "mountain-filled", hge_i18n::tr!("ui-bars-edit-land-ctrl-5")),
+    let locked = ui.ctx().data(|d| d.get_temp::<bool>(rlva_build_locked_id())).unwrap_or(false);
+    if menu::command(ui, p, "entry-box").item_if("box", hge_i18n::tr!("ui-bars-build-ctrl-b"), !locked) {
+        *action = BarAction::Build(0);
+    }
+    // the shortcuts in the keys column, so that the toolbar buttons keep
+    // the short labels (menu_viewer.xml: Ctrl+1 to Ctrl+5); the menu
+    // keys stay those saved interfaces already name
+    for (mode, entry, id, label, key) in [
+        (
+            4,
+            "build_focus",
+            "build_focus",
+            hge_i18n::tr!("toolbar-command-build-focus"),
+            "Digit1",
+        ),
+        (5, "build_grab", "build_grab", hge_i18n::tr!("toolbar-command-build-grab"), "Digit2"),
+        (
+            1,
+            "entry-pencil-filled",
+            "build_edit",
+            hge_i18n::tr!("toolbar-command-build-edit"),
+            "Digit3",
+        ),
+        (
+            2,
+            "entry-circle-plus-filled",
+            "build_create",
+            hge_i18n::tr!("toolbar-command-build-create"),
+            "Digit4",
+        ),
+        (
+            3,
+            "entry-mountain-filled",
+            "build_land",
+            hge_i18n::tr!("toolbar-command-build-land"),
+            "Digit5",
+        ),
     ] {
-        let locked = ui.ctx().data(|d| d.get_temp::<bool>(rlva_build_locked_id())).unwrap_or(false);
-        if menu::item_if(ui, p, icon, label, !locked) {
+        let keys = crate::keybinds::chord_label(key, true, false, false);
+        if menu::command(ui, p, entry).toolbar_command_keys_if(id, label, !locked, &keys) {
             *action = BarAction::Build(mode);
         }
     }
     // menu_viewer.xml: Build › Object › Edit Particles, greyed out until an
     // object we own is selected (LLEnableEditParticleSource)
-    if menu::item_tip(
-        ui,
-        p,
-        "sparkles-filled",
-        hge_i18n::tr!("ui-bars-edit-particles"),
+    if menu::command(ui, p, "ui-bars-edit-particles").toolbar_command_tip(
+        "edit_particles",
         edit_particles,
         if edit_particles {
             ""
@@ -1781,9 +2201,7 @@ fn build_menu(
     }
     // menu_viewer.xml: Build › Object › Save Back to Object Contents, right
     // after Edit Particles
-    if menu::item_tip(
-        ui,
-        p,
+    if menu::command(ui, p, "ui-bars-save-to-object-contents").item_tip(
         "package-import",
         hge_i18n::tr!("ui-bars-save-to-object-contents"),
         save_to_contents,
@@ -1795,15 +2213,62 @@ fn build_menu(
     ) {
         *action = BarAction::SaveToObjectContents;
     }
-    menu::submenu(ui, p, "adjustments-filled", hge_i18n::tr!("build-options-menu"), true, |ui| {
+    menu::command(ui, p, "build-options-menu").submenu("adjustments-filled", hge_i18n::tr!("build-options-menu"), true, |ui| {
         build_options_menu(ui, p, action, options);
     });
     menu::separator(ui, p);
-    if menu::item(ui, p, "file-upload-filled", hge_i18n::tr!("import-menu")) {
-        *action = BarAction::Import;
-    }
-    if menu::item(ui, p, "cube-3d-sphere", hge_i18n::tr!("blender-live-title")) {
+    // Build › Import: the quick import bar's imports in its order, then the
+    // advanced import, the local files and the import options (human
+    // request, 2026-11-26)
+    menu::command(ui, p, "import-types").submenu("file-upload-filled", hge_i18n::tr!("import-menu"), true, |ui| {
+        import_menu(ui, p, action);
+    });
+    if menu::command(ui, p, "blender-live-title").toolbar_command("blender_live") {
         *action = BarAction::BlenderLive;
+    }
+}
+
+/// Build › Import's entries, each its toolbar command.
+fn import_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction) {
+    let types = [
+        ("import_texture", "import-menu-textures", hge_i18n::tr!("import-menu-textures")),
+        (
+            "import_animation",
+            "import-menu-animations",
+            hge_i18n::tr!("import-menu-animations"),
+        ),
+        ("import_sound", "import-menu-sounds", hge_i18n::tr!("import-menu-sounds")),
+        ("import_material", "import-menu-materials", hge_i18n::tr!("import-menu-materials")),
+        ("import_mesh", "import-menu-meshes", hge_i18n::tr!("import-menu-meshes")),
+    ];
+    for (id, key, label) in types {
+        if menu::command(ui, p, key).toolbar_command_keys_if(id, label, true, "")
+            && let Some(choice) = super::toolbar::presets::import_choice(id)
+        {
+            *action = BarAction::ImportType(choice);
+        }
+    }
+    menu::separator(ui, p);
+    if menu::command(ui, p, "toolbar-import-advanced").toolbar_command_keys_if(
+        "import_advanced",
+        hge_i18n::tr!("toolbar-import-advanced"),
+        true,
+        "",
+    ) {
+        *action = BarAction::ImportAdvanced;
+    }
+    if menu::command(ui, p, "toolbar-import-local").toolbar_command_keys_if("import_local", hge_i18n::tr!("toolbar-import-local"), true, "")
+        && let Some(choice) = super::toolbar::presets::import_choice("import_local")
+    {
+        *action = BarAction::ImportType(choice);
+    }
+    if menu::command(ui, p, "import-menu-options").toolbar_command_keys_if(
+        "import_settings",
+        hge_i18n::tr!("import-menu-options"),
+        true,
+        "",
+    ) {
+        *action = BarAction::ImportSettings;
     }
 }
 
@@ -1811,60 +2276,44 @@ fn build_menu(
 /// the selection shows. The entries stay open to set several in a row.
 fn build_options_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction, options: crate::build::MenuOptions) {
     let mut o = options;
-    menu::toggle(ui, p, "user-check", hge_i18n::tr!("build-compact-owned-only"), &mut o.owned_only);
-    menu::toggle(
-        ui,
-        p,
+    menu::command(ui, p, "build-compact-owned-only").toggle("user-check", hge_i18n::tr!("build-compact-owned-only"), &mut o.owned_only);
+    menu::command(ui, p, "build-compact-movable-only").toggle(
         "arrows-move",
         hge_i18n::tr!("build-compact-movable-only"),
         &mut o.movable_only,
     );
-    menu::toggle(
-        ui,
-        p,
-        "lock-filled",
-        hge_i18n::tr!("build-options-locked-only"),
-        &mut o.locked_only,
-    );
-    menu::toggle(
-        ui,
-        p,
+    menu::command(ui, p, "build-options-locked-only").toggle("lock-filled", hge_i18n::tr!("build-options-locked-only"), &mut o.locked_only);
+    menu::command(ui, p, "build-options-copyable-only").toggle(
         "copy-filled",
         hge_i18n::tr!("build-options-copyable-only"),
         &mut o.copyable_only,
     );
-    menu::toggle(ui, p, "sphere", hge_i18n::tr!("build-compact-probes"), &mut o.probes);
-    menu::toggle(ui, p, "focus-2", hge_i18n::tr!("build-compact-surrounding"), &mut o.surrounding);
-    menu::toggle(
-        ui,
-        p,
-        "users-group",
-        hge_i18n::tr!("build-options-group-owned"),
-        &mut o.group_owned,
-    );
+    menu::command(ui, p, "build-compact-probes").toggle("sphere", hge_i18n::tr!("build-compact-probes"), &mut o.probes);
+    menu::command(ui, p, "build-compact-surrounding").toggle("focus-2", hge_i18n::tr!("build-compact-surrounding"), &mut o.surrounding);
+    menu::command(ui, p, "build-options-group-owned").toggle("users-group", hge_i18n::tr!("build-options-group-owned"), &mut o.group_owned);
     menu::separator(ui, p);
-    menu::toggle(ui, p, "eye-filled", hge_i18n::tr!("build-compact-highlight"), &mut o.highlight);
-    menu::toggle(
-        ui,
-        p,
+    menu::command(ui, p, "build-compact-highlight").toggle("eye-filled", hge_i18n::tr!("build-compact-highlight"), &mut o.highlight);
+    menu::command(ui, p, "build-options-hidden-selection").toggle(
         "eye-closed",
         hge_i18n::tr!("build-options-hidden-selection"),
         &mut o.hidden_selection,
     );
-    menu::toggle(
-        ui,
-        p,
+    menu::command(ui, p, "build-options-light-radius").toggle(
         "bulb-filled",
         hge_i18n::tr!("build-options-light-radius"),
         &mut o.light_radius,
     );
-    menu::toggle(
-        ui,
-        p,
+    menu::command(ui, p, "build-options-probe-volumes").toggle(
         "sphere",
         hge_i18n::tr!("build-options-probe-volumes"),
         &mut o.probe_volumes,
     );
+    menu::separator(ui, p);
+    // the same window as the inventory's New › Default permissions
+    if menu::command(ui, p, "inventory-default-permissions").item("shield-lock-filled", hge_i18n::tr!("inventory-default-permissions")) {
+        *action = BarAction::DefaultPermissions;
+        return;
+    }
     if o != options {
         *action = BarAction::BuildOptions(o);
     }
@@ -1886,29 +2335,71 @@ const SCRIPT_LIBRARY: &str = "https://wiki.secondlife.com/wiki/LSL_Library";
 /// writing an empty line.
 fn contents_menu(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, action: &mut BarAction, marketplace: bool, motd: bool) {
     use super::context::{CtxAction, request};
-    flip_window(
-        ui,
-        p,
-        "briefcase-filled",
-        hge_i18n::tr!("common-inventory"),
-        "inventory",
-        &mut panels.inventory,
-    );
+    menu::identified(ui, "common-inventory", |ui| {
+        flip_window(
+            ui,
+            p,
+            "briefcase-filled",
+            hge_i18n::tr!("common-inventory"),
+            "inventory",
+            &mut panels.inventory,
+        )
+    });
+    window_entry(ui, p, panels, action, "inventory_dual");
+    window_entry(ui, p, panels, action, "texture_library");
     let gestures = crate::keybinds::chord_label("KeyG", true, false, false);
-    if menu::item_keys(ui, p, "hand-move", hge_i18n::tr!("gesture-title"), &gestures) {
+    if menu::command(ui, p, "gesture-title").item_keys("hand-move", hge_i18n::tr!("gesture-title"), &gestures) {
         super::widgets::toggle_floater(ui.ctx(), "gestures", &mut panels.gestures);
     }
     menu::separator(ui, p);
-    if marketplace && menu::item(ui, p, "chart-candle-filled", hge_i18n::tr!("ui-bars-market-data")) {
+    if marketplace && menu::command(ui, p, "ui-bars-market-data").item("chart-candle-filled", hge_i18n::tr!("ui-bars-market-data")) {
         request(ui.ctx(), CtxAction::OpenUrl(LINDEX_MARKET.into()));
     }
-    if menu::item(ui, p, "code", hge_i18n::tr!("ui-bars-script-library")) {
+    if menu::command(ui, p, "ui-bars-script-library").item("code", hge_i18n::tr!("ui-bars-script-library")) {
         request(ui.ctx(), CtxAction::OpenUrl(SCRIPT_LIBRARY.into()));
     }
+    window_entry(ui, p, panels, action, "webbrowser");
     menu::separator(ui, p);
-    if menu::item_if(ui, p, "message-filled", hge_i18n::tr!("ui-bars-message-of-the-day"), motd) {
+    if menu::command(ui, p, "ui-bars-message-of-the-day").item_if("message-filled", hge_i18n::tr!("ui-bars-message-of-the-day"), motd) {
         *action = BarAction::MessageOfTheDay;
     }
+}
+
+/// Refresh live labels, availability and check marks without any input.
+pub(crate) fn collect_menu(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusInfo) {
+    let mut child = ui.new_child(egui::UiBuilder::new().id_salt("main_menu_catalogue").invisible());
+    let mut action = BarAction::None;
+    let mut catalogue = super::toolbar::commands::scope(&mut child, None, |ui| main_menus(ui, p, panels, st, &mut action, true));
+    catalogue
+        .entries
+        .extend(super::toolbar::COMMANDS.iter().map(|command| super::toolbar::commands::Entry {
+            button: super::skin::ToolButton {
+                command: command.id.into(),
+                icon: command.icon.into(),
+                tooltip: String::new(),
+            },
+            parent: "catalogue".into(),
+            group: false,
+            info: false,
+            separator: false,
+            enabled: command.ready,
+            checked: None,
+            keys: String::new(),
+        }));
+    super::toolbar::commands::publish(ui.ctx(), catalogue);
+}
+
+pub(crate) fn dispatch_menu(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusInfo) -> BarAction {
+    let Some(command) = super::toolbar::commands::take_request(ui.ctx()) else {
+        return BarAction::None;
+    };
+    if !command.starts_with(super::toolbar::commands::PREFIX) {
+        return run_command(ui.ctx(), &command, panels);
+    }
+    let mut child = ui.new_child(egui::UiBuilder::new().id_salt("main_menu_dispatch").invisible());
+    let mut action = BarAction::None;
+    super::toolbar::commands::scope(&mut child, Some(command), |ui| main_menus(ui, p, panels, st, &mut action, true));
+    action
 }
 
 /// Draw a (white mask) icon tinted, centered in `rect`.
@@ -2123,9 +2614,7 @@ fn voice_light(ui: &mut egui::Ui, p: &Palette, icons: &Icons, light: crate::voic
         if resp.hovered() { p.ink } else { p.muted },
     );
     let color = if resp.hovered() { p.ink } else { p.muted };
-    let label = ui
-        .painter()
-        .layout_no_wrap(hge_i18n::tr!("common-voice").to_owned(), font, color);
+    let label = ui.painter().layout_no_wrap(hge_i18n::tr!("common-voice").to_owned(), font, color);
     super::widgets::paint_ink_left(ui.painter(), label, egui::pos2(rect.left() + LABEL_AT, rect.center().y), color);
     let tip = if why.is_empty() || why == state {
         state.to_owned()
@@ -2141,7 +2630,19 @@ fn voice_light(ui: &mut egui::Ui, p: &Palette, icons: &Icons, light: crate::voic
 /// selected and ready to copy; typing or pasting a place then Enter
 /// teleports there; Escape or a click elsewhere restores the location.
 fn location_field(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusInfo, loc: &str, w: f32) -> Option<BarAction> {
-    let id = egui::Id::unique("nav_location_edit");
+    location_field_scoped(ui, p, panels, st, loc, w, egui::Id::unique("nav_location_edit"))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn location_field_scoped(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    panels: &mut Panels,
+    st: &StatusInfo,
+    loc: &str,
+    w: f32,
+    id: egui::Id,
+) -> Option<BarAction> {
     let slurl = st.slurl.as_str();
     let Some(text) = panels.nav_edit.as_mut() else {
         // exactly the text width (truncated when too long): the maturity badge
@@ -2219,17 +2720,18 @@ fn location_field(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &Stat
             panels.nav_edit_new = true;
         }
         // HGE_DEMO_BARS=legacy,locations: a place being typed
-        if demo::get().locations && ui.ctx().cumulative_frame_nr() == location_suggest::DEMO_FRAME {
+        if demo::get().locations && ui.ctx().cumulative_frame_nr_for(egui::ViewportId::ROOT) == location_suggest::DEMO_FRAME {
             panels.nav_edit = Some(location_suggest::DEMO_TYPED.to_owned());
             panels.nav_edit_new = true;
         }
         return None;
     };
     // the landmarks and places the typed text names: none for the SLURL
-    // the field opens with, nor with the location hidden
+    // the field opens with; @showloc keeps them, as
+    // LLLocationInputCtrl::rebuildLocationHistory has no RLVa test
     let (list_id, picker_key) = (id.with("suggestions"), id.with("picker"));
     let mut picker = location_suggest::Picker::load(ui.ctx(), picker_key);
-    picker.refresh(&st.landmarks, st.tp_session.items, text, !st.location_hidden && *text != slurl);
+    picker.refresh(&st.landmarks, st.tp_session.items, text, *text != slurl);
     // the arrows and Enter go to the list before the field takes them
     let (mut take, moved) = if !panels.nav_edit_new && ui.memory(|m| m.has_focus(id)) {
         picker.keys(ui, id)
@@ -2262,7 +2764,7 @@ fn location_field(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &Stat
         ui.ctx().request_repaint();
         return None;
     }
-    picker.refresh(&st.landmarks, st.tp_session.items, text, !st.location_hidden && *text != slurl);
+    picker.refresh(&st.landmarks, st.tp_session.items, text, *text != slurl);
     if !picker.list().is_empty()
         && let Some(i) = location_suggest::list_area(ui, p, list_id, resp.rect, picker.list(), picker.chosen(), moved)
     {
@@ -2337,9 +2839,11 @@ pub fn top_bars(
     media: super::audio::MediaState,
     notif: &mut super::notifications::NotifUi,
     bell: BellState,
+    toolbar: &mut super::toolbar::ToolbarUi,
+    settings: &super::toolbar::ToolbarSettings,
 ) -> (BarAction, super::audio::AudioAction) {
     if !st.classic_bars {
-        return islands::top(ui, p, icons, panels, st, audio, audio_ui, media, notif, bell);
+        return islands::top(ui, p, icons, panels, st, audio, audio_ui, media, notif, bell, toolbar, settings);
     }
     let mut action = BarAction::None;
     let mut audio_action = super::audio::AudioAction::None;
@@ -2356,25 +2860,24 @@ pub fn top_bars(
                 ui.spacing_mut().item_spacing.x = 4.0;
                 ui.style_mut().visuals.button_frame = false;
                 // HGE menu (white wolf): Me, Communicate, World, Build, Contents, Advanced, Help
-                if let Some(t) = icons.get("wolf") {
-                    // HyperGrid Explorer's application icon keeps its own colours
-                    let img = egui::Image::new(t)
-                        .fit_to_exact_size(Vec2::new(20.0, 20.0))
-                        .tint(crate::ui::widgets::PICTURE_TINT);
-                    menu::button(ui, p, egui::Button::image(img), |ui| {
-                        menu::searchable(ui, p, |ui| main_menus(ui, p, panels, st, &mut action, true));
-                    })
-                    .on_hover_text(hge_i18n::tr!("ui-bars-hge-menu"));
-                }
+                let main_button = top::button("hge_menu", "wolf");
+                let width = top::width(ui, settings, &main_button);
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(width, islands::SLOT), egui::Sense::hover());
+                let response = top::native(ui, p, icons, settings, &main_button, rect, egui::Id::unique("classic_main_menu"));
+                toolbar.source(&response, p, &main_button, settings.locked);
+                toolbar.appearance_context(&response, p, &main_button, settings.locked);
+                menu::dropdown(&response, p, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+                    menu::searchable(ui, p, |ui| super::toolbar::commands::show(ui, p, toolbar, settings, ""));
+                });
                 // Firestorm's notification well: the bell next to the wolf
                 if !bell.hge {
                     let resp = super::notifications::bell(ui, p, icons, bell.unread, notif.open, bell.dnd, false);
-                    notif.anchor = Some(resp.rect.left_bottom());
-                    notif.bell = Some(resp.rect);
+                    notif.anchor = Some(crate::ui::bar_scale::to_screen_pos(ui.ctx(), resp.rect.left_bottom()));
+                    notif.bell = Some(crate::ui::bar_scale::to_screen(ui.ctx(), resp.rect));
                     if resp.clicked() {
                         notif.open = !notif.open;
                     }
-                    if resp.secondary_clicked() {
+                    if bell_menu(&resp, p, bell.dnd) {
                         action = BarAction::SetStatus(super::notifications::bell_dnd_toggled(st.status));
                     }
                 }
@@ -2383,9 +2886,8 @@ pub fn top_bars(
                     let resp = icon_button_response(ui, p, icons, "bug-filled", hge_i18n::tr!("bug-title"), TOP_ICON);
                     if resp.clicked() {
                         action = BarAction::ReportBug;
-                    } else if resp.secondary_clicked() {
-                        action = BarAction::CopyVersion;
                     }
+                    bug_menu(&resp, p, toolbar, settings.locked, &mut action, false);
                 }
                 status_dot(ui, p, st.status, &mut action);
                 // back / forward through the teleport history, home (Firestorm navigation bar)
@@ -2402,15 +2904,7 @@ pub fn top_bars(
                         action = a;
                     }
                 }
-                let (home, go) = icon_button_greyable(
-                    ui,
-                    p,
-                    icons,
-                    "Home_Off",
-                    hge_i18n::tr!("common-go-home"),
-                    TOP_ICON,
-                    st.can_go_home,
-                );
+                let (home, go) = icon_button_greyable(ui, p, icons, "Home_Off", hge_i18n::tr!("common-go-home"), TOP_ICON, st.can_go_home);
                 if go {
                     action = BarAction::TeleportHome;
                 }
@@ -2430,28 +2924,33 @@ pub fn top_bars(
                         // room for the count at the window's edge
                         ui.add_space(4.0);
                         let resp = super::notification_center::bell(ui, p, icons, &notif.center, bell.unread, notif.open, bell.dnd, false);
-                        notif.anchor = Some(resp.rect.left_bottom());
-                        notif.bell = Some(resp.rect);
+                        notif.anchor = Some(crate::ui::bar_scale::to_screen_pos(ui.ctx(), resp.rect.left_bottom()));
+                        notif.bell = Some(crate::ui::bar_scale::to_screen(ui.ctx(), resp.rect));
                         if resp.clicked() {
                             notif.open = !notif.open;
                         }
-                        if resp.secondary_clicked() {
+                        if bell_menu(&resp, p, bell.dnd) {
                             action = BarAction::SetStatus(super::notifications::bell_dnd_toggled(st.status));
                         }
                     }
-                    let fps_col = if st.fps >= 50.0 {
+                    let shown_fps = islands::shown_fps(st);
+                    let fps_col = if shown_fps >= 50.0 {
                         p.teal
-                    } else if st.fps >= 25.0 {
+                    } else if shown_fps >= 25.0 {
                         p.amber
                     } else {
                         p.danger
                     };
+                    // frame generation's tag follows the frames shown
+                    if st.fg_rates.is_some() {
+                        super::perf::fg_tag(ui, p, 12.0, fps_col);
+                    }
                     // a click opens (or closes) the performance window
-                    let fps = steady_label(ui, "fps", islands::fps_text(st.fps), fps_col, egui::Sense::click())
+                    let fps = steady_label(ui, "fps", islands::fps_readout(st), fps_col, egui::Sense::click())
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
                     graphics::hover(&fps, p, st, &mut action);
                     if fps.clicked() {
-                        panels.perf = !panels.perf;
+                        super::widgets::toggle_floater(ui.ctx(), "perf", &mut panels.perf);
                     }
                     audio_action = super::audio::top_controls(ui, p, icons, audio, audio_ui, media, super::audio::BAR_SLOT);
                     if voice_light(ui, p, icons, st.voice.0, &st.voice.1) {
@@ -2496,10 +2995,16 @@ pub fn top_bars(
                     // the conversations' thumbnails, left of the balance as
                     // the Legacy Viewer's chiclets (#1134)
                     let size = super::chat::thumbnails::BAR_SIZE;
-                    let w = super::chat::thumbnails::top_width(st.conversation_thumbnails, size, 0.0, ui.available_width() / 3.0);
+                    let w = super::chat::thumbnails::top_room(
+                        st.conversation_thumbnails_scroll,
+                        st.conversation_thumbnails,
+                        size,
+                        0.0,
+                        ui.available_width() / 3.0,
+                    );
                     if w > 0.0 {
                         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, size), egui::Sense::hover());
-                        super::chat::thumbnails::reserve_top(ui.ctx(), rect, size, false);
+                        super::chat::thumbnails::reserve_top(ui.ctx(), rect, size, false, Some(ui.layer_id()));
                     }
                     for (on, text) in [
                         (st.flying, hge_i18n::tr!("ui-bars-flying")),
@@ -2509,90 +3014,134 @@ pub fn top_bars(
                             state_chip(ui, p, text);
                         }
                     }
+                    // Pause clouds lasts the session: say so, and a click ends it
+                    if st.clouds_paused
+                        && super::widgets::action_button(
+                            ui,
+                            p,
+                            "cloud-filled",
+                            hge_i18n::tr!("ui-bars-clouds-paused"),
+                            super::widgets::ActionKind::Flat,
+                            Vec2::new(0.0, CHIP_HEIGHT + 4.0),
+                        )
+                        .on_hover_text(hge_i18n::tr!("ui-bars-clouds-paused-tip"))
+                        .clicked()
+                    {
+                        action = BarAction::ResumeClouds;
+                    }
                     ui.add_space(4.0);
-                    egui::Frame::new()
-                        .fill(p.field)
-                        .corner_radius(ui.visuals().window_corner_radius)
-                        .inner_margin(egui::Margin::symmetric(8, 1))
-                        .show(ui, |ui| {
-                            ui.set_width((ui.available_width() - 4.0).max(160.0));
-                            // the whole field is clickable (widgets added later, like the
-                            // ⓘ button, stay on top of this area)
-                            let field = ui.max_rect().expand2(Vec2::new(8.0, 1.0));
-                            let field = egui::Rect::from_x_y_ranges(
-                                field.x_range(),
-                                ui.max_rect().center().y - 10.0..=ui.max_rect().center().y + 10.0,
-                            );
-                            let bg = ui.interact(field, ui.scope_id().with("nav_location_area"), egui::Sense::click());
-                            if panels.nav_edit.is_none() {
-                                if bg.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
-                                }
-                                if bg.clicked() {
-                                    panels.nav_edit = Some(st.slurl.clone());
-                                    panels.nav_edit_new = true;
-                                }
-                            }
-                            let mut loc = String::new();
-                            if !st.parcel.is_empty() {
-                                loc.push_str(st.parcel);
-                                loc.push_str(", ");
-                            }
-                            loc.push_str(&format!(
-                                "{} ({:.0}, {:.0}, {:.0})",
-                                st.region, st.position.x, st.position.y, st.position.z
-                            ));
-                            if st.location_hidden {
-                                loc = format!("{}, {}", st.parcel, st.region);
-                                panels.nav_edit = None;
-                            }
-                            if !st.maturity.is_empty() {
-                                loc.push_str(&format!(" - {}", st.maturity));
-                            }
-                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                if info_button(ui, p, icons) {
-                                    panels.about_land = !panels.about_land;
-                                }
-                                // keep the maturity badge and the parcel icons visible when
-                                // the field is narrow; the icons go first in a very narrow
-                                // window (they would spill over the clock)
-                                let icons_w = if st.parcel_icons.is_empty() {
-                                    0.0
-                                } else {
-                                    super::parcel_icons::width(ui, &st.parcel_icons) + 8.0
-                                };
-                                let icons_w = if ui.available_width() - 24.0 - STAR_W - icons_w >= 80.0 {
-                                    icons_w
-                                } else {
-                                    0.0
-                                };
-                                let w = (ui.available_width() - 24.0 - STAR_W - icons_w).max(40.0);
-                                ui.allocate_ui(Vec2::new(w, 18.0), |ui| {
-                                    if let Some(a) = location_field(ui, p, panels, st, &loc, w) {
-                                        action = a;
+                    if settings.address_visible.unwrap_or(true) {
+                        egui::Frame::new()
+                            .fill(p.field)
+                            .corner_radius(ui.visuals().window_corner_radius)
+                            .inner_margin(egui::Margin::symmetric(8, 1))
+                            .show(ui, |ui| {
+                                ui.set_width((ui.available_width() - 4.0).max(160.0));
+                                // the whole field is clickable (widgets added later, like the
+                                // ⓘ button, stay on top of this area)
+                                let field = ui.max_rect().expand2(Vec2::new(8.0, 1.0));
+                                let field = egui::Rect::from_x_y_ranges(
+                                    field.x_range(),
+                                    ui.max_rect().center().y - 10.0..=ui.max_rect().center().y + 10.0,
+                                );
+                                let bg = ui.interact(field, ui.scope_id().with("nav_location_area"), egui::Sense::click());
+                                if panels.nav_edit.is_none() {
+                                    if bg.hovered() {
+                                        ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
                                     }
-                                });
-                                super::widgets::maturity_badge(ui, p, st.maturity, 14.0);
-                                // parcel abilities then the landmark star, anchored to
-                                // the right edge of the field
-                                if icons_w > 0.0 {
-                                    ui.add_space((ui.available_width() - icons_w + 8.0 - STAR_W).max(0.0));
-                                    ui.scope(|ui| {
-                                        if super::parcel_icons::show(ui, p, icons, &st.parcel_icons, p.field) {
-                                            panels.about_land = !panels.about_land;
+                                    if bg.clicked() {
+                                        panels.nav_edit = Some(st.slurl.clone());
+                                        panels.nav_edit_new = true;
+                                    }
+                                }
+                                let mut loc = String::new();
+                                if !st.parcel.is_empty() {
+                                    loc.push_str(st.parcel);
+                                    loc.push_str(", ");
+                                }
+                                loc.push_str(&format!(
+                                    "{} ({:.0}, {:.0}, {:.0})",
+                                    st.region, st.position.x, st.position.y, st.position.z
+                                ));
+                                // LLAgentUI::buildLocationString (llagentui.cpp): "(Hidden
+                                // parcel), (Hidden region)" under @showloc; the field still
+                                // opens on the SLURL, hidden in its turn
+                                // (LLLocationInputCtrl::changeLocationPresentation)
+                                if st.location_hidden {
+                                    loc = format!("{}, {}", st.parcel, st.region);
+                                }
+                                if !st.maturity.is_empty() {
+                                    loc.push_str(&format!(" - {}", st.maturity));
+                                }
+                                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                    if info_button(ui, p, icons) {
+                                        let id = super::land::window_id(panels.about_land_classic);
+                                        super::widgets::toggle_floater(ui.ctx(), id, &mut panels.about_land);
+                                    }
+                                    // keep the maturity badge and the parcel icons visible when
+                                    // the field is narrow; the icons go first in a very narrow
+                                    // window (they would spill over the clock)
+                                    // (the room before them is where the shader notice's
+                                    // spinner turns, `shader_notice.rs`: kept at all times,
+                                    // so that nothing moves when it comes and goes)
+                                    const BEFORE_ICONS: f32 = 20.0;
+                                    let icons_w = if st.parcel_icons.is_empty() {
+                                        0.0
+                                    } else {
+                                        super::parcel_icons::width(ui, &st.parcel_icons) + BEFORE_ICONS
+                                    };
+                                    let icons_w = if ui.available_width() - 24.0 - STAR_W - icons_w >= 80.0 {
+                                        icons_w
+                                    } else {
+                                        0.0
+                                    };
+                                    let w = (ui.available_width() - 24.0 - STAR_W - icons_w).max(40.0);
+                                    ui.allocate_ui(Vec2::new(w, 18.0), |ui| {
+                                        if let Some(a) = location_field(ui, p, panels, st, &loc, w) {
+                                            action = a;
                                         }
                                     });
-                                } else {
-                                    ui.add_space((ui.available_width() - STAR_W).max(0.0));
-                                }
-                                // LLLocationInputCtrl::updateAddLandmarkButton: no star under @showloc
-                                if !st.location_hidden
-                                    && let Some(star) = landmark_star(ui, p, icons, st.parcel_landmark.as_ref())
-                                {
-                                    action = BarAction::LandmarkStar(star);
-                                }
+                                    super::widgets::maturity_badge(ui, p, st.maturity, 14.0);
+                                    // parcel abilities then the landmark star, anchored to
+                                    // the right edge of the field
+                                    let notice = super::shader_notice::in_bar(ui.ctx());
+                                    if icons_w > 0.0 {
+                                        let lead = (ui.available_width() - icons_w + BEFORE_ICONS - STAR_W).max(0.0);
+                                        let slot = super::shader_notice::BAR_WIDTH + super::parcel_icons::GAP;
+                                        let notice = notice.filter(|_| lead >= slot);
+                                        ui.add_space(if notice.is_some() { lead - slot } else { lead });
+                                        ui.scope(|ui| {
+                                            if let Some(work) = notice {
+                                                ui.spacing_mut().item_spacing.x = super::parcel_icons::GAP;
+                                                super::shader_notice::bar_slot_in_row(ui, p, work);
+                                            }
+                                            if super::parcel_icons::show(ui, p, icons, &st.parcel_icons, p.field) {
+                                                let id = super::land::window_id(panels.about_land_classic);
+                                                super::widgets::toggle_floater(ui.ctx(), id, &mut panels.about_land);
+                                            }
+                                        });
+                                    } else {
+                                        // no icons (the parcel not known yet, a very narrow
+                                        // window): the spinner alone, before the star
+                                        let lead = (ui.available_width() - STAR_W).max(0.0);
+                                        let slot = super::shader_notice::BAR_WIDTH + ui.spacing().item_spacing.x;
+                                        match notice.filter(|_| lead >= slot) {
+                                            Some(work) => {
+                                                ui.add_space(lead - slot);
+                                                super::shader_notice::bar_slot_in_row(ui, p, work);
+                                            }
+                                            None => ui.add_space(lead),
+                                        }
+                                    }
+                                    // LLLocationInputCtrl::updateAddLandmarkButton: no star under @showloc
+                                    if !st.location_hidden
+                                        && let Some(star) = landmark_star(ui, p, icons, st.parcel_landmark.as_ref())
+                                    {
+                                        action = BarAction::LandmarkStar(star);
+                                    }
+                                });
                             });
-                        });
+                    }
                 });
             });
         });
@@ -2613,9 +3162,18 @@ pub fn top_bars(
 
 /// Execute a toolbar command; returns an action for the app.
 pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAction {
+    if let Some(choice) = super::toolbar::presets::import_choice(cmd) {
+        return BarAction::ImportType(choice);
+    }
+    if cmd.starts_with(super::toolbar::commands::PREFIX) {
+        super::toolbar::commands::request(ctx, cmd);
+        return BarAction::None;
+    }
     // a window shown closes, a minimized one expands (LLFloaterReg::toggleInstance)
     let toggle = |id: &str, open: &mut bool| super::widgets::toggle_floater(ctx, id, open);
     match cmd {
+        "report_bug" => return BarAction::ReportBug,
+        "location_bar" => return BarAction::ToggleAddressBar,
         "conversations" => toggle("conversations", &mut panels.chat),
         "people" => {
             toggle("people", &mut panels.people);
@@ -2626,11 +3184,17 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
             panels.people_tab = 1;
         }
         "inventory" => toggle("inventory", &mut panels.inventory),
+        "inventory_dual" => {
+            super::widgets::open_floater(ctx, "inventory", &mut panels.inventory);
+            panels.inventory_dual = !panels.inventory_dual;
+            super::inventory::resize_for_dual(ctx, panels.inventory_dual);
+        }
         "texture_library" => toggle(panels.texture_library_presentation.window(), &mut panels.texture_library),
         "gestures" => toggle("gestures", &mut panels.gestures),
         "appearance" => toggle("appearance", &mut panels.appearance),
         "avatar_studio" => panels.avatar_studio = !panels.avatar_studio,
         "ao" => toggle("ao", &mut panels.ao),
+        "ao_mini" => return BarAction::ToggleAoMini,
         "minimap" => panels.minimap = !panels.minimap,
         "worldmap" => toggle("worldmap", &mut panels.world_map),
         "regiontracker" => toggle(super::region_tracker::WINDOW, &mut panels.region_tracker),
@@ -2651,6 +3215,8 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         "destinations" => toggle(super::destinations::WINDOW, &mut panels.destinations),
         // Floater.Toggle fs_voice_controls
         "voice" => toggle(super::voice_controls::WINDOW, &mut panels.voice_controls),
+        // Floater.Toggle fs_posestand
+        "pose_stand" => toggle(super::pose_stand::WINDOW, &mut panels.pose_stand),
         // Floater.ToggleOrBringToFront omnifilter
         "omnifilter" => toggle(super::omnifilter::WINDOW, &mut panels.omnifilter),
         // Floater.Toggle conversation
@@ -2658,16 +3224,24 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         // the Legacy Viewer's Statistics (Floater.Toggle stats) opens
         // HGE's Performance window
         "performance" | "statistics" => toggle("perf", &mut panels.perf),
-        "snapshot" => toggle(super::snapshot::WINDOW, &mut panels.snapshot),
+        // Floater.Toggle snapshot: the app knows the window's style
+        "snapshot" => return BarAction::PhotoToggle,
+        // Floater.ToggleOrBringToFront 360capture
+        "360capture" => return BarAction::Photo360,
         // File.TakeSnapshotToDisk: a photo saved with the last settings,
         // without the window (the keyboard's Save to disk)
         "snapshot_to_disk" => return BarAction::PhotoToDisk,
         "photo_roll" => return BarAction::PhotoRoll,
         "beacons" => toggle(super::beacons::WINDOW, &mut panels.beacons),
+        // Floater.Toggle phototools
+        "phototools" => toggle(super::phototools::WINDOW, &mut panels.phototools),
         // Floater.Toggle quickprefs
         "quickprefs" => toggle(super::quick_prefs::WINDOW, &mut panels.quick_prefs),
+        "graphics_preferences" => return BarAction::GraphicsPreferences,
         // HGE's own: the Director's window and its timeline
         "director" => toggle(super::director::WINDOW, &mut panels.director),
+        // HGE's own: the second camera's window
+        "second_camera" => toggle(super::second_camera::WINDOW, &mut panels.second_camera),
         // Floater.ToggleOrBringToFront settings_debug
         "settings_debug" => toggle(super::debug_settings::WINDOW, &mut panels.debug_settings),
         // Avatar.TogglePicks: our profile on its Picks tab
@@ -2680,7 +3254,7 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         // View › Show User Interface and World › HUDs › Show HUDs as buttons
         "hide_interface" => return BarAction::ToggleInterface,
         "huds" => return BarAction::ToggleHuds,
-        "preferences" => toggle("options", &mut panels.settings),
+        "preferences" => toggle(super::options::WINDOW, &mut panels.settings),
         // Firestorm's Move and View buttons open the controls
         "move" => {
             return BarAction::Controls {
@@ -2702,9 +3276,9 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         "sit" => return BarAction::SitGround,
         "home" => return BarAction::TeleportHome,
         // Firestorm's commands on what HGE already does (commands.xml)
-        "aboutland" => panels.about_land = !panels.about_land,
-        "regioninfo" => panels.region_estate = !panels.region_estate,
-        "myenvironments" => panels.environment = !panels.environment,
+        "aboutland" => toggle(super::land::window_id(panels.about_land_classic), &mut panels.about_land),
+        "regioninfo" => toggle(super::region::window_id(panels.region_estate_classic), &mut panels.region_estate),
+        "myenvironments" => toggle("environment_selector", &mut panels.environment),
         "radar" | "block_list" | "contact_sets" => {
             let tab = match cmd {
                 "radar" => super::people::TAB_NEARBY,
@@ -2721,6 +3295,24 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         }
         "build" => return BarAction::Build(0),
         "ik_edit" => return BarAction::IkEdit,
+        "build_edit" => return BarAction::BuildButton(1),
+        "build_create" => return BarAction::BuildButton(2),
+        "build_land" => return BarAction::BuildButton(3),
+        "build_focus" => return BarAction::BuildButton(4),
+        "build_grab" => return BarAction::BuildButton(5),
+        "edit_particles" => return BarAction::EditParticles,
+        "import" => return BarAction::Import,
+        "import_advanced" => return BarAction::ImportAdvanced,
+        "import_settings" => return BarAction::ImportSettings,
+        "blender_live" => return BarAction::BlenderLive,
+        "buy_currency" => return BarAction::BuyCurrency,
+        "money_tracker" => super::money_tracker::toggle(ctx, &mut panels.money_tracker),
+        "experiences" => toggle(super::experiences::WINDOW, &mut panels.experiences),
+        "stand_up" => return BarAction::StandUp,
+        "fly_override" => return BarAction::ToggleFlyOverride,
+        "movelock_options" => return BarAction::MoveLockOptions,
+        "quickjump" => return BarAction::ToggleQuickjump,
+        "movement_enhancer" => return BarAction::MovementEnhancer,
         "poser" => return BarAction::TogglePoser,
         "profile" => return BarAction::ToggleMyProfile,
         "reporter" => return BarAction::ToggleReportAbuse,
@@ -2733,6 +3325,7 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         // Avatar.AlignToggle: the Compass in its saved layout
         "avatar_align" => toggle(super::avatar_align::window(panels.avatar_align_mini), &mut panels.avatar_align),
         "face_nearest_avatar" => return BarAction::FaceNearestAvatar,
+        "gaming_mode" => return BarAction::ToggleGamingMode,
         _ => {}
     }
     BarAction::None
@@ -2749,15 +3342,20 @@ fn command_active(cmd: &str, panels: &Panels, flying: bool, seated: bool, mousel
         "regioninfo" => panels.region_estate,
         "myenvironments" => panels.environment,
         "inventory" => panels.inventory,
+        "inventory_dual" => panels.inventory_dual,
         "texture_library" => panels.texture_library,
         "gestures" => panels.gestures,
         "appearance" => panels.appearance,
+        "money_tracker" => panels.money_tracker,
+        "experiences" => panels.experiences,
         "avatar_studio" => panels.avatar_studio,
+        "ao_mini" => panels.ao_mini,
         "minimap" => panels.minimap,
         "worldmap" => panels.world_map,
         "places" => panels.places,
         "search" => panels.search,
         "areasearch" => panels.area_search,
+        "360capture" => panels.snapshot && panels.snapshot_pano,
         "soundexplorer" => panels.sound_explorer,
         "assetblacklist" => panels.asset_blacklist,
         "group_titles" => panels.group_titles,
@@ -2769,13 +3367,16 @@ fn command_active(cmd: &str, panels: &Panels, flying: bool, seated: bool, mousel
         "avatar" => panels.avatar_welcome,
         "destinations" => panels.destinations,
         "voice" => panels.voice_controls,
+        "pose_stand" => panels.pose_stand,
         "omnifilter" => panels.omnifilter,
         "conversation_log" => panels.conversation_log,
         "performance" | "statistics" => panels.perf,
         "snapshot" => panels.snapshot,
         "beacons" => panels.beacons,
+        "phototools" => panels.phototools,
         "quickprefs" => panels.quick_prefs,
         "director" => panels.director,
+        "second_camera" => panels.second_camera,
         "settings_debug" => panels.debug_settings,
         "preferences" => panels.settings,
         "move" => panels.movement_controls,
@@ -2851,7 +3452,7 @@ pub(crate) struct ButtonLook {
 }
 
 impl ButtonLook {
-    fn bar(width: f32) -> Self {
+    pub(crate) fn bar(width: f32) -> Self {
         ButtonLook {
             size: Vec2::new(width, 22.0),
             icon: (width - 6.0).clamp(10.0, 16.0),
@@ -2888,6 +3489,19 @@ pub(crate) fn natural_width(
     icon: f32,
     mic: f32,
 ) -> f32 {
+    if super::toolbar::structure::is_divider(&b.command) {
+        return super::toolbar::structure::DIVIDER_SIZE;
+    }
+    if super::toolbar::structure::is_separator(&b.command) {
+        return super::toolbar::structure::style(ctx, &b.command).size;
+    }
+    if let Some(width) = chrome::width(ctx, &b.command) {
+        return width;
+    }
+    let mode = super::toolbar::appearance::get(ctx, &b.command)
+        .mode
+        .or(super::toolbar::blocks::saved_style(ctx, &b.command).mode)
+        .unwrap_or(mode);
     let speak = b.command == "speak";
     if mode == super::toolbar::ButtonMode::IconsOnly {
         return if speak { mic } else { square };
@@ -2919,7 +3533,7 @@ fn content(ui: &egui::Ui, rect: egui::Rect, look: ButtonLook, text: &str) -> (Op
 }
 
 #[allow(clippy::too_many_arguments)]
-fn tool_button(
+pub(crate) fn tool_button(
     ui: &mut egui::Ui,
     p: &Palette,
     icons: &Icons,
@@ -2934,6 +3548,8 @@ fn tool_button(
     flash: f32,
     locked: bool,
 ) -> egui::Response {
+    let custom = super::toolbar::appearance::get(ui.ctx(), command);
+    let icon = custom.icon.as_deref().unwrap_or(icon);
     let (rect, _) = ui.allocate_exact_size(look.size, egui::Sense::hover());
     let resp = ui.interact(rect, tool_button_id(command), egui::Sense::click_and_drag());
     let icon_size = look.icon;
@@ -3010,7 +3626,11 @@ fn tool_button(
     } else if unread > 0 {
         paint_unread_pill(ui, p, rect, icon_size, unread);
     }
-    resp.on_hover_text(tip)
+    if super::toolbar::ToolbarUi::dragging(ui.ctx()) {
+        resp
+    } else {
+        resp.on_hover_text(tip)
+    }
 }
 
 /// The unread count of the Conversations button: the one counter of the
@@ -3062,6 +3682,10 @@ pub struct MicButton<'a> {
     pub open_prefs: bool,
     /// Output: the mode switch changed.
     pub mode_changed: bool,
+    /// Voice output: the device, or empty for the main audio output.
+    pub voice_output_device: String,
+    /// Output: the voice output device was changed.
+    pub voice_output_changed: bool,
     /// Key (or mouse button) of push-to-talk, shown with the hold mode.
     pub key: Option<crate::keybinds::Binding>,
     /// Microphone and audio output in use ("" = the system's default) and
@@ -3245,7 +3869,8 @@ fn mic_button(
 
     // demo captures: HGE_DEMO_MICMENU=1 opens the panel
     static DEMO_OPEN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let demo = *DEMO_OPEN.get_or_init(|| std::env::var_os("HGE_DEMO_MICMENU").is_some()) && ui.ctx().cumulative_frame_nr() == 300;
+    let demo = *DEMO_OPEN.get_or_init(|| std::env::var_os("HGE_DEMO_MICMENU").is_some())
+        && ui.ctx().cumulative_frame_nr_for(egui::ViewportId::ROOT) == 300;
     let toggle = match &arrow {
         Some(arrow) => arrow.clicked(),
         None => !toolbar_menu && resp.secondary_clicked(),
@@ -3341,6 +3966,8 @@ fn mic_panel(ui: &mut egui::Ui, p: &Palette, icons: &Icons, mic: &mut MicButton,
                 "mic_panel_input",
                 &mut mic.input_device,
                 mic.input_devices,
+                None,
+                false,
             ),
             (
                 "headphones-filled",
@@ -3348,9 +3975,21 @@ fn mic_panel(ui: &mut egui::Ui, p: &Palette, icons: &Icons, mic: &mut MicButton,
                 "mic_panel_output",
                 &mut mic.output_device,
                 mic.output_devices,
+                None,
+                false,
+            ),
+            (
+                // voice chat: a headset, apart from the main output's headphones
+                "headset-filled",
+                hge_i18n::tr!("ui-options-voice-output"),
+                "mic_panel_voice_output",
+                &mut mic.voice_output_device,
+                mic.output_devices,
+                Some(hge_i18n::tr!("ui-options-same-as-audio-output")),
+                true,
             ),
         ];
-        for (icon, name, id, device, list) in devices {
+        for (icon, name, id, device, list, default_label, voice_output) in devices {
             ui.horizontal(|ui| {
                 // the icons stand in the column of the modes' icons
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -3360,8 +3999,15 @@ fn mic_panel(ui: &mut egui::Ui, p: &Palette, icons: &Icons, mic: &mut MicButton,
                 hover.on_hover_text(name);
                 ui.add_space(9.0);
                 let width = ui.available_width();
-                let (changed, open) = super::options::device_combo(ui, id, device, list, width, mic.devices_listing);
+                let (changed, open) = if let Some(default_label) = default_label {
+                    super::options::named_combo(ui, id, device, list, width, default_label, mic.devices_listing)
+                } else {
+                    super::options::device_combo(ui, id, device, list, width, mic.devices_listing)
+                };
                 mic.devices_changed |= changed;
+                if voice_output {
+                    mic.voice_output_changed |= changed;
+                }
                 *list_open |= open;
             });
         }
@@ -3470,6 +4116,9 @@ pub(crate) struct Row<'a> {
     pub style: super::toolbar::Style,
     /// The "Toolbar buttons" window is open (and the toolbars unlocked).
     pub editing: bool,
+    /// A floating block's row: drawn as a bar's block, and a drag on its
+    /// buttons moves the block (`toolbar/floating.rs`).
+    pub floating: bool,
 }
 
 /// The toolbar's buttons one after the other in `ui` (Firestorm's bar or
@@ -3489,19 +4138,154 @@ pub(crate) fn toolbar_row(
     row: &Row,
     action: &mut BarAction,
 ) -> Vec<egui::Rect> {
+    toolbar_row_dyn(ui, p, icons, buttons, &look, toolbar, panels, mic, row, action)
+}
+
+/// `toolbar_row` for every bar: one copy, not one per `look`
+/// (`widgets::dyn_body`).
+#[allow(clippy::too_many_arguments)]
+fn toolbar_row_dyn(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    icons: &Icons,
+    buttons: &[crate::ui::skin::ToolButton],
+    look: &dyn Fn(&crate::ui::skin::ToolButton) -> ButtonLook,
+    toolbar: &mut super::toolbar::ToolbarUi,
+    panels: &mut Panels,
+    mic: &mut MicButton,
+    row: &Row,
+    action: &mut BarAction,
+) -> Vec<egui::Rect> {
+    let ctx = ui.ctx().clone();
+    let look = |button: &super::skin::ToolButton| {
+        let mut resolved = look(button);
+        resolved.mode = super::toolbar::appearance::get(&ctx, &button.command)
+            .mode
+            .or(super::toolbar::blocks::saved_style(&ctx, &button.command).mode)
+            .unwrap_or(resolved.mode);
+        if row.bar.vertical() {
+            resolved.left = resolved.mode != super::toolbar::ButtonMode::IconsOnly;
+        }
+        resolved
+    };
     let mut rects = Vec::with_capacity(buttons.len());
+    let split = row.editing
+        || row.floating
+        || (toolbar.islands
+            && (buttons
+                .iter()
+                .any(|button| super::toolbar::structure::is_separator(&button.command))
+                || sizing::has_alignment(ui.ctx(), buttons)));
+    let underlay = split.then(|| {
+        let mut painter = ui.painter().clone();
+        // ScrollArea clips controls at the inner viewport. The glass still
+        // needs its end padding, as LLToolBar::updateLayoutAsNeeded keeps
+        // mPadLeft/mPadRight around its buttons. Extend only the background
+        // along the bar, leaving the content clip and hit targets unchanged.
+        let padding = if row.bar.vertical() {
+            Vec2::new(0.0, islands::PAD)
+        } else {
+            Vec2::new(islands::PAD, 0.0)
+        };
+        painter.set_clip_rect(ui.clip_rect().expand2(padding).intersect(crate::ui::bar_scale::screen(ui.ctx())));
+        let slot = painter.add(egui::Shape::Noop);
+        // (the chat island hung under the top bar's row has a clip of its own)
+        let hung = painter.add(egui::Shape::Noop);
+        (painter, slot, hung)
+    });
+    let reveal = |ui: &mut egui::Ui, command: &str, rect: egui::Rect| {
+        if super::toolbar::ToolbarUi::is_preview_item(ui.ctx(), command) && !ui.clip_rect().contains_rect(rect) {
+            ui.scroll_to_rect(rect, Some(egui::Align::Center));
+        }
+    };
+    // the app's RLVa and flight locks, read once for the row
+    let (sit_locked, build_locked, fly_locked) = ui.ctx().data(|d| {
+        (
+            d.get_temp::<bool>(rlva_sit_locked_id()).unwrap_or(false),
+            d.get_temp::<bool>(rlva_build_locked_id()).unwrap_or(false),
+            d.get_temp::<bool>(fly_locked_id()).unwrap_or(false),
+        )
+    });
     for b in buttons {
+        if super::toolbar::structure::is_divider(&b.command) {
+            let (rect, _) = ui.allocate_exact_size(look(b).size, egui::Sense::hover());
+            let response = ui.interact(rect, tool_button_id(&b.command), egui::Sense::click_and_drag());
+            let color = if response.hovered() { p.violet_light } else { p.muted_dim };
+            // A user-placed divider inside a toolbar block.
+            let ends = if row.bar.vertical() {
+                [rect.left_center() + Vec2::new(5.0, 0.0), rect.right_center() - Vec2::new(5.0, 0.0)]
+            } else {
+                [rect.center_top() + Vec2::new(0.0, 5.0), rect.center_bottom() - Vec2::new(0.0, 5.0)]
+            };
+            ui.painter().line_segment(ends, egui::Stroke::new(1.0, color));
+            toolbar.button_in(&response, row.bar, row.style, b, p, row.locked, row.floating);
+            if response.clicked() || response.secondary_clicked() {
+                toolbar.selected = Some(b.command.clone());
+            }
+            rects.push(rect);
+            continue;
+        }
+        if super::toolbar::structure::is_separator(&b.command) {
+            let size = look(b).size;
+            let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+            let response = ui.interact(rect, tool_button_id(&b.command), egui::Sense::click_and_drag());
+            reveal(ui, &b.command, rect);
+            if row.editing || response.hovered() {
+                super::widgets::paint_glyph(
+                    ui.painter(),
+                    if row.bar.vertical() {
+                        "separator-horizontal"
+                    } else {
+                        "separator-vertical"
+                    },
+                    rect.center(),
+                    10.0,
+                    p.muted,
+                );
+            }
+            toolbar.button_in(&response, row.bar, row.style, b, p, row.locked, row.floating);
+            if !super::toolbar::ToolbarUi::dragging(ui.ctx()) {
+                response.on_hover_text(super::toolbar::label(b));
+            }
+            rects.push(rect);
+            continue;
+        }
+        if let Some(rect) = chrome::register(ui, b, row, look(b).size) {
+            reveal(ui, &b.command, rect);
+            rects.push(rect);
+            continue;
+        }
+        if super::toolbar::ToolbarUi::intercepting(ui.ctx()) {
+            let response = super::toolbar::edit_mode::cell(ui, p, icons, toolbar, b, row.bar, row.style, row.locked, look(b));
+            reveal(ui, &b.command, response.rect);
+            rects.push(response.rect);
+            let settings = super::toolbar::appearance::settings(ui.ctx());
+            if super::toolbar::drawers::is_drawer(&b.command) {
+                super::toolbar::drawers::show(&response, p, icons, toolbar, panels, mic, row, b);
+            } else {
+                super::toolbar::edit_mode::source_menu(&response, p, toolbar, &settings, &b.command);
+            }
+            continue;
+        }
         if b.command == "speak" {
             let open_voice = std::mem::take(&mut toolbar.voice_options);
             let response = mic_button(ui, p, icons, look(b), super::toolbar::label(b), mic, true, open_voice);
             rects.push(response.rect);
-            toolbar.button(&response, row.bar, row.style, b, p, row.locked);
+            toolbar.button_in(&response, row.bar, row.style, b, p, row.locked, row.floating);
             if !row.locked && response.dragged() {
                 mic.held = false;
             }
             continue;
         }
-        let active = if b.command == "ao" {
+        let active = if b.command.starts_with(super::toolbar::commands::PREFIX) {
+            super::toolbar::commands::checked(ui.ctx(), &b.command)
+        } else if b.command == "location_bar" {
+            location_popup::is_open(ui.ctx())
+        } else if b.command == "fly_override" {
+            toolbar.fly_override_active
+        } else if b.command == "quickjump" {
+            toolbar.quickjump_active
+        } else if b.command == "ao" {
             row.ao_active || toolbar.ao_quick.open
         } else if matches!(b.command.as_str(), "movelock" | "move_lock") {
             toolbar.movelock_active
@@ -3513,6 +4297,8 @@ pub(crate) fn toolbar_row(
             toolbar.picks_active
         } else if b.command == "photo_roll" {
             toolbar.photo_roll_active
+        } else if b.command == "gaming_mode" {
+            toolbar.gaming_mode_active
         } else if b.command == "defaultchatbar" {
             toolbar.chat_bar_active
         } else if b.command == "name_tags" {
@@ -3539,10 +4325,25 @@ pub(crate) fn toolbar_row(
             && (!panels.chat || super::widgets::floater_minimized(ui.ctx(), "conversations"));
         let count = if badge { row.unread } else { 0 };
         // the Photo roll's button, dimmed while the session has no photo
-        // and the Avatar Welcome Pack's and the Destination Guide's on a grid without one (GridFeatureCheck)
+        // and the Avatar Welcome Pack's and the Destination Guide's on a grid without one (GridFeatureCheck),
+        // and the pose stand's, dimmed while we sit (Agent.IsActionAllowed
+        // fs_when_not_sitting), its own ground lock included; Edit
+        // particles' without an object of ours selected
+        // (LLEnableEditParticleSource), and Stand up's while standing
+        // (enable_standup_self)
         let no_pack = b.command == "avatar" && !toolbar.avatar_welcome;
         let no_guide = b.command == "destinations" && !toolbar.destinations;
-        let usable = !(b.command == "photo_roll" && toolbar.photo_roll_empty) && !no_pack && !no_guide;
+        let usable = !(b.command == "photo_roll" && toolbar.photo_roll_empty)
+            && !no_pack
+            && !no_guide
+            && !(b.command == "pose_stand" && row.seated)
+            && !(b.command == "edit_particles" && !toolbar.edit_particles)
+            && !(b.command == "stand_up" && !row.seated)
+            && (!b.command.starts_with(super::toolbar::commands::PREFIX) || super::toolbar::commands::available(ui.ctx(), &b.command));
+        // an inventory item's button whose item this account does not have
+        // at its place (`toolbar::items::place`)
+        let item_gone = super::toolbar::items::unavailable(ui.ctx(), &b.command);
+        let usable = usable && item_gone.is_none();
         let tip = if badge {
             hge_i18n::tr!(
                 "ui-bars-unread",
@@ -3576,8 +4377,19 @@ pub(crate) fn toolbar_row(
             format!("{}\n{}", super::toolbar::label(b), hge_i18n::tr!("avatar-welcome-unavailable"))
         } else if no_guide {
             format!("{}\n{}", super::toolbar::label(b), hge_i18n::tr!("destinations-unavailable"))
+        } else if let Some(found) = item_gone {
+            let settings = super::toolbar::appearance::settings(ui.ctx());
+            format!(
+                "{}\n{}",
+                super::toolbar::label(b),
+                super::toolbar::items::reason(&settings, &b.command, found)
+            )
         } else if !usable {
-            format!("{}\n{}", super::toolbar::label(b), hge_i18n::tr!("photo-reel-none"))
+            match b.command.as_str() {
+                "edit_particles" => format!("{}\n{}", super::toolbar::label(b), hge_i18n::tr!("particle-editor-menu-tip")),
+                "photo_roll" => format!("{}\n{}", super::toolbar::label(b), hge_i18n::tr!("photo-reel-none")),
+                _ => super::toolbar::label(b).to_owned(),
+            }
         } else {
             super::toolbar::label(b).to_owned()
         };
@@ -3588,11 +4400,17 @@ pub(crate) fn toolbar_row(
         };
         // the Favorites button: its grid of favourites opens upwards
         let grid_id = egui::Id::unique("bars_favorites_grid_open");
-        let active = active || (b.command == "favorites" && ui.ctx().data(|d| d.get_temp::<bool>(grid_id)).unwrap_or(false));
-        let rlva_locked = b.command == "sit" && ui.ctx().data(|d| d.get_temp::<bool>(rlva_sit_locked_id())).unwrap_or(false)
-            || b.command == "build" && ui.ctx().data(|d| d.get_temp::<bool>(rlva_build_locked_id())).unwrap_or(false)
-            || b.command == "fly" && ui.ctx().data(|d| d.get_temp::<bool>(fly_locked_id())).unwrap_or(false);
-        let response = tool_button(
+        let active = active
+            || (b.command == "favorites" && ui.ctx().data(|d| d.get_temp::<bool>(grid_id)).unwrap_or(false))
+            || (super::toolbar::drawers::is_drawer(&b.command) && super::toolbar::drawers::is_open(ui.ctx(), &b.command));
+        let rlva_locked = (b.command == "sit" || b.command == "stand_up" && row.seated) && sit_locked
+            || matches!(
+                b.command.as_str(),
+                "build" | "build_focus" | "build_grab" | "build_edit" | "build_create" | "build_land"
+            ) && build_locked
+            || b.command == "fly" && fly_locked
+            || super::toolbar::items::locked(ui.ctx(), &b.command);
+        let mut response = tool_button(
             ui,
             p,
             icons,
@@ -3618,11 +4436,61 @@ pub(crate) fn toolbar_row(
             },
             rlva_locked,
         );
+        // its keyboard shortcut clicks it, with a click's rules
+        // (toolbar/shortcuts.rs)
+        if !row.editing && super::toolbar::shortcuts::claim(ui.ctx(), &b.command) {
+            response.flags.insert(egui::response::Flags::FAKE_PRIMARY_CLICKED);
+        }
         rects.push(response.rect);
-        toolbar.button(&response, row.bar, row.style, b, p, row.locked);
+        // an Interfaces block's interface: applied by a click, never dragged
+        // nor edited alone (`drawers::INTERFACES`)
+        if let Some(key) = b.command.strip_prefix(super::toolbar::drawers::INTERFACE_PREFIX) {
+            toolbar.interface_context(&response, p, b);
+            if response.clicked() && !row.editing {
+                if key == super::toolbar::drawers::INTERFACE_CUSTOMIZE {
+                    *action = BarAction::CustomizeBars;
+                } else {
+                    toolbar.interface_clicked(key);
+                }
+            }
+            continue;
+        }
+        toolbar.button_in(&response, row.bar, row.style, b, p, row.locked, row.floating);
+        if b.command == "location_bar" {
+            let settings = super::toolbar::appearance::settings(ui.ctx());
+            let bar = settings.location(&b.command, &super::skin::Layout::default()).unwrap_or(row.bar);
+            location_popup::register(&response, bar);
+        }
+        if super::toolbar::drawers::is_drawer(&b.command) {
+            super::toolbar::drawers::show(&response, p, icons, toolbar, panels, mic, row, b);
+            // the import block's button shows and hides it like Ctrl+U
+            if b.command == super::toolbar::drawers::IMPORT_BAR
+                && response.clicked()
+                && !super::toolbar::ToolbarUi::editing(ui.ctx())
+                && super::toolbar::drawers::is_floating(&super::toolbar::appearance::settings(ui.ctx()), &b.command)
+            {
+                *action = BarAction::ImportBar;
+            }
+            continue;
+        }
         if !super::toolbar::ready(&b.command) || !usable {
             // a saved Legacy Viewer command HGE does not have yet, or one
             // with nothing to do now
+            continue;
+        }
+        let catalogue = super::toolbar::commands::catalogue(ui.ctx());
+        if b.command == "hge_menu" || catalogue.find(&b.command).is_some_and(|entry| entry.group) {
+            let settings = super::toolbar::appearance::settings(ui.ctx());
+            menu::dropdown_placed(
+                &response,
+                p,
+                egui::PopupCloseBehavior::CloseOnClickOutside,
+                Some((look(b).opens, 7.0)),
+                |ui| {
+                    let parent = if b.command == "hge_menu" { "" } else { &b.command };
+                    menu::searchable(ui, p, |ui| super::toolbar::commands::show(ui, p, toolbar, &settings, parent));
+                },
+            );
             continue;
         }
         if b.command == "favorites" {
@@ -3667,12 +4535,70 @@ pub(crate) fn toolbar_row(
             continue;
         }
         if response.clicked() && !rlva_locked {
+            if b.command == "location_bar" {
+                location_popup::toggle(ui.ctx());
+                continue;
+            }
+            if super::toolbar::items::is_item(&b.command) {
+                *action = BarAction::InventoryItem(b.command.clone());
+                continue;
+            }
             let a = run_command(ui.ctx(), &b.command, panels);
             if !matches!(a, BarAction::None) {
                 *action = a;
             }
         }
     }
+    if let Some((mut painter, underlay, hung)) = underlay {
+        let bounds = rects.iter().copied().filter(|rect| rect.is_positive()).reduce(egui::Rect::union);
+        if let Some(bounds) = bounds {
+            let outer = bounds.expand(islands::PAD).intersect(painter.clip_rect());
+            // the chat block's island, raised over the dock's row or hung
+            // under the top bar's (`chrome::lift_chat`)
+            let hangs = row.bar == super::toolbar::Bar::Top;
+            let lifted = ((hangs || row.bar == super::toolbar::Bar::Bottom) && !row.floating && !row.editing)
+                .then(|| chrome::chat_lift(ui.ctx()))
+                .flatten()
+                .filter(|lift| *lift > 0.0)
+                .and_then(|lift| {
+                    let chat = buttons.iter().position(|button| button.command == "bar_chat")?;
+                    Some((rects.get(chat)?.center(), lift))
+                });
+            let mut under = None;
+            let shapes = super::toolbar::structure::groups(buttons, &rects, outer, row.bar.vertical())
+                .into_iter()
+                .filter_map(|mut rect| {
+                    if let Some((chat, lift)) = lifted
+                        && rect.contains(chat)
+                    {
+                        if hangs {
+                            rect.max.y += lift;
+                            under = Some((super::widgets::island_shape(ui.ctx(), p, rect), lift));
+                            return None;
+                        }
+                        // (the side bars keep their place beside it:
+                        // `chrome::side_room`)
+                        chrome::raise_chat(ui.ctx(), rect.x_range(), lift);
+                        rect.min.y -= lift;
+                    }
+                    Some(super::widgets::island_shape(ui.ctx(), p, rect))
+                })
+                .collect();
+            painter.set(underlay, egui::Shape::Vec(shapes));
+            if let Some((shape, lift)) = under {
+                // The top bar clips its islands to its row, their shadow
+                // with them: the island that hangs under it is drawn down
+                // to its own foot, and it alone, or the other islands'
+                // shadows showed under the bar each time it hung (the
+                // human's report, 2026-11-27).
+                let mut clip = painter.clip_rect();
+                clip.max.y += lift;
+                painter.set_clip_rect(clip);
+                painter.set(hung, shape);
+            }
+        }
+    }
+    super::toolbar::blocks::collect(ui, row.bar, buttons, &rects);
     rects
 }
 
@@ -3705,7 +4631,7 @@ pub fn bottom_bar(
 ) -> (Option<super::chat::OutgoingChat>, BarAction, f32, bool) {
     let bar = super::toolbar::Bar::Bottom;
     let style = toolbar_settings.style(bar).resolve(bar, islands);
-    let editing = toolbar.open && !toolbar_settings.locked;
+    let editing = toolbar.open;
     let (flash, flashing) = chat.button_flash.button(ui.input(|i| i.time));
     if flashing {
         ui.ctx().request_repaint();
@@ -3724,6 +4650,7 @@ pub fn bottom_bar(
             bar,
             style,
             editing,
+            floating: false,
         };
         return dock::bottom(
             ui,
@@ -3746,23 +4673,42 @@ pub fn bottom_bar(
     let mut width_committed = false;
     let mut glass = None;
     // autohidden (#1009), the toolbar takes the whole bar
-    let chat_shown = chat.bar_shown();
+    let display = super::toolbar::structure::Display::for_bar(ui.ctx(), bar, toolbar_settings.buttons(layout), editing);
+    let chat_shown = (chat.bar_shown() || editing) && !toolbar_settings.chat_composed;
     chat.bar_hovered = false;
     let editor_height = if chat_shown {
         super::chat::input::height(ui.ctx(), super::chat::bar_input_id(), ui.spacing().interact_size.y)
     } else {
         0.0
     };
-    let bar_height = layout.bottom_bar_height.max(editor_height + 6.0);
+    let buttons = display.buttons();
+    let row_height: f32 = if buttons.iter().any(|button| super::toolbar::structure::is_block(&button.command)) {
+        islands::HEIGHT
+    } else {
+        22.0
+    };
+    let row_height = buttons
+        .iter()
+        .filter(|button| super::toolbar::structure::is_block(&button.command))
+        .map(|button| chrome::height(ui.ctx(), &button.command))
+        .fold(row_height, f32::max);
+    let bar_height = layout.bottom_bar_height.max(editor_height + 6.0).max(row_height + 6.0);
     let resp = egui::Panel::bottom("bottom_bar")
-        .frame(bar_frame(p).inner_margin(egui::Margin::symmetric(8, 3)))
+        .frame(
+            (if editing {
+                bar_frame(p).fill(p.bar.gamma_multiply(0.0))
+            } else {
+                bar_frame(p)
+            })
+            .inner_margin(egui::Margin::symmetric(8, 3)),
+        )
         .exact_size(bar_height)
         .show(ui, |ui| {
+            super::toolbar::edit_mode::region(ui, p, super::toolbar::Bar::Bottom, ui.max_rect(), buttons.is_empty());
             glass = Some((ui.painter().clone(), ui.painter().add(egui::Shape::Noop)));
             ui.set_min_width(ui.available_width());
             ui.horizontal_centered(|ui| {
                 let total = ui.available_width();
-                let buttons = toolbar_settings.buttons(layout);
                 let n = buttons.len().max(1) as f32;
                 // the toolbar keeps at least a narrow button per command
                 const MIN_BTN: f32 = 22.0;
@@ -3811,7 +4757,7 @@ pub fn bottom_bar(
                 let thumbs = chat.thumbnails.bar_width(size, 0.0, room);
                 if thumbs > 0.0 {
                     let (rect, _) = ui.allocate_exact_size(Vec2::new(thumbs, size), egui::Sense::hover());
-                    chat.thumbnails.reserve(rect, size, false);
+                    chat.thumbnails.reserve(rect, size, false, Some(ui.layer_id()));
                 }
 
                 // by default the buttons stretch over the whole remaining
@@ -3827,25 +4773,45 @@ pub fn bottom_bar(
                 } else {
                     32.0
                 };
-                let natural: Vec<f32> = buttons
+                let mut natural: Vec<f32> = buttons
                     .iter()
                     .map(|b| natural_width(ui.ctx(), b, style.mode, square, 16.0, square))
                     .collect();
-                let widths = sizing::fit(&natural, style.sizing, labelled, remaining - 1.0, gap, MIN_BTN);
-                let widths: Vec<f32> = widths.into_iter().map(|w| w.max(MIN_BTN)).collect();
+                // the place's name whole before stretch spaces share the rest
+                // (#5338), on this bar too
+                sizing::grow_navigation(ui.ctx(), buttons, &mut natural, remaining - 1.0, gap);
+                let widths = sizing::toolbar(ui.ctx(), buttons, &natural, style.sizing, labelled, remaining - 1.0, gap, MIN_BTN);
+                let mut widths: Vec<f32> = widths
+                    .into_iter()
+                    .zip(buttons)
+                    .map(|(w, button)| {
+                        if super::toolbar::structure::is_separator(&button.command)
+                            || super::toolbar::structure::is_divider(&button.command)
+                        {
+                            w
+                        } else {
+                            w.max(MIN_BTN)
+                        }
+                    })
+                    .collect();
+                let aligned = sizing::alignment(ui.ctx(), buttons, &mut widths, remaining - 1.0, gap, style);
                 let used = widths.iter().sum::<f32>() + gap * (n - 1.0);
-                let lead = (sizing::place(style.align, 0.0, remaining - 1.0, used)).max(0.0);
-                let zone = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(remaining.max(4.0), 22.0));
+                let lead = aligned
+                    .unwrap_or_else(|| sizing::place(style.align, 0.0, remaining - 1.0, used))
+                    .max(0.0);
+                let zone = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(remaining.max(4.0), row_height));
                 let target = ui.interact(zone, egui::Id::unique("toolbar_background"), egui::Sense::click());
                 toolbar.context(&target, p, bar, style, None, toolbar_settings.locked);
                 let mut rects = Vec::new();
-                egui::ScrollArea::horizontal()
+                crate::ui::scroll_area::ScrollArea::horizontal()
                     .id_salt("toolbar_scroll")
                     .auto_shrink([false, false])
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-                    .max_height(22.0)
+                    .max_height(row_height)
                     .show(ui, |ui| {
-                        ui.horizontal(|ui| {
+                        // Reserve the full row before centering its contents: a live
+                        // block is taller than the default horizontal layout height.
+                        ui.horizontal_centered(|ui| {
                             ui.spacing_mut().item_spacing.x = gap;
                             if lead > 0.0 {
                                 ui.add_space(lead - gap);
@@ -3863,6 +4829,7 @@ pub fn bottom_bar(
                                 bar,
                                 style,
                                 editing,
+                                floating: false,
                             };
                             let look = |b: &crate::ui::skin::ToolButton| {
                                 let at = buttons.iter().position(|x| x.command == b.command).unwrap_or(0);
@@ -3871,16 +4838,23 @@ pub fn bottom_bar(
                                     icon: if labelled { 16.0 } else { (w - 6.0).clamp(10.0, 16.0) },
                                     mode: style.mode,
                                     editing,
+                                    size: Vec2::new(w, row_height),
                                     ..ButtonLook::bar(w)
                                 }
                             };
                             rects = toolbar_row(ui, p, icons, buttons, look, toolbar, panels, mic, &row, &mut action);
                         });
                     });
-                toolbar.drop_bar(&target, bar, &rects, p, toolbar_settings.locked);
+                toolbar.drop_bar(
+                    &target,
+                    bar,
+                    display.original(),
+                    &display.full_rects(&rects),
+                    toolbar_settings.locked,
+                );
             });
         });
-    if let Some((painter, slot)) = glass {
+    if let Some((painter, slot)) = glass.filter(|_| !editing) {
         super::widgets::finish_bar_glass(&painter, slot, resp.response.rect, p);
     }
     (out, action, resp.response.rect.top(), width_committed)
@@ -3888,18 +4862,25 @@ pub fn bottom_bar(
 
 /// Advanced › Admin: the Object, Parcel and Region entries of the Legacy
 /// Viewer's Admin menu (menu_viewer.xml; handle_force_ownership,
-/// handle_force_delete, handle_object_lock, handle_claim_public_land…).
+/// handle_force_delete, handle_object_lock, handle_claim_public_land…),
+/// shown while the god level is above GOD_NOT (show_debug_menus,
+/// indra/newview/llviewermenu.cpp). Every row has a key of its own
+/// (`menu::command`): the main menu is drawn from the command catalogue,
+/// which drops a row without one, and the whole Admin menu was gone in god
+/// mode (#5359).
 fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, action: &mut BarAction) {
-    let mut row = |ui: &mut egui::Ui, icon: &str, label: &str, enabled: bool, a: AdminAction| {
-        if ui.add_enabled_ui(enabled, |ui| menu::item(ui, p, icon, label)).inner {
+    // (the key is the label's i18n key, as the other rows of the menu)
+    let mut row = |ui: &mut egui::Ui, icon: &str, key: &str, label: &str, enabled: bool, a: AdminAction| {
+        if menu::command(ui, p, key).item_if(icon, label, enabled) {
             *action = BarAction::Admin(a);
         }
     };
-    menu::submenu(ui, p, "crown-filled", hge_i18n::tr!("admin-menu"), true, |ui| {
-        menu::submenu(ui, p, "cube", hge_i18n::tr!("admin-object"), true, |ui| {
+    menu::command(ui, p, "admin-menu").submenu("crown-filled", hge_i18n::tr!("admin-menu"), true, |ui| {
+        menu::command(ui, p, "admin-object").submenu("cube", hge_i18n::tr!("admin-object"), true, |ui| {
             row(
                 ui,
                 "copy-filled",
+                "admin-take-copy",
                 hge_i18n::tr!("admin-take-copy"),
                 objects,
                 AdminAction::TakeCopy,
@@ -3907,6 +4888,7 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             row(
                 ui,
                 "user-filled",
+                "admin-force-owner",
                 hge_i18n::tr!("admin-force-owner"),
                 objects,
                 AdminAction::ForceOwnerToMe,
@@ -3914,20 +4896,43 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             row(
                 ui,
                 "key-filled",
+                "admin-force-permissive",
                 hge_i18n::tr!("admin-force-permissive"),
                 objects,
                 AdminAction::ForceOwnerPermissive,
             );
-            row(ui, "trash-filled", hge_i18n::tr!("admin-delete"), objects, AdminAction::Delete);
-            row(ui, "lock-filled", hge_i18n::tr!("admin-lock"), objects, AdminAction::Lock);
+            row(
+                ui,
+                "trash-filled",
+                "admin-delete",
+                hge_i18n::tr!("admin-delete"),
+                objects,
+                AdminAction::Delete,
+            );
+            row(
+                ui,
+                "lock-filled",
+                "admin-lock",
+                hge_i18n::tr!("admin-lock"),
+                objects,
+                AdminAction::Lock,
+            );
             if requests {
-                row(ui, "id-filled", hge_i18n::tr!("admin-asset-ids"), objects, AdminAction::AssetIds);
+                row(
+                    ui,
+                    "id-filled",
+                    "admin-asset-ids",
+                    hge_i18n::tr!("admin-asset-ids"),
+                    objects,
+                    AdminAction::AssetIds,
+                );
             }
         });
-        menu::submenu(ui, p, "map-pin-filled", hge_i18n::tr!("admin-parcel"), true, |ui| {
+        menu::command(ui, p, "admin-parcel").submenu("map-pin-filled", hge_i18n::tr!("admin-parcel"), true, |ui| {
             row(
                 ui,
                 "user-filled",
+                "admin-force-owner",
                 hge_i18n::tr!("admin-force-owner"),
                 true,
                 AdminAction::ParcelForceOwnerToMe,
@@ -3936,6 +4941,7 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
                 row(
                     ui,
                     "flag-filled",
+                    "admin-claim-public-land",
                     hge_i18n::tr!("admin-claim-public-land"),
                     true,
                     AdminAction::ClaimPublicLand,
@@ -3943,10 +4949,11 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             }
         });
         if requests {
-            menu::submenu(ui, p, "world-filled", hge_i18n::tr!("admin-region"), true, |ui| {
+            menu::command(ui, p, "admin-region").submenu("world-filled", hge_i18n::tr!("admin-region"), true, |ui| {
                 row(
                     ui,
                     "device-floppy-filled",
+                    "admin-save-region-state",
                     hge_i18n::tr!("admin-save-region-state"),
                     true,
                     AdminAction::SaveRegionState,
@@ -3959,6 +4966,39 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// LLEditEnableCustomizeAvatar (indra/newview/llviewermenu.cpp) through
+    /// RlvActions::canStand: Me › Appearance is greyed only for an avatar
+    /// that is seated and may not stand; the lock of a standing avatar is
+    /// @sit's, which does not count.
+    #[test]
+    fn me_appearance_is_greyed_only_while_seated_and_held_there() {
+        for (seated, sit_locked, enabled) in [(false, false, true), (false, true, true), (true, false, true), (true, true, false)] {
+            assert_eq!(
+                customize_avatar_enabled(seated, sit_locked),
+                enabled,
+                "seated {seated}, locked {sit_locked}"
+            );
+        }
+    }
+
+    /// enable_standup_self (indra/newview/llviewermenu.cpp): Me › Stand up
+    /// is greyed while standing, and while seated with RLVa's @unsit.
+    #[test]
+    fn me_stand_up_is_enabled_only_while_seated_and_free_to_stand() {
+        for (seated, sit_locked, enabled) in [
+            (false, false, false),
+            (false, true, false),
+            (true, false, true),
+            (true, true, false),
+        ] {
+            assert_eq!(
+                stand_up_enabled(seated, sit_locked),
+                enabled,
+                "seated {seated}, locked {sit_locked}"
+            );
+        }
+    }
 
     #[test]
     fn legacy_chat_bar_bounds_paragraphs_and_releases_space_when_cleared() {
@@ -4049,8 +5089,10 @@ mod tests {
         ctx: egui::Context,
         input: String,
         output: String,
+        voice_output: String,
         /// Outputs of the last frame.
         changed: bool,
+        voice_output_changed: bool,
         listed: bool,
         open_prefs: bool,
         /// The microphone's state, kept from frame to frame.
@@ -4072,6 +5114,7 @@ mod tests {
                 denied: self.denied.clone(),
                 input_device: self.input.clone(),
                 output_device: self.output.clone(),
+                voice_output_device: self.voice_output.clone(),
                 input_devices: &devices,
                 output_devices: &devices,
                 ..Default::default()
@@ -4092,7 +5135,9 @@ mod tests {
             output.textures_delta.clear();
             self.input = mic.input_device.clone();
             self.output = mic.output_device.clone();
+            self.voice_output = mic.voice_output_device.clone();
             self.changed = mic.devices_changed;
+            self.voice_output_changed = mic.voice_output_changed;
             self.listed = mic.list_devices;
             self.open_prefs = mic.open_prefs;
             self.on = mic.on;
@@ -4272,6 +5317,7 @@ mod tests {
     #[test]
     fn microphone_panel_stays_open_while_its_device_lists_are_used() {
         let default = hge_i18n::tr!("ui-options-system-default");
+        let same_as_audio = hge_i18n::tr!("ui-options-same-as-audio-output");
         let mut bench = Bench::default();
         bench.frame(vec![]);
         assert!(!bench.panel_shown());
@@ -4282,6 +5328,7 @@ mod tests {
         // the microphone: its list unfolds over the panel, which stays
         let combos = bench.texts(default);
         assert_eq!(combos.len(), 2, "one combo per device, both on the system's default");
+        assert_eq!(bench.texts(same_as_audio).len(), 1, "voice initially follows the audio output");
         bench.click(combos[0]);
         for _ in 0..3 {
             assert!(bench.panel_shown(), "unfolding a device list must not close the panel");
@@ -4297,6 +5344,7 @@ mod tests {
         // then the audio output, in the same visit of the panel
         let combos = bench.texts(default);
         assert_eq!(combos.len(), 1, "only the output is still on the system's default");
+        assert_eq!(bench.texts(same_as_audio).len(), 1);
         bench.click(combos[0]);
         assert!(bench.panel_shown());
         let entry = *bench.texts("Device A").first().expect("the list of outputs is unfolded");
@@ -4306,6 +5354,24 @@ mod tests {
         for _ in 0..3 {
             assert!(bench.panel_shown());
         }
+
+        // Voice output has its own choice and an explicit follow-main option.
+        let combo = bench.texts(same_as_audio)[0];
+        bench.click(combo);
+        assert!(bench.panel_shown());
+        let entry = *bench.texts("Device B").last().expect("the voice output list is unfolded");
+        bench.click(entry);
+        assert!(bench.changed, "voice output changes are included in the device action");
+        assert!(bench.voice_output_changed, "the voice output change is exposed separately");
+        assert_eq!(bench.voice_output, "Device B");
+        assert!(bench.panel_shown());
+
+        let combo = *bench.texts("Device B").last().expect("the voice output is selected");
+        bench.click(combo);
+        let follow = *bench.texts(same_as_audio).first().expect("the follow-main option is in the list");
+        bench.click(follow);
+        assert!(bench.voice_output_changed);
+        assert!(bench.voice_output.is_empty(), "empty voice output follows the audio output");
 
         // a click away from the panel and its button closes it
         bench.click(egui::pos2(50.0, 50.0));
@@ -4360,7 +5426,7 @@ mod tests {
             ("inventory", "inventory", |p| p.inventory),
             ("gestures", "gestures", |p| p.gestures),
             ("people", "people", |p| p.people),
-            ("preferences", "options", |p| p.settings),
+            ("preferences", super::super::options::WINDOW, |p| p.settings),
             ("areasearch", super::super::area_search::WINDOW, |p| p.area_search),
             ("soundexplorer", super::super::sound_explorer::WINDOW, |p| p.sound_explorer),
             ("assetblacklist", super::super::blacklist::WINDOW, |p| p.asset_blacklist),
@@ -4373,12 +5439,17 @@ mod tests {
             ("avatar", super::super::avatar_welcome::WINDOW, |p| p.avatar_welcome),
             ("destinations", super::super::destinations::WINDOW, |p| p.destinations),
             ("beacons", super::super::beacons::WINDOW, |p| p.beacons),
+            ("phototools", super::super::phototools::WINDOW, |p| p.phototools),
             ("quickprefs", super::super::quick_prefs::WINDOW, |p| p.quick_prefs),
             ("director", super::super::director::WINDOW, |p| p.director),
+            ("second_camera", super::super::second_camera::WINDOW, |p| p.second_camera),
             ("settings_debug", super::super::debug_settings::WINDOW, |p| p.debug_settings),
             ("statistics", "perf", |p| p.perf),
             ("voice", super::super::voice_controls::WINDOW, |p| p.voice_controls),
             ("omnifilter", super::super::omnifilter::WINDOW, |p| p.omnifilter),
+            ("aboutland", super::super::land::window_id(false), |p| p.about_land),
+            ("regioninfo", super::super::region::WINDOW, |p| p.region_estate),
+            ("myenvironments", "environment_selector", |p| p.environment),
         ] {
             run_command(&ctx, cmd, &mut panels);
             if !open(&panels) {
@@ -4396,6 +5467,31 @@ mod tests {
     }
 
     #[test]
+    fn a_toolbar_button_expands_the_legacy_layout_window() {
+        // About Land and Region / Estate draw a floater of their own in
+        // the Legacy layout: the button expands that one
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        panels.about_land_classic = true;
+        panels.region_estate_classic = true;
+        for (cmd, id, open) in [
+            (
+                "aboutland",
+                super::super::land::window_id(true),
+                (|p| p.about_land) as fn(&Panels) -> bool,
+            ),
+            ("regioninfo", super::super::region::CLASSIC_WINDOW, |p| p.region_estate),
+        ] {
+            run_command(&ctx, cmd, &mut panels);
+            assert!(open(&panels), "{cmd} opens");
+            super::super::widgets::minimize_floater(&ctx, id);
+            run_command(&ctx, cmd, &mut panels);
+            assert!(open(&panels), "{cmd}: a minimized window stays open, to expand");
+            assert!(super::super::widgets::floater_expand_pending(&ctx, id), "{cmd} expands {id}");
+        }
+    }
+
+    #[test]
     fn water_toolbar_buttons_dispatch_mode_toggles_without_opening_the_ao() {
         let ctx = egui::Context::default();
         let mut panels = Panels::from_settings(&crate::settings::Settings::default());
@@ -4403,6 +5499,21 @@ mod tests {
         assert!(matches!(run_command(&ctx, "movement", &mut panels), BarAction::ToggleSwimming));
         assert!(matches!(run_command(&ctx, "water_walk", &mut panels), BarAction::ToggleWaterWalk));
         assert!(!panels.ao);
+    }
+
+    #[test]
+    fn dual_inventory_toolbar_button_opens_inventory_and_toggles_its_layout() {
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        panels.inventory = false;
+        assert!(!command_active("inventory_dual", &panels, false, false, false));
+        assert!(matches!(run_command(&ctx, "inventory_dual", &mut panels), BarAction::None));
+        assert!(panels.inventory);
+        assert!(panels.inventory_dual);
+        assert!(command_active("inventory_dual", &panels, false, false, false));
+        run_command(&ctx, "inventory_dual", &mut panels);
+        assert!(panels.inventory, "switching back to the single layout keeps the inventory open");
+        assert!(!panels.inventory_dual);
     }
 
     #[test]
@@ -4424,6 +5535,25 @@ mod tests {
     }
 
     #[test]
+    fn mini_ao_toolbar_command_is_account_action_and_lights_when_open() {
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        assert!(matches!(run_command(&ctx, "ao_mini", &mut panels), BarAction::ToggleAoMini));
+        assert!(!command_active("ao_mini", &panels, false, false, false));
+        panels.ao_mini = true;
+        assert!(command_active("ao_mini", &panels, false, false, false));
+    }
+
+    /// The toolbar's Photo button is left to the app, which toggles the
+    /// window of the chosen style (#4625).
+    #[test]
+    fn snapshot_button_asks_the_app_to_toggle_the_photo_window() {
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        assert!(matches!(run_command(&ctx, "snapshot", &mut panels), BarAction::PhotoToggle));
+    }
+
+    #[test]
     fn snapshot_to_disk_saves_without_opening_the_snapshot_window() {
         let ctx = egui::Context::default();
         let mut panels = Panels::from_settings(&crate::settings::Settings::default());
@@ -4431,6 +5561,26 @@ mod tests {
         assert!(super::super::toolbar::ready("snapshot_to_disk"));
         assert!(matches!(run_command(&ctx, "snapshot_to_disk", &mut panels), BarAction::PhotoToDisk));
         assert!(!panels.snapshot);
+    }
+
+    /// The 360° button opens the photo window in its 360° format and is lit
+    /// while it is open in it; it does not toggle a window of its own.
+    #[test]
+    fn the_360_button_is_the_photo_window_in_360() {
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        assert!(super::super::toolbar::ready("360capture"));
+        assert!(matches!(run_command(&ctx, "360capture", &mut panels), BarAction::Photo360));
+        assert!(!command_active("360capture", &panels, false, false, false));
+        panels.snapshot = true;
+        assert!(
+            !command_active("360capture", &panels, false, false, false),
+            "open in the ordinary format"
+        );
+        panels.snapshot_pano = true;
+        assert!(command_active("360capture", &panels, false, false, false));
+        panels.snapshot = false;
+        assert!(!command_active("360capture", &panels, false, false, false));
     }
 
     #[test]
@@ -4527,9 +5677,21 @@ mod tests {
             report_abuse: true,
             marketplace_listings: true,
             teleport_history: true,
+            build_tools: [false, false, true, false, false],
         };
         for cmd in commands {
             assert_eq!(all.lit(cmd), Some(true), "{cmd}");
+        }
+        // the build window's modes: only the one it shows lights
+        for (cmd, lit) in [
+            ("build_edit", true),
+            ("build_create", false),
+            ("build_land", false),
+            ("build_focus", false),
+            ("build_grab", false),
+        ] {
+            assert_eq!(none.lit(cmd), Some(false), "{cmd}");
+            assert_eq!(all.lit(cmd), Some(lit), "{cmd}");
         }
         assert_eq!(all.lit("landmark_here"), None);
         assert_eq!(all.lit("inventory"), None);
@@ -4548,6 +5710,21 @@ mod tests {
         assert!(command_active("quickprefs", &panels, false, false, false));
         run_command(&ctx, "quickprefs", &mut panels);
         assert!(!panels.quick_prefs);
+    }
+
+    /// The toolbar's Phototools button toggles its window and lights while
+    /// it is open.
+    #[test]
+    fn the_phototools_toolbar_command_toggles_its_window() {
+        let ctx = egui::Context::default();
+        let mut panels = Panels::from_settings(&crate::settings::Settings::default());
+        assert!(super::super::toolbar::ready("phototools"));
+        assert!(!command_active("phototools", &panels, false, false, false));
+        run_command(&ctx, "phototools", &mut panels);
+        assert!(panels.phototools);
+        assert!(command_active("phototools", &panels, false, false, false));
+        run_command(&ctx, "phototools", &mut panels);
+        assert!(!panels.phototools);
     }
 
     #[test]
@@ -4595,3 +5772,6 @@ mod tests {
 
 #[cfg(test)]
 mod import_menu_tests;
+
+#[cfg(test)]
+mod customization_tests;

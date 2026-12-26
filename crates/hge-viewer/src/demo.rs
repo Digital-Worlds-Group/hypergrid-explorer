@@ -1,6 +1,25 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llmessage/llpartdata.cpp, llmessage/llpartdata.h,
+//   llprimitive/lltextureentry.cpp, llprimitive/lltextureentry.h,
+//   llui/llurlentry.cpp, newview/llagent.cpp, newview/llagent.h,
+//   newview/llimprocessing.cpp, newview/llviewermenu.cpp,
+//   newview/llvovolume.cpp, newview/llvovolume.h
+//     Copyright (C) 2010-2018, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/skins/default/xui/en/teleport_strings.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Offline demo scene (`HGE_DEMO=1`): a synthetic region fed through the
 //! same event path as the network, used to test rendering without a grid.
 
+use glam::{Quat, Vec3};
 use hge_llsd::Llsd;
 use hge_net::objects::ObjectUpdate;
 use hge_net::terrain::TerrainPatch;
@@ -8,7 +27,6 @@ use hge_net::{LoginResponse, NetEvent, RegionInfo, SunInfo};
 use hge_prim::params::*;
 use hge_prim::te::{BLANK_TEXTURE, TextureEntry};
 use hge_prim::{ExtraParams, LightParams, RawShape};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -18,18 +36,39 @@ pub mod anti_spam;
 pub mod beacons;
 #[path = "demo_beams.rs"]
 pub mod beams;
+#[path = "demo_parcel_env.rs"]
+pub mod parcel_env;
 #[path = "demo_parcel_visibility.rs"]
 pub mod parcel_visibility;
 #[path = "demo_pointing.rs"]
 pub mod pointing;
+#[path = "demo_pose_stand.rs"]
+pub mod pose_stand;
 #[path = "demo_poser.rs"]
 pub mod poser;
+#[path = "demo_vehicle.rs"]
+pub mod vehicle;
 
 #[path = "demo_texture_library.rs"]
 pub mod texture_library;
 
+/// A studio spot's textures (HGE_DEMO_PLACED_LIGHTS=texture).
+#[path = "demo_light_texture.rs"]
+pub mod light_texture;
+
 #[path = "demo_water.rs"]
 pub mod water;
+
+/// Planet curvature over the void sea (HGE_DEMO_HORIZON).
+#[path = "demo_horizon.rs"]
+pub mod horizon;
+
+/// Objects at the edge of the draw distance (HGE_DEMO_EDGE_FADE).
+#[path = "demo_edge_fade.rs"]
+pub mod edge_fade;
+/// Land past the draw distance (HGE_DEMO_FAR_TERRAIN).
+#[path = "demo_far_terrain.rs"]
+pub mod far_terrain;
 
 pub(crate) const HANDLE: u64 = (256000u64 << 32) | 256000;
 
@@ -43,6 +82,9 @@ pub mod about;
 pub mod alpha_mask_ab;
 #[path = "demo_alpha_sort.rs"]
 pub mod alpha_sort;
+/// Two inventory animations at once (HGE_DEMO_INVENTORY=animation-play-two).
+#[path = "demo_animation_layers.rs"]
+pub mod animation_layers;
 /// HGE_DEMO_ARRIVAL: an arrival in a busy region, every asset downloaded.
 #[path = "demo_arrival.rs"]
 pub mod arrival;
@@ -53,11 +95,23 @@ pub mod asset_server;
 /// (HGE_DEMO_ATTENTION).
 #[path = "demo_attention.rs"]
 pub mod attention;
+/// The PC's audio system not answering, or without a microphone or an output
+/// (HGE_DEMO_AUDIO_SYSTEM).
+#[path = "demo_audio_system.rs"]
+pub mod audio_system;
 #[path = "demo_auto_hover.rs"]
 pub mod auto_hover;
 /// Face nearest avatar and the Compass (HGE_DEMO_AVATAR_ALIGN).
 #[path = "demo_avatar_align.rs"]
 pub mod avatar_align;
+/// HGE_DEMO_AVATAR_CACHE: worn objects drawn from the cache while the
+/// region sends them.
+#[path = "demo_avatar_cache.rs"]
+pub mod avatar_cache;
+/// HGE_DEMO_BLEND_ORDER_SWITCH: the order of transparent surfaces changed
+/// at given frames.
+#[path = "demo_blend_order_switch.rs"]
+pub mod blend_order_switch;
 /// Blended panes standing in the sun, for their shadows
 /// (HGE_DEMO_BLEND_SHADOWS).
 #[path = "demo_blend_shadows.rs"]
@@ -78,9 +132,16 @@ pub mod chatlog;
 /// The classifieds of the profile scenarios, ours kept for the run.
 #[path = "demo_classifieds.rs"]
 pub mod classifieds;
+/// HGE_DEMO_CLOUDS: volumetric clouds under a fixed sky.
+#[path = "demo_clouds.rs"]
+pub mod clouds;
 /// Bumps, pushes and hits, and their window (HGE_DEMO_COLLISIONS).
 #[path = "demo_collisions.rs"]
 pub mod collisions;
+/// Long nearby chat lines to see how the Compact style wraps them (#3137,
+/// HGE_DEMO_COMPACT_WRAP).
+#[path = "demo_compact_wrap.rs"]
+pub mod compact_wrap;
 /// Conference invitations from a stranger and a friend in turn
 /// (HGE_DEMO_CONFERENCE).
 #[path = "demo_conference.rs"]
@@ -104,6 +165,11 @@ pub mod coplanar_decal;
 /// (HGE_DEMO_COPLANAR_LAYERS).
 #[path = "demo_coplanar_layers.rs"]
 pub mod coplanar_layers;
+#[path = "demo_crowd_skin.rs"]
+pub(crate) mod crowd_skin;
+/// HGE_DEMO_DECK: a wide pale deck over a white floor.
+#[path = "demo_deck.rs"]
+pub mod deck;
 /// A deformed avatar to reset (HGE_DEMO_DEFORM).
 #[path = "demo_deform.rs"]
 pub mod deform;
@@ -113,6 +179,9 @@ pub mod delivery;
 /// The Destination Guide made up offline (HGE_DEMO_DESTINATIONS).
 #[path = "demo_destinations.rs"]
 pub mod destinations;
+/// An inside-out dome around the plaza (HGE_DEMO_DOME).
+#[path = "demo_dome.rs"]
+pub mod dome;
 #[path = "demo_eep.rs"]
 pub mod eep;
 /// A facial expression and a hand pose (HGE_DEMO_EMOTE).
@@ -127,23 +196,36 @@ pub mod env;
 pub mod experience;
 #[path = "demo_floating_text.rs"]
 pub mod floating_text;
+/// HGE_DEMO_FOG: HGE Weather's fog under a fixed sky, with props.
+#[path = "demo_fog.rs"]
+pub mod fog;
+/// A trail of footprints in the snow, then Footprints turned off
+/// (HGE_DEMO_FOOTPRINTS_OFF, #4019).
+#[path = "demo_footprints.rs"]
+pub mod footprints;
 /// A prop derezzed and particles started while the photo mode holds the
 /// world still (HGE_DEMO_FREEZE_WORLD).
 #[path = "demo_freeze_world.rs"]
 pub mod freeze_world;
-/// Meshes filling the geometry arena until it outgrows its buffers
-/// (HGE_DEMO_GEOMETRY).
 /// Friendship offers in the middle of the screen (HGE_DEMO_FRIEND_PROMPT).
 #[path = "demo_friend_prompt.rs"]
 pub mod friend_prompt;
+/// Meshes filling the geometry arena until it outgrows its buffers
+/// (HGE_DEMO_GEOMETRY).
 #[path = "demo_geometry.rs"]
 pub mod geometry;
+/// A gift in the middle of the view (HGE_DEMO_GIFT).
+#[path = "demo_gift.rs"]
+pub mod gift;
 /// Names and chat in the characters residents use (HGE_DEMO_GLYPHS).
 #[path = "demo_glyphs.rs"]
 pub mod glyphs;
 /// The grid status feed and its button (HGE_DEMO_GRID_STATUS).
 #[path = "demo_grid_status.rs"]
 pub mod grid_status;
+/// Custom ground sits that float or sink (HGE_DEMO_GROUND_SIT).
+#[path = "demo_ground_sit.rs"]
+pub mod ground_sit;
 #[path = "demo_grounding.rs"]
 pub mod grounding;
 /// The demo group server (HGE_DEMO_GROUP_PROFILE).
@@ -153,8 +235,6 @@ pub mod group;
 /// (HGE_DEMO_GROUP_REGION).
 #[path = "demo_group_region.rs"]
 pub mod group_region;
-#[path = "demo_hand_ik.rs"]
-pub mod hand_ik;
 /// Set Home to Here and Privacy's account settings (HGE_DEMO_HOME,
 /// HGE_DEMO_USERINFO).
 #[path = "demo_home.rs"]
@@ -168,9 +248,21 @@ pub mod hud;
 /// the window title (HGE_DEMO_IM_ANNOUNCE).
 #[path = "demo_im_announce.rs"]
 pub mod im_announce;
+/// Violet Wolf's outfit for Inspect (HGE_DEMO_INSPECT).
+#[path = "demo_inspect.rs"]
+pub mod inspect;
 /// Keyword alerts on lines of every kind (HGE_DEMO_KEYWORDS).
 #[path = "demo_keywords.rs"]
 pub mod keywords;
+/// A lamp switched off and on every few frames (HGE_DEMO_LAMP_BLINK).
+#[path = "demo_lamp.rs"]
+pub mod lamp;
+/// Many lamps over a floor low walls mostly hide from them
+/// (HGE_DEMO_LAMP_ROWS).
+#[path = "demo_lamp_rows.rs"]
+pub mod lamp_rows;
+#[path = "demo_lamp_walk.rs"]
+pub mod lamp_walk;
 /// About Land answers (HGE_DEMO_LAND).
 #[path = "demo_land.rs"]
 pub mod land;
@@ -178,21 +270,47 @@ pub mod land;
 /// (HGE_DEMO_LEGACY_BUMP).
 #[path = "demo_legacy_bump.rs"]
 pub mod legacy_bump;
+/// A Legacy Viewer's lists to import (HGE_DEMO_LEGACY_LISTS).
+#[path = "demo_legacy_lists.rs"]
+pub mod legacy_lists;
 #[path = "demo_link.rs"]
 pub mod link;
+/// Shapes that change their level of detail as our avatar walks back and
+/// forth between them (HGE_DEMO_LOD_FADE).
+#[path = "demo_lod_fade.rs"]
+pub mod lod_fade;
+/// Meshes with poorly made levels of detail, as uploaded and repaired
+/// (HGE_DEMO_LOD_REPAIR).
+#[path = "demo_lod_repair.rs"]
+pub mod lod_repair;
+/// Meshes for the maps, which draw them as the ground they cover (`prims`
+/// of HGE_DEMO_MAP).
+#[path = "demo_map_meshes.rs"]
+pub mod map_meshes;
+/// A market for Area Search and Inspect (`market` of HGE_DEMO_AREA_SEARCH
+/// and HGE_DEMO_INSPECT).
+#[path = "demo_market.rs"]
+pub mod market;
 /// A Mask of cutoff 255 over an alpha just under opaque (HGE_DEMO_MASK_255).
 #[path = "demo_mask_255.rs"]
 pub mod mask_255;
+/// Our avatar wears a rigged mesh body with stockings (HGE_DEMO_MESH_BODY).
+#[path = "demo_mesh_body.rs"]
+pub mod mesh_body;
 /// The plaza's mirror, and blended faces in front of it
 /// (HGE_DEMO_MIRROR).
 #[path = "demo_mirror.rs"]
 pub mod mirror;
 #[path = "demo_missing_texture.rs"]
 pub mod missing_texture;
-/// A blocked resident talks in nearby chat, the history hiding, folding or
-/// greying the lines (HGE_DEMO_MUTED_CHAT).
 #[path = "demo_muted_chat.rs"]
 pub mod muted_chat;
+/// A blocked resident talks in nearby chat, the history hiding, folding or
+/// greying the lines (HGE_DEMO_MUTED_CHAT).
+/// A room lit by the sun through a doorway and by emissive strips, for the
+/// traced global illumination (HGE_DEMO_NEON_ROOM).
+#[path = "demo_neon_room.rs"]
+pub mod neon_room;
 /// The real or the Legacy Viewer's night sky, the camera on the stars
 /// (HGE_DEMO_NIGHT_SKY).
 #[path = "demo_night_sky.rs"]
@@ -228,6 +346,10 @@ pub mod omnifilter;
 /// region that puts part of it back by itself.
 #[path = "demo_outfit_restore.rs"]
 pub mod outfit_restore;
+/// A wide body low over a floor, for the light under it
+/// (HGE_DEMO_PARKED).
+#[path = "demo_parked.rs"]
+pub mod parked;
 #[path = "demo_people.rs"]
 pub mod people;
 /// Avatar body physics: a physics layer and balls on the body (HGE_DEMO_PHYSICS).
@@ -242,6 +364,10 @@ pub mod plants;
 /// (HGE_DEMO_PRESENCE).
 #[path = "demo_presence.rs"]
 pub mod presence;
+/// A matte pillar and a cube before a mirror laid on the ground, for the
+/// reflections of what the view shows in part (HGE_DEMO_REFLECT_EDGE).
+#[path = "demo_reflect_edge.rs"]
+pub mod reflect_edge;
 /// Region / Estate answers (HGE_DEMO_REGION).
 #[path = "demo_region.rs"]
 pub mod region;
@@ -256,6 +382,9 @@ pub mod rez;
 /// (HGE_DEMO_RIGGED_PROP).
 #[path = "demo_rigged_prop.rs"]
 pub mod rigged_prop;
+/// HGE_DEMO_RT_SWITCH: ray tracing turned on at given frames.
+#[path = "demo_rt_switch.rs"]
+pub mod rt_switch;
 #[path = "demo_sculpt.rs"]
 pub mod sculpt;
 /// Directory answers of the search window (HGE_DEMO_SEARCH).
@@ -272,6 +401,9 @@ pub mod set_notices;
 /// progressive shape changes (HGE_DEMO_SHAPE_MORPH).
 #[path = "demo_shape_morph.rs"]
 pub mod shape_morph;
+/// Many Orion-like friends for multi-share (#3074; HGE_DEMO_SHARE=multi).
+#[path = "demo_share.rs"]
+pub mod share;
 /// Freeze, region console and voice moderation (HGE_DEMO_FREEZE,
 /// HGE_DEMO_SIM_CONSOLE, HGE_DEMO_VOICE_MODERATION).
 #[path = "demo_sim_extras.rs"]
@@ -280,6 +412,14 @@ pub mod sim_extras;
 /// (HGE_DEMO_SIM_VERSION).
 #[path = "demo_sim_version.rs"]
 pub mod sim_version;
+/// A soft-edged blended layer over a sphere in an occluded corner, the
+/// layers worn over mesh bodies (HGE_DEMO_BLEND_AO=layer).
+#[path = "demo_skin_layer.rs"]
+pub mod skin_layer;
+/// Two long skirts with fringed hems on a pale floor, for the light under
+/// a hem (HGE_DEMO_SKIRT).
+#[path = "demo_skirt.rs"]
+pub mod skirt;
 /// A rainbow or a 22° halo in the region's sky (HGE_DEMO_SKY_OPTICS).
 #[path = "demo_sky.rs"]
 pub mod sky;
@@ -287,16 +427,32 @@ pub mod sky;
 /// (HGE_DEMO_SLIDESHOW).
 #[path = "demo_slideshow.rs"]
 pub mod slideshow;
+/// HGE_DEMO_SNOW_DRIFTS: a pitched roof and a wall in a west wind, where
+/// the snow piles up.
+#[path = "demo_snow_drifts.rs"]
+pub mod snow_drifts;
 /// HGE_DEMO_SNOW_ROOF: canopies in the snow, one open at its top.
 #[path = "demo_snow_roof.rs"]
 pub mod snow_roof;
 /// HGE_DEMO_SNOW_SPIN: turning boxes in lying snow (#3642).
 #[path = "demo_snow_spin.rs"]
 pub mod snow_spin;
+/// The lying snow on what the traced rays hit: a mirror, a shed and a wall
+/// in the snow (HGE_DEMO_SNOW_TRACED).
+#[path = "demo_snow_traced.rs"]
+pub mod snow_traced;
 /// A resident's "Invite to group", "Add to contact set" and "Block
 /// particles" (HGE_DEMO_SOCIAL_MENU).
 #[path = "demo_social_menu.rs"]
 pub mod social_menu;
+/// Glass whose opacity crosses one half within a face, under things that
+/// occlude it (HGE_DEMO_SOFT_BLEND).
+#[path = "demo_soft_blend.rs"]
+pub mod soft_blend;
+/// Things standing in the sun, for the penumbra of the soft shadows
+/// (HGE_DEMO_SOFT_SHADOWS).
+#[path = "demo_soft_shadows.rs"]
+pub mod soft_shadows;
 /// A sound passing in front of the listener, back and forth, for the
 /// Doppler shift (HGE_DEMO_SOUND_DOPPLER).
 #[path = "demo_sound_doppler.rs"]
@@ -334,6 +490,9 @@ pub mod tags;
 /// A low-poly ball with a baked normal map (HGE_DEMO_BUMP=sphere).
 #[path = "demo_tangents.rs"]
 pub mod tangents;
+/// A teleport offer in the middle of the view (HGE_DEMO_TELEPORT_OFFER).
+#[path = "demo_teleport_offer.rs"]
+pub mod teleport_offer;
 /// "Refresh textures" on a panel whose disk cache file is stale
 /// (HGE_DEMO_TEXREFRESH).
 #[path = "demo_tex_refresh.rs"]
@@ -342,6 +501,10 @@ pub mod tex_refresh;
 /// the maximum texture resolution (HGE_DEMO_TEXTURE_RES).
 #[path = "demo_texture_res.rs"]
 pub mod texture_res;
+/// Thin rods and wire loops over a slab, for the shadows of parts thinner
+/// than a pixel (HGE_DEMO_THIN_SHADOWS).
+#[path = "demo_thin_shadows.rs"]
+pub mod thin_shadows;
 /// Toasts of friends and messages, and the list under the bell
 /// (HGE_DEMO_TOASTS).
 #[path = "demo_toasts.rs"]
@@ -359,23 +522,66 @@ pub mod veils;
 /// (HGE_DEMO_VOICE_CONTROLS).
 #[path = "demo_voice_controls.rs"]
 pub mod voice_controls;
+/// Rigged meshes of a folder worn by our avatar (HGE_DEMO_WEAR).
+#[path = "demo_wear.rs"]
+pub mod wear;
 /// Transparent shells with a shiny blended legacy material, the wet layers
 /// of mesh bodies (HGE_DEMO_WET_LAYER).
 #[path = "demo_wet_layer.rs"]
 pub mod wet_layer;
+/// HGE_DEMO_WINDOW_SIZE_SWITCH: the window resized at given frames.
+#[path = "demo_window_size.rs"]
+pub mod window_size;
 /// A worn object of ours (HGE_DEMO_WORN).
 #[path = "demo_worn.rs"]
 pub mod worn;
 
-/// Walkable floor of the demo (plaza top, else the terrain), for the
-/// offline movement stand-in.
-pub fn floor_at(x: f32, y: f32) -> f32 {
+/// The demo's base floor at `(x, y)`: the plaza top inside its disc
+/// (140,130, radius 12 m, boundary included), else the terrain. The
+/// one calculation both `floor_at` and the foot trace platform top
+/// build on, so the two cannot disagree at the boundary.
+fn base_floor(x: f32, y: f32) -> f32 {
     let (cx, cy) = (140.0, 130.0);
     let terrain = height(x, y);
     if (x - cx).hypot(y - cy) <= 12.0 {
         terrain.max(height(cx, cy) + 0.35)
     } else {
         terrain
+    }
+}
+
+/// Walkable floor of the demo (plaza top, else the terrain), for the
+/// offline movement stand-in.
+pub fn floor_at(x: f32, y: f32) -> f32 {
+    // HGE_DEMO_NEON_ROOM: the room's floor, over the ground
+    if let Some(floor) = neon_room::floor_under(x, y) {
+        return floor;
+    }
+    let base = base_floor(x, y);
+    // HGE_DEMO_FOOT_TRACES: the sphere platform under the start,
+    // where it stands over the base floor (in a gap of the upper
+    // layer the lower spheres sit under the plaza top, and the plaza
+    // floor is the walkable one there, not the sphere under it)
+    match foot_traces_floor(x, y) {
+        Some(floor) => base.max(floor),
+        None => base,
+    }
+}
+
+#[cfg(test)]
+mod foot_traces_floor_tests {
+    use super::*;
+
+    /// (128,130) is exactly 12 m from the plaza centre (140,130): the
+    /// boundary belongs to the plaza in both calculations, or the
+    /// spawn centre (platform top + a standing half height) lands
+    /// under the floor there.
+    #[test]
+    fn the_platform_top_takes_the_plaza_at_its_boundary() {
+        let floor = base_floor(128.0, 130.0);
+        assert_eq!(floor, height(140.0, 130.0) + 0.35);
+        assert!((foot_traces_top(128.0, 130.0) - (floor.max(20.0) + 0.9)).abs() < 1e-4);
+        assert!(foot_traces_top(128.0, 130.0) + 0.84 >= floor);
     }
 }
 
@@ -437,7 +643,39 @@ fn height(x: f32, y: f32) -> f32 {
     } else {
         0.0
     };
-    21.5 + shore + hill + dune + relief + altitude()
+    21.5 + shore + hill + dune + relief + sea_island(x, y) + steep_hill(x, y) + altitude()
+}
+
+/// HGE_DEMO_STEEP_HILL=1: a 10 m mound north-east of the plaza, its
+/// sides past 45° (the snow on a steep hill: deep snow's rings, the flat
+/// snow's strips), none otherwise.
+fn steep_hill(x: f32, y: f32) -> f32 {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var("HGE_DEMO_STEEP_HILL").is_ok_and(|v| v.trim() == "1")) {
+        return 0.0;
+    }
+    10.0 * (-((x - 160.0).powi(2) + (y - 152.0).powi(2)) / 50.0).exp()
+}
+
+/// The water demo's sea modes (`HGE_DEMO_WATER=…sea…`): a small island
+/// in the lagoon, its top 2 m above the water on a sloping shelf, for the
+/// swell refracting round it and its shadow.
+fn sea_island(x: f32, y: f32) -> f32 {
+    static SEA: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*SEA.get_or_init(|| water::mode().is_some_and(|m| m.contains("sea"))) {
+        return 0.0;
+    }
+    let r2 = (x - 26.0).powi(2) + (y - 152.0).powi(2);
+    // and an inland lake, about 90 m across, in a hollow of the dunes
+    let lake2 = (x - 150.0).powi(2) / 1.6 + (y - 80.0).powi(2);
+    // (tall enough to stand well over the waves in their reflection)
+    static TALL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let top = if *TALL.get_or_init(|| water::mode().is_some_and(|m| m.contains("sea-mirror"))) {
+        22.0
+    } else {
+        7.5
+    };
+    top * (-r2 / 220.0).exp() - 14.0 * (-lake2 / 1400.0).exp()
 }
 
 /// `HGE_DEMO_ALPHA_PLANES=<n>[,<alpha>[,<spacing>]]`: the panes (from
@@ -453,6 +691,20 @@ fn alpha_planes_spec(value: Option<&str>) -> Option<(u32, f32, f32)> {
     let alpha = parts.next().and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.3).clamp(0.02, 1.0);
     let spacing = parts.next().and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.25).clamp(0.0, 2.0);
     Some((n, alpha, spacing))
+}
+
+/// `HGE_DEMO_GLASS_PATCH=<percent>[,<alpha>]`: the part of the view one
+/// translucent pane covers (10 % by default, from 1 to 100) and its opacity
+/// (0.5 by default, from 0.02 to 1), or `None` without the variable: the
+/// transparency a stochastic resolve has to run over only in part.
+fn glass_patch_spec(value: Option<&str>) -> Option<(f32, f32)> {
+    let value = value?;
+    let mut parts = value.split(',').map(str::trim);
+    // (`nan` and `inf` parse as numbers: only finite values count)
+    let number = |s: &str| s.parse::<f32>().ok().filter(|v| v.is_finite());
+    let percent = parts.next().and_then(number).unwrap_or(10.0).clamp(1.0, 100.0);
+    let alpha = parts.next().and_then(number).unwrap_or(0.5).clamp(0.02, 1.0);
+    Some((percent, alpha))
 }
 
 fn te(color: [f32; 4], shiny: u8, fullbright: bool, glow: f32) -> Arc<TextureEntry> {
@@ -479,13 +731,106 @@ fn shape(path: u8, profile: u8, sy: u8, hollow: u16, cut_end: u16) -> hge_prim::
     .to_params()
 }
 
+/// Violet Wolf (local id 9001) wears a hat (skull) and holds a glowing orb
+/// (right hand): non-rigged attachments that must follow the animated
+/// bones. `kept`: as HGE_DEMO_AVATAR_CACHE's cache kept them, before the
+/// hat went from pink to violet.
+pub fn wolf_attachments(kept: bool) -> Vec<ObjectUpdate> {
+    let cyl = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, 100, 0, 0);
+    let sphere = shape(LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_CIRCLE_HALF, 100, 0, 0);
+    let hat = if kept {
+        [0.957, 0.447, 0.714, 1.0]
+    } else {
+        [0.545, 0.361, 0.965, 1.0]
+    };
+    let teal = [0.369, 0.918, 0.831, 1.0];
+    // (HGE_DEMO_AVATAR_CACHE gives the wolf the classic look, whose big
+    // hair hides the hat: a taller one, and a larger orb, for that scenario)
+    let (hat_at, hat_size, orb) = if avatar_cache::enabled() {
+        (Vec3::new(0.0, 0.0, 0.3), Vec3::new(0.36, 0.36, 0.34), 0.2)
+    } else {
+        (Vec3::new(0.0, 0.0, 0.1), Vec3::new(0.26, 0.26, 0.2), 0.12)
+    };
+    [
+        (9100u32, 2u8, hat_at, hat_size, cyl, hat),
+        (9101, 6, Vec3::new(0.0, 0.0, -0.06), Vec3::splat(orb), sphere, teal),
+    ]
+    .into_iter()
+    .map(|(id, point, pos, scale, volume, color)| {
+        let mut o = prim(
+            id,
+            pos,
+            Quat::IDENTITY,
+            scale,
+            volume,
+            te(color, 0, point == 6, if point == 6 { 0.4 } else { 0.0 }),
+            ExtraParams::default(),
+            "",
+        );
+        o.parent_id = 9001;
+        // not ours: a simulator reports no ownership or modify right on
+        // another avatar's attachment (the viewer locks it on its own too)
+        o.update_flags &= !(crate::ui::context::flags::OBJECT_YOU_OWNER
+            | crate::ui::context::flags::OBJECT_MODIFY
+            | crate::ui::context::flags::OBJECT_MOVE);
+        o.state = ((point & 0x0F) << 4) | ((point & 0xF0) >> 4);
+        o
+    })
+    .collect()
+}
+
 /// The hat Violet Wolf wears (HGE_DEMO_DERENDER=hat): `prim`'s id of
 /// local id 9100.
 pub fn wolf_hat() -> Uuid {
     Uuid::from_u128(0xA0E0_0000_0000_0000_0000_0000_0000_0000 | 9100)
 }
 
+/// HGE_DEMO_FOOT_TRACES=1: the start position the sphere platform
+/// is built under (`HGE_DEMO_POS`, else the default 132,126).
+fn foot_traces_start() -> (f32, f32) {
+    static START: std::sync::OnceLock<(f32, f32)> = std::sync::OnceLock::new();
+    *START.get_or_init(|| {
+        std::env::var("HGE_DEMO_POS")
+            .ok()
+            .and_then(|v| {
+                let p: Vec<f32> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+                (p.len() >= 2).then(|| (p[0], p[1]))
+            })
+            .unwrap_or((132.0, 126.0))
+    })
+}
+
+/// The walkable surface of the foot trace platform at `(x, y)`: the
+/// highest sphere surface over the point, where the fixture is on.
+fn foot_traces_floor(x: f32, y: f32) -> Option<f32> {
+    std::env::var_os("HGE_DEMO_FOOT_TRACES")?;
+    let (sx, sy) = foot_traces_start();
+    let top = foot_traces_top(sx, sy);
+    let mut floor: Option<f32> = None;
+    for layer in 0..2i32 {
+        let shift = if layer == 1 { 0.57 } else { 0.0 };
+        let cz = top - 0.65 - layer as f32 * 1.25;
+        for iy in -3..=3 {
+            for ix in -3..=3 {
+                let d2 = (x - (sx + ix as f32 * 1.15 + shift)).powi(2) + (y - (sy + iy as f32 * 1.15 + shift)).powi(2);
+                if d2 < 0.65 * 0.65 {
+                    let surface = cz + (0.65 * 0.65 - d2).sqrt();
+                    floor = Some(floor.map_or(surface, |f| f.max(surface)));
+                }
+            }
+        }
+    }
+    floor
+}
+
 #[allow(clippy::too_many_arguments)]
+/// The top of the foot trace platform at `(sx, sy)`: a standing
+/// platform over the base floor there, so the spheres stand clear of
+/// the plaza slab where it covers the point.
+fn foot_traces_top(sx: f32, sy: f32) -> f32 {
+    base_floor(sx, sy).max(20.0) + 0.9
+}
+
 fn prim(
     id: u32,
     pos: Vec3,
@@ -534,11 +879,19 @@ fn prim(
     }
 }
 
+/// Dynamic objects share one sequence above the demo fixtures' local IDs.
+/// A UUID suffix can coincide with that of an object already in the region.
+pub(crate) fn next_rez_local_id() -> u32 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0x4000_0000);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// Synthetic inventory rez stand-in: a cube, never a grid asset download.
 pub fn inventory_rez(rez: &hge_net::inventory::rez::RezInventory) -> ObjectUpdate {
     let id = Uuid::new_v4();
     let mut o = prim(
-        id.as_u128() as u32,
+        next_rez_local_id(),
         rez.ray_end + Vec3::Z * 0.5,
         Quat::IDENTITY,
         Vec3::ONE,
@@ -561,7 +914,7 @@ pub fn inventory_rez(rez: &hge_net::inventory::rez::RezInventory) -> ObjectUpdat
 pub fn build_rez(p: &hge_net::build::NewPrim) -> ObjectUpdate {
     let id = Uuid::new_v4();
     let mut object = prim(
-        id.as_u128() as u32,
+        next_rez_local_id(),
         p.ray_end + Vec3::Z * (p.scale.z * 0.5),
         p.rotation,
         p.scale,
@@ -647,6 +1000,59 @@ fn leash_particles(target: Uuid) -> Vec<u8> {
     out[part + 4..part + 6].copy_from_slice(&(((3.5 * 256.0) as u16).to_le_bytes())); // max age
     out[part + 6..part + 14].copy_from_slice(&[226, 232, 240, 255, 226, 232, 240, 255]);
     out[part + 14..part + 18].copy_from_slice(&[(0.07 * 32.0) as u8, (2.5 * 32.0) as u8, (0.07 * 32.0) as u8, (2.5 * 32.0) as u8]);
+    out
+}
+
+/// Track script (legacy block): a ribbon dropped link by link at the emitter
+/// and carried away from it by `accel`, as a vehicle driving away from its
+/// skid marks lays them. A ribbon is as wide as its x scale along the
+/// emitter's Z axis: with that axis across the ground, the track is flat on
+/// it (#4995). It fades from teal to nothing along its length.
+fn track_particles(accel: Vec3) -> Vec<u8> {
+    use hge_prim::particles::*;
+    let sfix16 = |v: f32| (((v + 256.0) * 128.0) as u16).to_le_bytes();
+    let mut out = fountain_particles();
+    out[0..4].copy_from_slice(&0xA0E0_0003u32.to_le_bytes()); // crc
+    out[4..8].copy_from_slice(&0u32.to_le_bytes()); // source flags
+    out[8] = LL_PART_SRC_PATTERN_DROP;
+    out[23] = 1; // particles per burst
+    for (i, v) in accel.to_array().into_iter().enumerate() {
+        out[30 + i * 2..32 + i * 2].copy_from_slice(&sfix16(v));
+    }
+    out[36..52].copy_from_slice(TEX_LEASH_CHAIN.as_bytes());
+    let part = PS_SYS_DATA_BLOCK_SIZE;
+    let flags = LL_PART_RIBBON_MASK | LL_PART_INTERP_COLOR_MASK | LL_PART_EMISSIVE_MASK;
+    out[part..part + 4].copy_from_slice(&flags.to_le_bytes());
+    out[part + 4..part + 6].copy_from_slice(&(((3.5 * 256.0) as u16).to_le_bytes())); // max age
+    out[part + 6..part + 14].copy_from_slice(&[94, 234, 212, 255, 94, 234, 212, 0]);
+    out[part + 14..part + 18].copy_from_slice(&[(0.4 * 32.0) as u8, (2.5 * 32.0) as u8, (0.4 * 32.0) as u8, (2.5 * 32.0) as u8]);
+    out
+}
+
+/// Aura script (legacy block), worn on the avatar: translucent particles
+/// burst all around the body, red fading to white, as wide as the torso,
+/// like a dash or an aura effect. They sit within centimetres of the body,
+/// where the soft fade HGE had (and the Legacy Viewer has not) erased
+/// them.
+fn aura_particles() -> Vec<u8> {
+    use hge_prim::particles::*;
+    let ufix16 = |v: f32| ((v * 256.0) as u16).to_le_bytes();
+    let mut out = fountain_particles();
+    out[0..4].copy_from_slice(&0xA0E0_0004u32.to_le_bytes()); // crc
+    out[4..8].copy_from_slice(&0u32.to_le_bytes()); // source flags
+    out[8] = LL_PART_SRC_PATTERN_EXPLODE;
+    out[15..17].copy_from_slice(&ufix16(0.05)); // burst rate
+    out[17..19].copy_from_slice(&ufix16(0.25)); // burst radius
+    out[19..21].copy_from_slice(&ufix16(0.05)); // speed min
+    out[21..23].copy_from_slice(&ufix16(0.2)); // speed max
+    out[23] = 3; // particles per burst
+    out[30..36].copy_from_slice(&[0, 128, 0, 128, 0, 128]); // no acceleration
+    let part = PS_SYS_DATA_BLOCK_SIZE;
+    let flags = LL_PART_INTERP_COLOR_MASK | LL_PART_INTERP_SCALE_MASK | LL_PART_EMISSIVE_MASK;
+    out[part..part + 4].copy_from_slice(&flags.to_le_bytes());
+    out[part + 4..part + 6].copy_from_slice(&ufix16(1.2)); // max age
+    out[part + 6..part + 14].copy_from_slice(&[230, 40, 60, 200, 255, 255, 255, 0]);
+    out[part + 14..part + 18].copy_from_slice(&[(0.5 * 32.0) as u8, (0.5 * 32.0) as u8, 32, 32]);
     out
 }
 
@@ -741,9 +1147,8 @@ pub(crate) fn u(n: u128) -> Uuid {
 
 /// Tiny offline attachment used to exercise outfit changes without grid assets.
 pub fn outfit_attachment(item: &hge_net::AttachRequest) -> ObjectUpdate {
-    let local_id = 30_000 + (item.item_id.as_u128() & 0xffff) as u32;
     let mut o = prim(
-        local_id,
+        next_rez_local_id(),
         Vec3::ZERO,
         Quat::IDENTITY,
         Vec3::splat(0.001),
@@ -761,6 +1166,23 @@ pub fn outfit_attachment(item: &hge_net::AttachRequest) -> ObjectUpdate {
     };
     o.state = point.rotate_right(4);
     o.name_values = format!("AttachItemID STRING RW SV {}", item.item_id);
+    // HGE_DEMO_AVATAR_CACHE: the hair, earrings and boots it keeps are
+    // drawn, so that their copies and the region's objects can be seen
+    if avatar_cache::enabled() {
+        let round = shape(LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_CIRCLE_HALF, 100, 0, 0);
+        let boxp = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 0, 0);
+        let look = match item.item_id.as_u128() {
+            717 => Some((Vec3::new(0.24, 0.24, 0.14), round, [0.957, 0.447, 0.714, 1.0])),
+            718 => Some((Vec3::splat(0.05), round, [0.98, 0.85, 0.35, 1.0])),
+            720 => Some((Vec3::new(0.14, 0.14, 0.3), boxp, [0.30, 0.22, 0.18, 1.0])),
+            _ => None,
+        };
+        if let Some((scale, volume, color)) = look {
+            o.scale = scale;
+            o.volume = volume;
+            o.texture_entry = Some(te(color, 0, false, 0.0));
+        }
+    }
     o
 }
 
@@ -816,6 +1238,34 @@ pub fn first_person_eye_animation() -> hge_assets::Animation {
             .collect(),
         pos_keys: Vec::new(),
     });
+    animation
+}
+
+/// HGE_DEMO_CAMERA=sit-ml-periscope: a vehicle's sit animation that
+/// raises only the left system eye (mEyeLeft) to its periscope, 1.5 m above
+/// the head, the right eye and the Bento eyes left in it (#4606).
+/// (an id no other demo asset uses)
+pub const PERISCOPE_ANIM: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0000_0000_4606);
+
+/// The animation of PERISCOPE_ANIM: a position key on mEyeLeft, from its
+/// rest place in `rig`.
+pub fn periscope_animation(rig: &crate::scene::anim::Rig) -> hge_assets::Animation {
+    use hge_assets::anim::{JointMotion, PosKey};
+    let mut animation = idle_animation();
+    animation.base_priority = 6;
+    animation.ease_in = 0.0;
+    animation.joints.clear();
+    if let Some(rest) = rig.names.get("mEyeLeft").and_then(|&i| rig.local_pos.get(i)) {
+        animation.joints.push(JointMotion {
+            joint_name: "mEyeLeft".into(),
+            priority: 5,
+            rot_keys: Vec::new(),
+            pos_keys: vec![PosKey {
+                time: 0.0,
+                position: *rest + Vec3::Z * 1.5,
+            }],
+        });
+    }
     animation
 }
 
@@ -879,21 +1329,35 @@ fn demo_raw() -> Llsd {
         (hge_i18n::tr!("common-trash"), 14),
         (hge_i18n::tr!("common-my-outfits"), 48),
         ("Materials", 57),
-        (hge_i18n::tr!("common-favorites"), 23),
+        (
+            if matches!(hge_i18n::language(), "en-GB" | "en-AU") {
+                hge_i18n::text_in("en", "common-favorites")
+            } else {
+                hge_i18n::tr!("common-favorites")
+            },
+            23,
+        ),
     ]
     .iter()
     .enumerate()
     {
+        // a new account: the grid made none of the folders
+        // createCommonSystemCategories adds (#5057)
+        if new_account() && matches!(t, 3 | 14 | 23 | 57) {
+            continue;
+        }
         skel.push(folder(10 + i as u128, 1, name, *t));
     }
     skel.push(folder(PHOTO_ALBUM_FOLDER, 1, hge_i18n::tr!("demo-photo-album"), 15));
-    skel.push(folder(
-        place::SHOPS_FOLDER,
-        place::LANDMARKS_FOLDER,
-        hge_i18n::tr!("common-shopping"),
-        -1,
-    ));
-    if place::many_landmarks() {
+    if !new_account() {
+        skel.push(folder(
+            place::SHOPS_FOLDER,
+            place::LANDMARKS_FOLDER,
+            hge_i18n::tr!("common-shopping"),
+            -1,
+        ));
+    }
+    if place::many_landmarks() && !new_account() {
         skel.push(folder(
             place::CLUBS_FOLDER,
             place::LANDMARKS_FOLDER,
@@ -937,6 +1401,10 @@ fn demo_raw() -> Llsd {
             .into_iter()
             .map(|(id, given, has)| llsd_map! {"buddy_id" => id, "buddy_rights_given" => given, "buddy_rights_has" => has}),
     );
+    // HGE_DEMO_SHARE=multi: dozens of Orion-like friends for the Share picker
+    buddies.extend(share::friends().into_iter().map(|(id, given, has)| {
+        llsd_map! {"buddy_id" => id, "buddy_rights_given" => given, "buddy_rights_has" => has}
+    }));
     let mut raw = llsd_map! {
         "inventory-root" => Llsd::Array(vec![llsd_map!{"folder_id" => u(1)}]),
         // an adult account that wants every rating (the search window's boxes);
@@ -958,11 +1426,26 @@ fn demo_raw() -> Llsd {
     {
         env::library_login(m);
     }
+    // Exercise the login clock correction on the normal LoggedIn path.
+    if std::env::var("HGE_DEMO_EVENT_TIMES").as_deref() == Ok("grid-behind") {
+        let seconds = crate::ui::bars::clock::now_unix().saturating_sub(3600);
+        raw.insert("seconds_since_epoch", seconds.to_string());
+    }
+    // HGE_DEMO_CHATLOG=service:skew: the computer behind the grid (#4233)
+    if chatlog::service_skew() {
+        let seconds = crate::ui::bars::clock::now_unix().saturating_add(chatlog::SKEW_SECS);
+        raw.insert("seconds_since_epoch", seconds.to_string());
+    }
     // HGE_DEMO_PEOPLE's groups tab: "3 groups out of 42"
     if let Some(limit) = people::group_limit()
         && let Llsd::Map(m) = &mut raw
     {
         m.insert("max-agent-groups".to_owned(), Llsd::from(limit));
+    }
+    // service:refine: the slow login's provisional clock reading (#6215)
+    if chatlog::service_refine() {
+        let seconds = crate::ui::bars::clock::now_unix().saturating_sub(8);
+        raw.insert("seconds_since_epoch", seconds.to_string());
     }
     // HGE_DEMO_GROUP_CREATE: the membership's fee and group limit
     for (key, value) in group::login_benefits().unwrap_or_default() {
@@ -1167,8 +1650,7 @@ pub fn previews_offline() -> bool {
 /// links is one of the picture sites (#1063), without being added to the
 /// user's settings.
 pub fn picture_sites() -> &'static [&'static str] {
-    let on =
-        std::env::var_os("HGE_DEMO").is_some() && std::env::var("HGE_DEMO_CONV_PREVIEWS").is_ok_and(|v| v.starts_with("services"));
+    let on = std::env::var_os("HGE_DEMO").is_some() && std::env::var("HGE_DEMO_CONV_PREVIEWS").is_ok_and(|v| v.starts_with("services"));
     if on { &["cloud.example.org"] } else { &[] }
 }
 
@@ -1219,6 +1701,24 @@ pub fn gifs_scenario() -> Option<Gifs> {
 /// Whether `HGE_DEMO_RECENT_EMOJIS` is set: the row is shown then.
 pub fn recent_emojis_on() -> bool {
     std::env::var_os("HGE_DEMO_RECENT_EMOJIS").is_some()
+}
+
+/// HGE_DEMO_EMOJI_TOGGLE=right-click|arrow|off: what turns the recent
+/// emojis' row for the run, in place of Preferences › Chat's `chosen`;
+/// nothing saved. Read once (asked every frame).
+pub fn emoji_toggle_or(chosen: crate::settings::RecentEmojisToggle) -> crate::settings::RecentEmojisToggle {
+    use crate::settings::RecentEmojisToggle;
+    static MODE: std::sync::OnceLock<Option<RecentEmojisToggle>> = std::sync::OnceLock::new();
+    let mode = *MODE.get_or_init(|| match std::env::var("HGE_DEMO_EMOJI_TOGGLE").ok()?.trim() {
+        "right-click" => Some(RecentEmojisToggle::RightClick),
+        "arrow" => Some(RecentEmojisToggle::Arrow),
+        "off" => Some(RecentEmojisToggle::Off),
+        other => {
+            log::warn!("HGE_DEMO_EMOJI_TOGGLE={other}: unknown");
+            None
+        }
+    });
+    mode.unwrap_or(chosen)
 }
 
 /// HGE_DEMO_RECENT_EMOJIS=1|<emojis>: the row by the chat fields, the
@@ -1351,13 +1851,15 @@ pub fn bubbles_events() -> Vec<NetEvent> {
     ev
 }
 
-/// `HGE_DEMO_CHAT_LINES=1|legacy|volumes`: nearby chat said at the arrival, to
-/// see the lines above the chat bar (`ui/chat/console.rs`): two lines of
-/// one resident, an emote, an object's line, a long line with a link, a
-/// shout. `legacy` shows them as the Legacy Viewer's lines for the session
-/// (nothing is saved). An optional `:0` through `:50` overrides the maximum
-/// wrapped text lines for this demo. Some(true) for `legacy`. `stagger` and
-/// `legacy:stagger` say them one at a time (`chat_lines_due`).
+/// `HGE_DEMO_CHAT_LINES=1|legacy|volumes|emoji`: nearby chat said at the
+/// arrival, to see the lines above the chat bar (`ui/chat/console.rs`): two
+/// lines of one resident, an emote, an object's line, a long line with a
+/// link, a shout. `legacy` shows them as the Legacy Viewer's lines for the
+/// session (nothing is saved). `emoji` shows a line and its sender's name
+/// with colour emoji, the same in both styles. An optional `:0` through `:50`
+/// overrides the maximum wrapped text lines for this demo. Some(true) for
+/// `legacy`. `stagger` and `legacy:stagger` say them one at a time
+/// (`chat_lines_due`).
 pub fn chat_lines_scenario() -> Option<bool> {
     let mode = std::env::var("HGE_DEMO_CHAT_LINES").ok()?;
     match mode.split(':').next()? {
@@ -1371,6 +1873,12 @@ pub fn chat_lines_scenario() -> Option<bool> {
 /// at a time instead of at the arrival.
 fn chat_lines_stagger() -> bool {
     std::env::var("HGE_DEMO_CHAT_LINES").is_ok_and(|mode| mode.ends_with("stagger"))
+}
+
+/// `HGE_DEMO_CHAT_LINES=emoji|legacy:emoji`: the line of the scenario
+/// holds colour emoji, in its text and in its sender's name (#5097).
+fn chat_lines_emoji() -> bool {
+    std::env::var("HGE_DEMO_CHAT_LINES").is_ok_and(|mode| mode.split(':').any(|part| part == "emoji"))
 }
 
 /// `HGE_DEMO_CHAT_LINES=stagger`: the scenario's next line now due, once:
@@ -1456,6 +1964,10 @@ fn chat_lines_said() -> Vec<NetEvent> {
         })
         .collect();
     }
+    if chat_lines_emoji() {
+        let name = format!("{nova} 🫶");
+        return vec![say(DEMO_NOVA, &name, "Colour emoji: 🫶 ❤️ 😀 👍", false, normal)];
+    }
     vec![
         say(DEMO_NOVA, nova, hge_i18n::tr!("demo-bubbles-local-1"), false, normal),
         say(DEMO_NOVA, nova, hge_i18n::tr!("demo-bubbles-local-2"), false, normal),
@@ -1478,6 +1990,65 @@ fn chat_lines_said() -> Vec<NetEvent> {
     ]
 }
 
+/// `HGE_DEMO_EMOTES=hge|compact[:on]`: the nearby chat in the
+/// Conversations window of that style, where a resident says a line, an
+/// emote and another line, then another resident an emote and a line.
+/// `on` groups the emotes with their sender's messages for the run
+/// (Preferences > Chat), nothing saved; the option is the HGE style's,
+/// so `compact:on` shows Compact unchanged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmotesScene {
+    pub style: crate::settings::ChatStyle,
+    pub on: bool,
+}
+
+pub fn emotes_scene() -> Option<EmotesScene> {
+    parse_emotes(&std::env::var("HGE_DEMO_EMOTES").ok()?)
+}
+
+fn parse_emotes(v: &str) -> Option<EmotesScene> {
+    use crate::settings::ChatStyle;
+    let mut flags = v.trim().split(':');
+    let style = match flags.next()? {
+        "hge" | "1" => ChatStyle::Hge,
+        "compact" => ChatStyle::Compact,
+        _ => return None,
+    };
+    Some(EmotesScene {
+        style,
+        on: flags.any(|f| f == "on"),
+    })
+}
+
+/// The emotes are grouped by the scenario.
+pub fn emotes_grouped() -> bool {
+    emotes_scene().is_some_and(|s| s.on)
+}
+
+fn emotes_events() -> Vec<NetEvent> {
+    use hge_i18n::tr;
+    let say = |from: Uuid, name: &str, text: &str| {
+        NetEvent::Chat(hge_net::ChatMessage {
+            from_name: name.into(),
+            source_id: from,
+            owner_id: Uuid::nil(),
+            source_type: hge_net::ChatSourceType::Agent,
+            chat_type: hge_net::ChatType::Normal,
+            position: Vec3::ZERO,
+            message: text.into(),
+            region: Some(HANDLE),
+        })
+    };
+    let (nova, orion) = (tr!("demo-nova-example"), tr!("demo-orion-example"));
+    vec![
+        say(DEMO_NOVA, nova, tr!("demo-bubbles-local-1")),
+        say(DEMO_NOVA, nova, tr!("demo-emotes-nova")),
+        say(DEMO_NOVA, nova, tr!("demo-bubbles-local-2")),
+        say(DEMO_FRIEND, orion, tr!("demo-chat-lines-emote")),
+        say(DEMO_FRIEND, orion, tr!("demo-emotes-orion")),
+    ]
+}
+
 /// The lines said before the scenario starts (yesterday's among them) and
 /// ours: they are written in the conversations as they would have been.
 pub fn bubbles_lines(world: &mut crate::world::World, view: Bubbles) {
@@ -1494,6 +2065,8 @@ pub fn bubbles_lines(world: &mut crate::world::World, view: Bubbles) {
         origin: Origin::Live,
         blocked: false,
         beyond_range: false,
+        speaker: Default::default(),
+        private_history: false,
     };
     match view {
         Bubbles::Friend | Bubbles::Legacy => {
@@ -1508,13 +2081,7 @@ pub fn bubbles_lines(world: &mut crate::world::World, view: Bubbles) {
                 ]
             });
             let mut lines = vec![
-                line(
-                    ago(26 * 60),
-                    &me,
-                    Uuid::nil(),
-                    ChatKind::OWN,
-                    hge_i18n::tr!("demo-bubbles-concert"),
-                ),
+                line(ago(26 * 60), &me, Uuid::nil(), ChatKind::OWN, hge_i18n::tr!("demo-bubbles-concert")),
                 line(ago(26 * 60 - 3), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-cant")),
                 line(ago(12), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-sorry")),
                 line(ago(11), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-join")),
@@ -1733,6 +2300,8 @@ pub fn conv_scroll_lines(world: &mut crate::world::World) {
             origin: Origin::Live,
             blocked: false,
             beyond_range: false,
+            speaker: Default::default(),
+            private_history: false,
         };
         world.conversation_line(DEMO_FRIEND, line);
     }
@@ -1756,6 +2325,8 @@ pub fn conv_scroll_new(world: &mut crate::world::World, scrolled: bool) {
             origin: crate::world::Origin::Live,
             blocked: false,
             beyond_range: false,
+            speaker: Default::default(),
+            private_history: false,
         };
         world.conversation_line(DEMO_FRIEND, line);
     }
@@ -1919,6 +2490,8 @@ pub fn hge_lines(world: &mut crate::world::World, scene: HgeScene) {
         origin: Origin::Live,
         blocked: false,
         beyond_range: false,
+        speaker: Default::default(),
+        private_history: false,
     };
     let names = |id: Uuid| world_name(id);
     let group = [
@@ -1959,23 +2532,11 @@ pub fn hge_lines(world: &mut crate::world::World, scene: HgeScene) {
     }
     world.conversation_line(
         DEMO_LOUP,
-        line(
-            ago(70),
-            &names(DEMO_LOUP),
-            DEMO_LOUP,
-            ChatKind::Im,
-            hge_i18n::tr!("demo-hge-loup"),
-        ),
+        line(ago(70), &names(DEMO_LOUP), DEMO_LOUP, ChatKind::Im, hge_i18n::tr!("demo-hge-loup")),
     );
     world.conversation_line(
         DEMO_TESS,
-        line(
-            ago(40),
-            &names(DEMO_TESS),
-            DEMO_TESS,
-            ChatKind::Im,
-            hge_i18n::tr!("demo-hge-tess"),
-        ),
+        line(ago(40), &names(DEMO_TESS), DEMO_TESS, ChatKind::Im, hge_i18n::tr!("demo-hge-tess")),
     );
     // a second group, with its insignia (HGE Builders has none)
     let wolves = world.groups.sessions.entry(DEMO_GROUP2).or_default();
@@ -2217,6 +2778,33 @@ pub fn maturity_reply(asked: u8) -> Option<u8> {
     }
 }
 
+/// HGE_DEMO_TELEPORT_ACCESS=entry|region|lure[:accept]: the demo's
+/// neighbouring regions are adult, and refuse a teleport while the
+/// preference excludes them (`world/teleport_access.rs`); `:accept` answers
+/// the prompt by its first button. The scene, and whether to accept.
+pub fn teleport_access_scene() -> Option<(String, bool)> {
+    let value = std::env::var("HGE_DEMO_TELEPORT_ACCESS").ok()?;
+    Some(match value.split_once(':') {
+        Some((scene, answer)) => (scene.to_owned(), answer == "accept"),
+        None => (value, false),
+    })
+}
+
+/// The demo server's refusal of a teleport away from our region, while the
+/// preference is below adult: TeleportEntryAccessBlocked, or
+/// RegionTPAccessBlocked for `region`.
+pub fn teleport_access_refusal(preferred: u8) -> Option<hge_net::teleport_access::AccessBlocked> {
+    use hge_net::teleport_access::{ENTRY_ACCESS_BLOCKED, REGION_TP_ACCESS_BLOCKED};
+    let code = match teleport_access_scene()?.0.as_str() {
+        "region" => REGION_TP_ACCESS_BLOCKED,
+        _ => ENTRY_ACCESS_BLOCKED,
+    };
+    (preferred < hge_net::search::SIM_ACCESS_ADULT).then(|| hge_net::teleport_access::AccessBlocked {
+        code: code.into(),
+        region_access: hge_net::search::SIM_ACCESS_ADULT,
+    })
+}
+
 pub fn lure_scene() -> Option<LureScene> {
     match std::env::var("HGE_DEMO_LURE").ok()?.as_str() {
         "offer" => Some(LureScene::Offer),
@@ -2236,6 +2824,42 @@ pub fn lure_scene() -> Option<LureScene> {
     }
 }
 
+/// `HGE_DEMO_TELEPORT_FAILED=<reason>[,hypergrid]`: every teleport is
+/// refused with that reason (a code of teleport_strings.xml or a simulator's
+/// text), as a region's TeleportFailed; `,hypergrid` puts the agent on
+/// another OpenSim grid for the explanation line. `empty` sends an empty
+/// reason, as OpenSim's EntityTransferModule does.
+pub fn teleport_failure() -> Option<(String, bool)> {
+    let value = std::env::var("HGE_DEMO_TELEPORT_FAILED").ok()?;
+    teleport_failure_value(&value)
+}
+
+fn teleport_failure_value(value: &str) -> Option<(String, bool)> {
+    let value = value.trim();
+    let (reason, hypergrid) = match value.rsplit_once(',') {
+        Some((reason, "hypergrid")) => (reason.trim(), true),
+        _ => (value, false),
+    };
+    match reason {
+        "" => None,
+        "empty" => Some((String::new(), hypergrid)),
+        _ => Some((reason.to_owned(), hypergrid)),
+    }
+}
+
+#[cfg(test)]
+mod teleport_failure_tests {
+    #[test]
+    fn the_demo_teleport_failure_reads_its_reason_and_hypergrid() {
+        use super::teleport_failure_value as read;
+        assert_eq!(read("no_host"), Some(("no_host".into(), false)));
+        assert_eq!(read("Unauthorized,hypergrid"), Some(("Unauthorized".into(), true)));
+        assert_eq!(read("empty"), Some((String::new(), false)));
+        assert_eq!(read("empty,hypergrid"), Some((String::new(), true)));
+        assert_eq!(read("  "), None);
+    }
+}
+
 /// HGE_DEMO_SLURLS=1: place links in every form, in Tess Touch's
 /// conversation, in the chat console and in a notification: the plaza
 /// (General, connected), the lagoon (Moderate) and Nordheim (Adult) known
@@ -2249,6 +2873,18 @@ pub fn slurls_scene() -> bool {
 /// How late the demo server answers a region lookup in `slurls_scene`, so
 /// the unknown region's badge is seen to arrive.
 pub const SLURLS_LOOKUP_DELAY: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// How late the demo server answers a grant of rights to a friend with
+/// ChangeUserRights, as the grid does after a round trip:
+/// HGE_DEMO_RIGHTS_DELAY_MS (800 by default), `lost` for no answer at
+/// all (the viewer's timeout then lets the newest choice leave).
+pub fn rights_answer_delay() -> Option<std::time::Duration> {
+    match std::env::var("HGE_DEMO_RIGHTS_DELAY_MS") {
+        Ok(v) if v.trim() == "lost" => None,
+        Ok(v) => Some(std::time::Duration::from_millis(v.trim().parse().unwrap_or(800))),
+        Err(_) => Some(std::time::Duration::from_millis(800)),
+    }
+}
 
 /// The text of `slurls_scene`, its links in each SLURL form.
 pub fn slurls_text() -> String {
@@ -2267,11 +2903,7 @@ pub fn slurls_text() -> String {
             (60.0, 200.0, 21.0),
         ),
         link("secondlife://", "Nordheim", (100.0, 100.0, 30.0)),
-        link(
-            "secondlife:///app/region/",
-            hge_i18n::tr!("common-pine-grove"),
-            (40.0, 80.0, 22.0),
-        ),
+        link("secondlife:///app/region/", hge_i18n::tr!("common-pine-grove"), (40.0, 80.0, 22.0)),
         link("https://slurl.com/secondlife/", "Atlantide", (1.0, 2.0, 3.0)),
     ]
     .join(" · ")
@@ -2403,8 +3035,33 @@ pub fn applinks_action(text: &str) -> Option<crate::ui::context::CtxAction> {
             verb: AgentVerb::ReportAbuse,
         }),
         "inventory-show" => CtxAction::AppLink(AppLink::InventoryShow),
+        // blocked first (`applinks_blocked`): the link asks before unblocking
+        "unmute" => CtxAction::AppLink(AppLink::Agent {
+            id: DEMO_LOUP,
+            verb: AgentVerb::Unmute,
+        }),
+        "unblock" => CtxAction::AppLink(AppLink::Agent {
+            id: APPLINKS_SIGN,
+            verb: AgentVerb::Unblock(hge_i18n::tr!("demo-places-sign").into()),
+        }),
         _ => CtxAction::AppLink(applinks_click(text)?),
     })
+}
+
+/// The sign object that says the links of `HGE_DEMO_APPLINKS` in the
+/// chat console.
+pub const APPLINKS_SIGN: Uuid = Uuid::from_u128(0x5106);
+
+/// `HGE_DEMO_APPLINKS=unmute|unblock`: the resident or the object the
+/// scene blocks before the link is clicked, with its kind.
+pub fn applinks_blocked() -> Option<(Uuid, String, crate::world::mutes::MuteType)> {
+    use crate::world::mutes::MuteType;
+    let mode = std::env::var("HGE_DEMO_APPLINKS").ok()?;
+    match mode.split(':').next()? {
+        "unmute" => Some((DEMO_LOUP, hge_i18n::tr!("demo-violet-wolf").into(), MuteType::Agent)),
+        "unblock" => Some((APPLINKS_SIGN, hge_i18n::tr!("demo-places-sign").into(), MuteType::Object)),
+        _ => None,
+    }
 }
 
 /// What the map would have taught before `slurls_scene`: the lagoon and
@@ -2550,6 +3207,437 @@ fn long_name_events(agent: Uuid) -> Vec<NetEvent> {
 /// from, forty regions east, whose simulator still tells us who is there.
 pub const RADAR_LEFT_REGION: u64 = ((256000u64 + 40 * 256) << 32) | 256000;
 
+/// Local object ID, legacy first name and chosen display name in mini,names.
+const MINIMAP_RESIDENTS: [(u32, &str, &str); 2] = [(0x327701, "Luna", "Luna ✦"), (0x327702, "Orion", "Orion ✦")];
+
+fn minimap_name((local, first, display): (u32, &str, &str)) -> hge_net::AvatarNameData {
+    hge_net::AvatarNameData {
+        id: u(local.into()),
+        username: format!("{}.example", first.to_lowercase()),
+        display_name: display.into(),
+        legacy_first: first.into(),
+        legacy_last: "Example".into(),
+        ..Default::default()
+    }
+}
+
+/// Refreshes from either name service use the identity that populated the demo.
+fn minimap_name_for(id: &Uuid) -> Option<hge_net::AvatarNameData> {
+    MINIMAP_RESIDENTS
+        .iter()
+        .copied()
+        .find(|(local, _, _)| u((*local).into()) == *id)
+        .map(minimap_name)
+}
+
+/// Two residents with cached display names. Only the western one has an avatar
+/// object; the eastern one is known solely through its coarse map position.
+pub fn minimap_name_events(center: Vec3) -> [NetEvent; 3] {
+    let [visible, distant] = MINIMAP_RESIDENTS.map(minimap_name);
+    let distant_id = distant.id;
+    let mut avatar = action_avatar(false);
+    avatar.local_id = MINIMAP_RESIDENTS[0].0;
+    avatar.full_id = visible.id;
+    avatar.position = center - Vec3::X * 32.0;
+    avatar.name_values = format!(
+        "FirstName STRING RW SV {}\nLastName STRING RW SV {}",
+        visible.legacy_first, visible.legacy_last
+    );
+    [
+        NetEvent::ObjectUpdates {
+            handle: HANDLE,
+            objects: vec![avatar],
+        },
+        NetEvent::DisplayNames {
+            names: vec![visible, distant],
+            bad_ids: Vec::new(),
+            max_age: Some(3600),
+        },
+        NetEvent::CoarseLocations {
+            handle: HANDLE,
+            positions: vec![(distant_id, center + Vec3::X * 32.0)],
+        },
+    ]
+}
+
+/// HGE_DEMO_MAP=mini,marks: a resident for each mark of the maps around
+/// `center`, known by their coarse locations alone: three friends of the
+/// demo's list (level with us, above and below), then three other residents
+/// at the same heights.
+pub fn minimap_mark_event(center: Vec3) -> NetEvent {
+    let at = |east: f32, north: f32, up: f32| {
+        let pos = center + Vec3::new(east, north, up);
+        // a coarse location at height zero has no height
+        pos.with_z(pos.z.max(1.0))
+    };
+    NetEvent::CoarseLocations {
+        handle: HANDLE,
+        positions: vec![
+            (DEMO_FRIEND, at(9.0, 7.0, 0.0)),
+            (u(101), at(-11.0, 12.0, MINIMAP_MARK_HEIGHT)),
+            (u(102), at(14.0, -8.0, -MINIMAP_MARK_HEIGHT)),
+            (u(0x327711), at(-13.0, -3.0, 0.0)),
+            (u(0x327712), at(3.0, 16.0, MINIMAP_MARK_HEIGHT)),
+            (u(0x327713), at(-5.0, -15.0, -MINIMAP_MARK_HEIGHT)),
+        ],
+    }
+}
+
+/// How far above and below us the residents of `mini,marks` stand: past the
+/// maps' 7 m and the camera's own height over the avatar.
+const MINIMAP_MARK_HEIGHT: f32 = 14.0;
+
+/// HGE_DEMO_MAP=mini,prims: a small estate around `center` for the prims
+/// of the maps, every kind they tell apart. Someone's house north-west (a
+/// floor, its walls with a door and a partition, a roof above our head), a
+/// path, a round tower and two trees; two objects of ours and one of our
+/// group to the south; a scripted box, a physical ball and a phantom shed;
+/// a platform of 60 m in the sky over it all; and, west, a cabin of small
+/// walls linked to its floor, none of them large alone.
+pub fn minimap_prim_event(center: Vec3) -> NetEvent {
+    use crate::build::edits::{FLAGS_PHANTOM, FLAGS_USE_PHYSICS};
+    use crate::ui::context::flags::{OBJECT_GROUP_OWNED, OBJECT_YOU_OWNER, SCRIPTED};
+    let cube = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 0, 0);
+    let drum = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, 100, 0, 0);
+    let ball = shape(LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_CIRCLE_HALF, 100, 0, 0);
+    let ground = center.z - 0.84;
+    let mut objects = Vec::new();
+    // (east, north) of the centre, the height of its base over the ground,
+    // its turn around the vertical in degrees, its size
+    let mut add = |volume: hge_prim::VolumeParams, at: (f32, f32), base: f32, turn: f32, size: Vec3, owner: u32, color: [f32; 4]| {
+        let pos = Vec3::new(center.x + at.0, center.y + at.1, ground + base + size.z * 0.5);
+        let mut o = prim(
+            MINIMAP_PRIM_IDS.start + objects.len() as u32,
+            pos,
+            Quat::from_rotation_z(turn.to_radians()),
+            size,
+            volume,
+            te(color, 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        );
+        o.update_flags = (o.update_flags & !OBJECT_YOU_OWNER) | owner;
+        objects.push(o);
+    };
+    let (stone, wood, leaf) = ([0.78, 0.76, 0.72, 1.0], [0.62, 0.48, 0.36, 1.0], [0.3, 0.55, 0.3, 1.0]);
+    // the house, turned 18 degrees: its floor, then each wall from the
+    // floor's own (along, across) place
+    let (house, turn) = ((-15.0f32, 11.0f32), 18.0f32);
+    let within = |along: f32, across: f32| {
+        let (sin, cos) = turn.to_radians().sin_cos();
+        (house.0 + along * cos - across * sin, house.1 + along * sin + across * cos)
+    };
+    add(cube, house, 0.0, turn, Vec3::new(12.0, 9.0, 0.2), 0, wood);
+    // (someone's prim is on the maps past 7.5 m from corner to corner: the
+    // east wall leaves its door at one end instead of two short pieces)
+    for (along, across, length, quarter) in [
+        (0.0, 4.4, 12.0, false),
+        (0.0, -4.4, 12.0, false),
+        (-5.9, 0.0, 9.0, true),
+        (5.9, -1.0, 7.0, true),
+        (-1.0, 0.0, 8.6, true),
+    ] {
+        let facing = if quarter { turn + 90.0 } else { turn };
+        add(cube, within(along, across), 0.2, facing, Vec3::new(length, 0.2, 3.0), 0, stone);
+    }
+    add(cube, house, 3.5, turn, Vec3::new(12.6, 9.6, 0.25), 0, wood);
+    // the path, the tower and the trees
+    add(cube, (9.0, -7.0), 0.0, -24.0, Vec3::new(24.0, 2.0, 0.1), 0, stone);
+    add(drum, (17.0, 13.0), 0.0, 0.0, Vec3::new(7.0, 7.0, 12.0), 0, stone);
+    add(ball, (-27.0, 24.0), 2.0, 0.0, Vec3::splat(5.0), 0, leaf);
+    add(ball, (-20.0, 27.0), 2.5, 0.0, Vec3::splat(5.5), 0, leaf);
+    // ours, and our group's
+    let (ours, group) = (OBJECT_YOU_OWNER, OBJECT_YOU_OWNER | OBJECT_GROUP_OWNED);
+    add(cube, (-9.0, -11.0), 0.0, 12.0, Vec3::new(4.0, 2.4, 1.5), ours, [0.4, 0.8, 0.9, 1.0]);
+    add(drum, (-3.0, -14.0), 0.0, 0.0, Vec3::new(2.0, 2.0, 1.0), ours, [0.4, 0.8, 0.9, 1.0]);
+    add(
+        cube,
+        (19.0, -1.0),
+        0.0,
+        -30.0,
+        Vec3::new(3.5, 3.5, 2.0),
+        group,
+        [0.9, 0.6, 0.95, 1.0],
+    );
+    // the kinds the map's options accent, and a phantom shed
+    add(cube, (5.0, -16.0), 0.0, 0.0, Vec3::splat(1.0), SCRIPTED, [1.0, 0.6, 0.2, 1.0]);
+    add(
+        ball,
+        (9.0, 16.0),
+        0.0,
+        0.0,
+        Vec3::splat(1.5),
+        FLAGS_USE_PHYSICS,
+        [0.4, 0.9, 0.5, 1.0],
+    );
+    add(
+        cube,
+        (-24.0, -6.0),
+        0.0,
+        35.0,
+        Vec3::new(9.0, 6.0, 4.0),
+        FLAGS_PHANTOM,
+        [0.8, 0.8, 0.9, 0.5],
+    );
+    // a sky platform: a ghost over everything
+    add(cube, (22.0, 22.0), 30.0, 0.0, Vec3::new(60.0, 60.0, 0.5), 0, stone);
+    // a cabin: a floor of 5 m and its four walls linked to it, the east
+    // one short for the door. No part is large alone, the whole is: the
+    // maps draw the parts of a large object (ObjectStore::map_part)
+    add(cube, (-37.0, 5.0), 0.0, -12.0, Vec3::new(5.0, 5.0, 0.2), 0, wood);
+    let floor = MINIMAP_PRIM_IDS.start + objects.len() as u32 - 1;
+    for (along, across, length, quarter) in [
+        (0.0, 2.4, 5.0, false),
+        (0.0, -2.4, 5.0, false),
+        (-2.4, 0.0, 5.0, true),
+        (2.4, -1.0, 3.0, true),
+    ] {
+        let mut wall = prim(
+            MINIMAP_PRIM_IDS.start + objects.len() as u32,
+            Vec3::new(along, across, 1.35),
+            Quat::from_rotation_z(if quarter { std::f32::consts::FRAC_PI_2 } else { 0.0 }),
+            Vec3::new(length, 0.2, 2.5),
+            cube,
+            te(stone, 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        );
+        wall.parent_id = floor;
+        wall.update_flags &= !OBJECT_YOU_OWNER;
+        objects.push(wall);
+    }
+    NetEvent::ObjectUpdates { handle: HANDLE, objects }
+}
+
+/// HGE_DEMO_MAP=mini,marks,voice: the friend level with us and the
+/// resident beside them speak in turn, a few words then a pause, for the
+/// ring the maps draw around the dot of who speaks.
+pub fn minimap_voice(levels: &mut std::collections::HashMap<Uuid, (f32, bool)>, time: f64) {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = ON.get_or_init(|| std::env::var("HGE_DEMO_MAP").is_ok_and(|words| words.split(',').any(|word| word.trim() == "voice")));
+    if !*on {
+        return;
+    }
+    let time = time as f32;
+    for (turn, id) in [DEMO_FRIEND, u(0x327711)].into_iter().enumerate() {
+        let speaking = (time * 0.2 + turn as f32 * 0.5).fract() < 0.55;
+        let level = if speaking {
+            0.3 + 0.35 * (time * 7.0 + turn as f32).sin().abs()
+        } else {
+            0.0
+        };
+        levels.insert(id, (level, speaking));
+    }
+}
+
+/// The local ids of `minimap_prim_event`'s objects.
+const MINIMAP_PRIM_IDS: std::ops::Range<u32> = 9800..9840;
+
+/// HGE_DEMO_MAP=mini,prims,surround: a region surround of old around
+/// `center`, as in #6337: three megaprims of 640 by 340 m, past what a prim
+/// can be built with, overlapping over the estate, flat under the land and
+/// the water (`lowest_ground`). The maps leave them out as scenery: drawn,
+/// their see-through layers covered the whole map in grey.
+pub fn minimap_surround_event(center: Vec3) -> NetEvent {
+    use crate::ui::context::flags::OBJECT_YOU_OWNER;
+    let cube = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 0, 0);
+    let (east_west, north_south) = (Vec3::new(640.0, 340.0, 1.0), Vec3::new(340.0, 640.0, 1.0));
+    // the plaza stands well over the lagoon: under the plaza is not under
+    // the ground
+    let top = lowest_ground() - 3.0;
+    // (east, north) of the centre: each centre within the region
+    let pieces = [((-100.0, 0.0), north_south), ((100.0, 0.0), north_south), ((0.0, 100.0), east_west)];
+    let objects = pieces
+        .into_iter()
+        .zip(MINIMAP_SURROUND_IDS)
+        .map(|((at, size), id)| {
+            let pos = Vec3::new(center.x + at.0, center.y + at.1, top - size.z * 0.5);
+            let mut o = prim(
+                id,
+                pos,
+                Quat::IDENTITY,
+                size,
+                cube,
+                te([0.55, 0.6, 0.5, 1.0], 0, false, 0.0),
+                ExtraParams::default(),
+                "",
+            );
+            o.update_flags &= !OBJECT_YOU_OWNER;
+            o
+        })
+        .collect();
+    NetEvent::ObjectUpdates { handle: HANDLE, objects }
+}
+
+/// The local ids of `minimap_surround_event`'s objects, after those of
+/// `demo_map_meshes`.
+const MINIMAP_SURROUND_IDS: std::ops::Range<u32> = 9860..9863;
+
+/// The lowest ground of the demo region, the lagoon's bottom: the terrain
+/// (`height`) every 4 m, finer than its dunes.
+fn lowest_ground() -> f32 {
+    (0..=64)
+        .flat_map(|i| (0..=64).map(move |j| height(i as f32 * 4.0, j as f32 * 4.0)))
+        .fold(f32::INFINITY, f32::min)
+}
+
+#[cfg(test)]
+mod minimap_prim_tests {
+    use super::*;
+
+    /// Every kind the maps tell apart is there, near the centre, the roof
+    /// over our head and the platform far above it.
+    #[test]
+    fn the_prims_scenario_holds_every_kind_of_prim_the_maps_tell_apart() {
+        use crate::ui::context::flags::{OBJECT_GROUP_OWNED, OBJECT_YOU_OWNER, SCRIPTED};
+        let center = Vec3::new(132.0, 126.0, 22.0);
+        let NetEvent::ObjectUpdates { handle, objects } = minimap_prim_event(center) else {
+            panic!("object updates expected");
+        };
+        assert_eq!(handle, HANDLE);
+        assert!(
+            objects
+                .iter()
+                .all(|o| MINIMAP_PRIM_IDS.contains(&o.local_id) && o.pcode == LL_PCODE_VOLUME)
+        );
+        let ids: std::collections::HashSet<u32> = objects.iter().map(|o| o.local_id).collect();
+        assert_eq!(ids.len(), objects.len());
+        let count = |keep: &dyn Fn(&ObjectUpdate) -> bool| objects.iter().filter(|o| keep(o)).count();
+        let owner = |o: &ObjectUpdate| o.update_flags & (OBJECT_YOU_OWNER | OBJECT_GROUP_OWNED);
+        assert_eq!(count(&|o| owner(o) == OBJECT_YOU_OWNER), 2);
+        assert_eq!(count(&|o| owner(o) == (OBJECT_YOU_OWNER | OBJECT_GROUP_OWNED)), 1);
+        assert_eq!(count(&|o| o.update_flags & SCRIPTED != 0), 1);
+        assert_eq!(count(&|o| o.update_flags & crate::build::edits::FLAGS_USE_PHYSICS != 0), 1);
+        assert_eq!(count(&|o| o.update_flags & crate::build::edits::FLAGS_PHANTOM != 0), 1);
+        assert_eq!(count(&|o| o.volume.profile.curve_type == LL_PCODE_PROFILE_CIRCLE), 2);
+        assert_eq!(count(&|o| o.volume.profile.curve_type == LL_PCODE_PROFILE_CIRCLE_HALF), 3);
+        // the cabin: four walls linked to its floor, none large enough
+        // alone for the maps, the five of them spanning more than that
+        let walls: Vec<&ObjectUpdate> = objects.iter().filter(|o| o.parent_id != 0).collect();
+        assert_eq!(walls.len(), 4);
+        let floor = objects
+            .iter()
+            .find(|o| o.local_id == walls[0].parent_id)
+            .expect("the cabin's floor");
+        assert!(walls.iter().all(|o| o.parent_id == floor.local_id && owner(o) == 0));
+        assert!(
+            walls
+                .iter()
+                .chain([&floor])
+                .all(|o| o.scale.length() <= 7.5 && o.scale.length() > 1.5)
+        );
+        let across = walls
+            .iter()
+            .map(|o| o.position.truncate().length() + o.scale.x * 0.5)
+            .fold(0.0, f32::max);
+        assert!(across * 2.0 > 7.5);
+        // someone's other objects are all large enough for the maps
+        let others = |o: &ObjectUpdate| {
+            owner(o) == 0
+                && o.update_flags & (SCRIPTED | crate::build::edits::FLAGS_USE_PHYSICS) == 0
+                && o.parent_id == 0
+                && o.local_id != floor.local_id
+        };
+        assert!(objects.iter().filter(|o| others(o)).all(|o| o.scale.length() > 7.5));
+        // the roof starts over our head, the platform far above it
+        let overhead = count(&|o| o.parent_id == 0 && o.position.z - o.scale.z * 0.5 > center.z + 2.0);
+        assert_eq!(overhead, 2);
+        let roots = || objects.iter().filter(|o| o.parent_id == 0);
+        assert!(roots().all(|o| o.position.truncate().distance(center.truncate()) < 45.0));
+    }
+
+    /// The surround is scenery to the maps, over the estate and under its
+    /// land and water, each piece rooted within the region.
+    #[test]
+    fn the_surround_scenario_is_scenery_over_the_estate() {
+        let center = Vec3::new(132.0, 126.0, 22.0);
+        let NetEvent::ObjectUpdates { handle, objects } = minimap_surround_event(center) else {
+            panic!("object updates expected");
+        };
+        assert_eq!(handle, HANDLE);
+        assert_eq!(objects.len(), 3);
+        for o in &objects {
+            assert!(MINIMAP_SURROUND_IDS.contains(&o.local_id) && o.parent_id == 0);
+            assert!(o.scale.max_element() > crate::build::MAX_PRIM_SCALE);
+            let off = (center.truncate() - o.position.truncate()).abs();
+            assert!(off.cmple(o.scale.truncate() * 0.5).all(), "{:?}", o.position);
+            // under the lagoon's bottom and its water (at 20 m)
+            let top = o.position.z + o.scale.z * 0.5;
+            assert!(top < lowest_ground() && top < 20.0, "{top}");
+            assert!((0.0..256.0).contains(&o.position.x) && (0.0..256.0).contains(&o.position.y));
+        }
+    }
+}
+
+#[cfg(test)]
+mod minimap_mark_tests {
+    use super::*;
+
+    /// Three friends of the demo's list and three others, each trio level
+    /// with us, above and below, every height known.
+    #[test]
+    fn the_marks_scenario_places_a_friend_and_another_resident_at_each_height() {
+        let center = Vec3::new(132.0, 126.0, 22.0);
+        let NetEvent::CoarseLocations { handle, positions } = minimap_mark_event(center) else {
+            panic!("coarse locations expected");
+        };
+        assert_eq!(handle, HANDLE);
+        let side = |z: f32| ((z - center.z) / 7.0).clamp(-1.0, 1.0) as i32;
+        let sides: Vec<(bool, i32)> = positions
+            .iter()
+            .map(|(id, pos)| ((100..104).any(|n| u(n) == *id), side(pos.z)))
+            .collect();
+        assert_eq!(sides, [(true, 0), (true, 1), (true, -1), (false, 0), (false, 1), (false, -1)]);
+        assert!(positions.iter().all(|(_, pos)| pos.z > 0.0 && pos.z < 1020.0));
+        assert!(positions.iter().all(|(_, pos)| pos.truncate().distance(center.truncate()) < 20.0));
+    }
+}
+
+#[cfg(test)]
+mod minimap_name_tests {
+    use super::*;
+    use hge_net::NetCommand;
+
+    #[test]
+    fn mini_map_name_replies_preserve_both_seeded_residents_in_either_request_order() {
+        let (west, east) = (u(0x327701), u(0x327702));
+        let expected = [
+            (west, "Luna", "Luna ✦", "luna.example"),
+            (east, "Orion", "Orion ✦", "orion.example"),
+        ];
+        let check_names = |world: &crate::world::World| {
+            for (id, first, display, username) in expected {
+                let name = world.social.avatar_names.get(&id).expect("seeded resident");
+                assert_eq!((name.legacy_first.as_str(), name.legacy_last.as_str()), (first, "Example"));
+                assert_eq!((name.display_name.as_str(), name.username.as_str()), (display, username));
+            }
+        };
+        for display_first in [false, true] {
+            let mut world = crate::world::World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+            for event in minimap_name_events(Vec3::ZERO) {
+                world.apply(event);
+            }
+            check_names(&world);
+            let mut commands = [
+                NetCommand::RequestNames(vec![east, west]),
+                NetCommand::RequestDisplayNames(vec![west, east]),
+            ];
+            if display_first {
+                commands.reverse();
+            }
+            for command in commands {
+                for reply in demo_reply(&command) {
+                    world.apply(reply);
+                }
+                check_names(&world);
+            }
+            for (id, first, _, _) in expected {
+                assert_eq!(world.social.names[&id], format!("{first} Example"));
+            }
+        }
+    }
+}
+
 /// HGE_DEMO_RADAR: residents around us for the radar of the People
 /// window, at every kind of range (chat, shout, farther, unknown altitude);
 /// with `left_behind`, three more in `RADAR_LEFT_REGION`.
@@ -2674,7 +3762,7 @@ fn demo_profile(id: Uuid) -> hge_net::AvatarProfile {
         p.groups = groups.into_iter().take(1).collect();
     } else if id == DEMO_FRIEND {
         // the friend of the profile mock-up: a place link and a web link in
-        // About, a partner, a group we are not in, three favorite places
+        // About, a partner, a group we are not in, three picks
         let region = hge_i18n::tr!("common-boreal-lagoon");
         let slurl = format!("http://maps.secondlife.com/secondlife/{}/128/64/22", url_path(region));
         p.sl_about = hge_i18n::tr!("demo-nova-about", slurl = slurl);
@@ -2720,12 +3808,80 @@ fn demo_profile(id: Uuid) -> hge_net::AvatarProfile {
 /// A group of the demo friend's profile that we are not in.
 const DEMO_FIREFLIES: Uuid = Uuid::from_u128(0x6E00_0000_0000_0000_0000_0000_0000_0010);
 
-/// The favorite places of the demo profiles and their snapshots.
+/// The picks of the demo profiles and their snapshots.
 const DEMO_PICKS: [(Uuid, Uuid); 3] = [
     (Uuid::from_u128(0x91C0_0001), demo_snapshot(1)),
     (Uuid::from_u128(0x91C0_0003), demo_snapshot(3)),
     (Uuid::from_u128(0x91C0_0002), demo_snapshot(2)),
 ];
+
+pub fn slow_pick_reply() -> bool {
+    std::env::var("HGE_DEMO_PROFILE").is_ok_and(|v| v.split(':').any(|part| part == "slow-pick"))
+}
+
+/// A profile opened again in the demo keeps its saved picks. As on a grid,
+/// a read after Set Location returns the parcel at the saved coordinates.
+pub fn saved_profile_picks(profiles: &crate::world::profiles::Profiles, owner: Uuid, event: &mut NetEvent) {
+    match event {
+        NetEvent::AvatarProfile(profile) if profile.id == owner => {
+            if let Some(known) = profiles.get(&profile.id).filter(|p| !p.legacy) {
+                profile.picks.clone_from(&known.picks);
+            }
+        }
+        NetEvent::PickInfo(pick) if pick.creator == owner => {
+            if let Some(saved) = profiles.picks.get(&pick.id).filter(|p| p.creator == pick.creator) {
+                (**pick).clone_from(saved);
+                if pick.parcel.is_nil() {
+                    let (handle, _) = crate::world::place_details::remote_request_at(pick.pos_global);
+                    if let Ok(parcel) = place::parcel_id(handle)
+                        && let Some(NetEvent::ParcelInfo(info)) = place::parcel_info(parcel)
+                    {
+                        pick.parcel = parcel;
+                        pick.sim_name = info.sim_name;
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod profile_pick_tests {
+    use super::*;
+
+    #[test]
+    fn saved_demo_pick_uses_the_parcel_at_its_location_and_reopens_in_its_owners_list() {
+        let owner = DEMO_AGENT;
+        let mut profiles = crate::world::profiles::Profiles::default();
+        profiles.insert(demo_profile(owner));
+        let id = Uuid::from_u128(99);
+        let saved = hge_net::PickInfo {
+            id,
+            name: "New pick".into(),
+            desc: "Typed before reopening".into(),
+            pos_global: glam::DVec3::new(256_280.0, 256_040.0, 30.0),
+            ..Default::default()
+        };
+        profiles.pick_saved(owner, saved.clone());
+        let mut answer = demo_reply(&hge_net::NetCommand::PickInfoRequest { creator: owner, pick: id })
+            .pop()
+            .unwrap();
+        saved_profile_picks(&profiles, owner, &mut answer);
+        let NetEvent::PickInfo(info) = answer else {
+            panic!("expected the pick")
+        };
+        assert_eq!(info.parcel, place::parcel_id(hge_net::origin_to_handle(256_256, 256_000)).unwrap());
+        assert_ne!(info.parcel, land::PARCEL_UUID);
+        assert_eq!(
+            (info.pos_global, info.name.as_str(), info.desc.as_str()),
+            (saved.pos_global, "New pick", "Typed before reopening")
+        );
+        let mut profile = NetEvent::AvatarProfile(Box::new(demo_profile(owner)));
+        saved_profile_picks(&profiles, owner, &mut profile);
+        assert!(matches!(profile, NetEvent::AvatarProfile(p) if p.picks.iter().any(|(pick, name)| *pick == id && name == "New pick")));
+    }
+}
 
 fn demo_pick_name(pick: Uuid) -> &'static str {
     match pick.as_u128() & 0xF {
@@ -2748,7 +3904,7 @@ fn url_path(name: &str) -> String {
     out
 }
 
-/// A demo snapshot (favorite places, classifieds, the first life picture):
+/// A demo snapshot (picks, classifieds, the first life picture):
 /// `0x5A90…n`.
 pub const fn demo_snapshot(n: u128) -> Uuid {
     Uuid::from_u128(0x5A90_0000_0000_0000_0000_0000_0000_0000 | n)
@@ -2757,7 +3913,7 @@ pub const fn demo_snapshot(n: u128) -> Uuid {
 /// The demo first life picture.
 const DEMO_FIRST_LIFE: Uuid = demo_snapshot(6);
 
-/// The snapshot of a demo favorite place, classified or first life: a sky
+/// The snapshot of a demo pick, classified or first life: a sky
 /// gradient over three colors (the mock-up's pictures), 128 x 80.
 fn pick_snapshot(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
     const SKIES: [[[f32; 3]; 3]; 6] = [
@@ -2828,6 +3984,15 @@ pub struct OfferCardScene {
     pub reject: bool,
 }
 
+/// `HGE_DEMO_INVENTORY=new-account` (#5057): the inventory of a new
+/// account, without the Trash, Landmarks, Favorites and Materials folders
+/// the grid leaves to the viewer; the viewer creates them after login
+/// (`Inventory::take_common_folders`), with Calling Cards, Current Outfit,
+/// Settings and Received Items, which the demo never lists.
+pub fn new_account() -> bool {
+    std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| mode == "new-account")
+}
+
 pub fn offer_card_scene() -> Option<OfferCardScene> {
     let mode = std::env::var("HGE_DEMO_INVENTORY").ok()?;
     let rest = mode.strip_prefix("offer-card")?;
@@ -2881,6 +4046,7 @@ pub fn task_offer_delivery(command: &hge_net::NetCommand, owner: Uuid) -> Option
     };
     let parent = Uuid::from_slice(bucket).ok()?;
     Some(NetEvent::InventoryUpdated {
+        bulk: false,
         folders: Vec::new(),
         items: vec![hge_net::inventory::InvItem {
             id: DEMO_TASK_GIFT,
@@ -2939,6 +4105,7 @@ fn demo_folder(f: Uuid, owner: Uuid) -> hge_net::inventory::FolderContents {
             everyone_mask: 0,
             next_owner_mask: 0,
             thumbnail: Uuid::nil(),
+            thumbnail_known: false,
             base_mask: 0x7fffffff,
             owner_mask: 0x7fffffff,
             last_owner: uuid::Uuid::nil(),
@@ -2970,6 +4137,8 @@ fn demo_folder(f: Uuid, owner: Uuid) -> hge_net::inventory::FolderContents {
 }
 
 pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
+    // HGE_DEMO_CHATLOG=service:recvim: the service keeps what we send Nova
+    chatlog::keep_sent(cmd);
     if let hge_net::NetCommand::FetchInventoryOrphans { request } = cmd {
         let contents = if std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| mode == "lost") {
             crate::world::inventory::demo::lost_reply(DEMO_AGENT)
@@ -3006,21 +4175,19 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
     if let Some(events) = social_menu::reply(cmd) {
         return events;
     }
+    if let Some(events) = pose_stand::reply(cmd) {
+        return events;
+    }
     match cmd {
         // a lure accepted offline: the teleport starts, then has nowhere to go
         hge_net::NetCommand::AcceptLure { .. } => vec![
             NetEvent::TeleportStarted { flags: 0 },
-            NetEvent::TeleportFailed {
-                reason: hge_i18n::tr!("demo-no-teleport-offline").into(),
-            },
+            NetEvent::viewer_teleport_failed(hge_i18n::tr!("demo-no-teleport-offline")),
         ],
         hge_net::NetCommand::AgentAnimation { anim, start: false }
             if *anim == SEAT_ANIM
                 || (*anim == CROWD_DANCE_ANIM
-                    && matches!(
-                        std::env::var("HGE_DEMO_WORN").as_deref(),
-                        Ok("temporary-detach" | "temporary-drop")
-                    )) =>
+                    && matches!(std::env::var("HGE_DEMO_WORN").as_deref(), Ok("temporary-detach" | "temporary-drop"))) =>
         {
             vec![NetEvent::AvatarAnimations {
                 avatar: DEMO_AGENT,
@@ -3041,6 +4208,12 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
             vec![NetEvent::Names(
                 ids.iter()
                     .map(|id| {
+                        if let Some((first, last, _)) = share::name(id) {
+                            return (*id, first, last);
+                        }
+                        if let Some(name) = minimap_name_for(id) {
+                            return (*id, name.legacy_first, name.legacy_last);
+                        }
                         if let Some((first, last, _)) = group::member_name(id) {
                             return (*id, first.to_owned(), last.to_owned());
                         }
@@ -3063,6 +4236,9 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                 names: ids
                     .iter()
                     .map(|id| {
+                        if let Some(name) = minimap_name_for(id) {
+                            return name;
+                        }
                         let glyphs = glyphs::resident(id);
                         let (first, last, dn) = if *id == DEMO_AGENT {
                             ("HGE", "Demo", "")
@@ -3078,6 +4254,13 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                             (first.as_str(), "Resident", sample.display_name)
                         } else {
                             names[(id.as_u128() & 0xFF) as usize % names.len()]
+                        };
+                        // HGE_DEMO_SHARE: Orion Example 001… override the cycle
+                        let owned = share::name(id);
+                        let (first, last, dn) = if let Some((ref f, ref l, ref d)) = owned {
+                            (f.as_str(), l.as_str(), d.as_str())
+                        } else {
+                            (first, last, dn)
                         };
                         let username = if last == "Resident" {
                             first.to_lowercase()
@@ -3177,6 +4360,7 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
             vec![NetEvent::InventoryTreeFetched {
                 request: *request,
                 result: Ok(out),
+                read_scope: None,
             }]
         }
         // block list: Violet Wolf, an object, a name and the chat of group 2
@@ -3241,7 +4425,8 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
             // scenario; the groups joined or left since are in the list
             let mut groups = vec![
                 hge_net::GroupMembership {
-                    powers: group::my_powers(),
+                    // with the land powers of HGE_DEMO_LAND's role
+                    powers: group::my_powers() | land::group_powers(DEMO_GROUP1),
                     contribution: group::MY_CONTRIBUTION,
                     ..g(DEMO_GROUP1, "HGE Builders", true)
                 },
@@ -3252,6 +4437,13 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                     // HGE_DEMO_CONV_MODERATE: a second group where we
                     // manage bans, for "Ban from all my groups"
                     powers: g(DEMO_GROUP2, "", false).powers
+                        // HGE_DEMO_GROUP_PROFILE=…:second: our abilities
+                        // of the first group, to write a notice in both
+                        | if group::second_group() == Some(DEMO_GROUP2) {
+                            group::my_powers()
+                        } else {
+                            0
+                        }
                         | if crate::ui::chat::moderation::demo_mode().is_some() {
                             hge_net::groups::powers::GROUP_BAN_ACCESS
                         } else {
@@ -3266,11 +4458,26 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
             ];
             // HGE_DEMO_GROUPS=many: exercise the Conversations group
             // picker with more entries than fit in its submenu.
-            if std::env::var("HGE_DEMO_GROUPS").is_ok_and(|mode| mode == "many") {
-                groups.extend((0..64).map(|i| {
-                    let id = Uuid::from_u128(0x6E00_0000_0000_0000_0000_0000_0000_1000 + i);
+            match std::env::var("HGE_DEMO_GROUPS").as_deref() {
+                Ok("many") => groups.extend((0..64).map(|i| {
+                    let id = Uuid::from_u128(group::MANY_GROUPS + i);
                     g(id, &format!("Demo group {:02}", i + 1), true)
-                }));
+                })),
+                // HGE_DEMO_GROUPS=150: the grid's most, two in three
+                // with our abilities of the first group, to copy a notice
+                // to many groups
+                Ok("150") => {
+                    let room = group::MAX_GROUPS.saturating_sub(groups.len()) as u128;
+                    groups.extend((0..room).map(|i| {
+                        let id = Uuid::from_u128(group::MANY_GROUPS + i);
+                        let mut m = g(id, &format!("Demo group {:03}", i + 1), true);
+                        if group::many_group_sends(id) {
+                            m.powers |= group::my_powers();
+                        }
+                        m
+                    }));
+                }
+                _ => {}
             }
             if !group::adjust_groups(&mut groups) {
                 return vec![NetEvent::Groups(groups)];
@@ -3406,12 +4613,7 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                         hge_llsd::llsd_map! { "from_id" => from, "from" => name, "message" => text, "time" => t as f64 }
                     };
                     let history = hge_llsd::Llsd::Array(vec![
-                        line(
-                            DEMO_TESS,
-                            "Tess Touch",
-                            hge_i18n::tr!("demo-has-anyone-seen-the-new-eep-sky"),
-                            3600,
-                        ),
+                        line(DEMO_TESS, "Tess Touch", hge_i18n::tr!("demo-has-anyone-seen-the-new-eep-sky"), 3600),
                         line(
                             DEMO_LOUP,
                             hge_i18n::tr!("demo-violet-wolf"),
@@ -3439,8 +4641,12 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
         hge_net::NetCommand::Call { method, session, .. } => calls::reply(method.clone(), *session),
         // the request made once after login: what the grid kept while we
         // were away (HGE_DEMO_CHATLOG=offline), else nothing
+        // HGE_DEMO_CHATLOG=service: the Chat Service's list and pages
+        hge_net::NetCommand::ChatServiceRequest { id, url, body } => {
+            vec![chatlog::service_reply(DEMO_AGENT, *id, url, body.as_ref())]
+        }
         hge_net::NetCommand::RequestOfflineMessages => match chatlog::mode() {
-            Some(chatlog::Mode::Offline) => chatlog::offline_messages(DEMO_AGENT),
+            Some(chatlog::Mode::Offline | chatlog::Mode::Service) => chatlog::offline_messages(DEMO_AGENT),
             // HGE_DEMO_CONV_OPTIONS: Orion's and a group's
             _ if conv_options::scene().is_some() => conv_options::offline_messages(DEMO_AGENT),
             _ => Vec::new(),
@@ -3581,6 +4787,12 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                 .filter(|s| (*min_x..=*max_x).contains(&s.0) && (*min_y..=*max_y).contains(&s.1))
                 .map(|s| map_block(s.0, s.1, s.2, s.3))
                 .collect();
+            let known = blocks.len();
+            for (x, y) in far_terrain::sims(*min_x..=*max_x, *min_y..=*max_y) {
+                if !blocks[..known].iter().any(|b| (b.x, b.y) == (x, y)) {
+                    blocks.push(map_block(x, y, &format!("Far {x} {y}"), 13));
+                }
+            }
             if *null_sims && blocks.is_empty() {
                 blocks.push(map_block(*min_x, *min_y, "", 255));
             }
@@ -3795,6 +5007,8 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                     camera_eye: Vec3::ZERO,
                     camera_at: Vec3::ZERO,
                     force_mouselook: false,
+                    auto_pilot: false,
+                    sit_rotation: Quat::IDENTITY,
                 },
                 NetEvent::ObjectUpdates {
                     handle: HANDLE,
@@ -3862,6 +5076,8 @@ pub fn sit_on_prim(local_id: u32, full_id: Uuid, size: Vec3) -> Vec<NetEvent> {
             camera_eye: Vec3::ZERO,
             camera_at: Vec3::ZERO,
             force_mouselook: false,
+            auto_pilot: false,
+            sit_rotation: Quat::IDENTITY,
         },
         NetEvent::ObjectUpdates {
             handle: HANDLE,
@@ -4077,14 +5293,7 @@ pub fn action_events() -> Vec<NetEvent> {
         table.position.z = floor_at(138.0, 126.0) + 0.7;
         table.volume = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 35000, 0);
         table.update_flags = 1 << 7;
-        let mut chair = action_object(
-            986,
-            1,
-            138.0,
-            126.0,
-            [0.3, 0.75, 0.55, 1.0],
-            hge_i18n::tr!("demo-linked-child-sit"),
-        );
+        let mut chair = action_object(986, 1, 138.0, 126.0, [0.3, 0.75, 0.55, 1.0], hge_i18n::tr!("demo-linked-child-sit"));
         chair.parent_id = table.local_id;
         chair.position = Vec3::ZERO;
         chair.scale = Vec3::new(3.0, 3.0, 1.2);
@@ -4105,14 +5314,7 @@ pub fn action_events() -> Vec<NetEvent> {
             [0.35, 0.65, 0.8, 1.0],
             hge_i18n::tr!("demo-buy-copy-for-l-10"),
         ),
-        (
-            972,
-            3,
-            135.0,
-            130.0,
-            [0.3, 0.75, 0.55, 1.0],
-            hge_i18n::tr!("demo-pay-pay-object"),
-        ),
+        (972, 3, 135.0, 130.0, [0.3, 0.75, 0.55, 1.0], hge_i18n::tr!("demo-pay-pay-object")),
         (
             975,
             0,
@@ -4122,14 +5324,7 @@ pub fn action_events() -> Vec<NetEvent> {
             hge_i18n::tr!("status-none-touch-touch"),
         ),
         (976, 4, 138.0, 134.0, [0.8, 0.7, 0.4, 1.0], hge_i18n::tr!("demo-open-contents")),
-        (
-            977,
-            5,
-            142.0,
-            122.0,
-            [0.3, 0.65, 0.7, 1.0],
-            hge_i18n::tr!("extra-play-play-pause"),
-        ),
+        (977, 5, 142.0, 122.0, [0.3, 0.65, 0.7, 1.0], hge_i18n::tr!("extra-play-play-pause")),
         (
             978,
             6,
@@ -4302,8 +5497,59 @@ pub fn complex_face_selection_events() -> Vec<NetEvent> {
     events
 }
 
-/// HGE_DEMO_BAN: the south-east lot (x >= 192 m, y < 64 m) is banned.
-pub fn ban_collision() -> NetEvent {
+/// `HGE_DEMO_BUILD=faces-mapping`: the three surfaces of
+/// `face_selection_events`, each textured with its own mapping, for the
+/// face-select pattern (#2505): A with the tiles repeated 3 x 2, offset
+/// (0.25, 0.1) and turned 30 degrees; A2 stretched, in planar mapping,
+/// repeated 2 x 2 and turned 15 degrees; B a PBR material whose base color
+/// is repeated 2 x 3, offset (0.2, 0.1) and turned 0.6 radian.
+pub fn face_mapping_events() -> Vec<NetEvent> {
+    let mut events = face_selection_events(false);
+    for event in &mut events {
+        if let NetEvent::ObjectUpdates { objects, .. } = event {
+            for object in objects {
+                let Some(te) = object.texture_entry.as_mut() else {
+                    continue;
+                };
+                for f in Arc::make_mut(te).faces.iter_mut() {
+                    f.color = [1.0, 1.0, 1.0, 1.0];
+                    f.texture = TEX_TILES;
+                    match object.local_id {
+                        99620 => {
+                            (f.scale_s, f.scale_t) = (3.0, 2.0);
+                            (f.offset_s, f.offset_t) = (0.25, 0.1);
+                            f.rotation = 30f32.to_radians();
+                        }
+                        99621 => {
+                            // TEM_TEX_GEN_PLANAR (LLTextureEntry)
+                            f.media_flags = 0x02;
+                            (f.scale_s, f.scale_t) = (2.0, 2.0);
+                            f.rotation = 15f32.to_radians();
+                        }
+                        _ => f.texture = BLANK_TEXTURE,
+                    }
+                }
+                match object.local_id {
+                    99621 => object.scale = Vec3::new(2.0, 3.0, 1.5),
+                    99622 => object.extra.render_materials = (0..6).map(|f| (f, MAT_PBR_FACE_MAPPED)).collect(),
+                    _ => {}
+                }
+            }
+        }
+    }
+    events
+}
+
+/// HGE_DEMO_BAN: the south-east lot (x >= 192 m, y < 64 m) refuses the
+/// agent: banned from it, or `group` (not in its group), `list` (not on its
+/// access list), `pass` (not on its list, and it sells passes).
+pub fn ban_collision(mode: &str) -> NetEvent {
+    let (kind, use_pass) = match mode.split(':').next().unwrap_or_default() {
+        "group" => (2, false),
+        "list" => (3, false),
+        "pass" => (3, true),
+        _ => (1, false),
+    };
     let mut bitmap = vec![0u8; 64 * 64 / 8];
     for j in 0..16usize {
         for i in 48..64usize {
@@ -4313,10 +5559,17 @@ pub fn ban_collision() -> NetEvent {
     }
     NetEvent::ParcelCollision {
         handle: HANDLE,
-        kind: 1,
-        use_pass: false,
+        kind,
+        use_pass,
         bitmap,
     }
+}
+
+/// HGE_DEMO_BAN=<reason>:<metres>: how far above where it stands our
+/// avatar is put in flight, along the wall.
+pub fn ban_lift(mode: &str) -> Option<f32> {
+    let metres = mode.split_once(':')?.1.trim().parse::<f32>().ok()?;
+    (metres.is_finite() && metres > 0.0).then(|| metres.min(4000.0))
 }
 
 /// Offline world map: (grid x, grid y, name, access).
@@ -4352,6 +5605,13 @@ fn map_block(x: u16, y: u16, name: &str, access: u8) -> hge_net::MapBlock {
 /// HGE_DEMO_TP_NO_ARRIVAL=1: the region never confirms a demo teleport.
 pub fn tp_no_arrival() -> bool {
     std::env::var_os("HGE_DEMO_TP_NO_ARRIVAL").is_some()
+}
+
+/// HGE_DEMO_NO_DIRECT_TELEPORT=1: the demo region forbids direct teleports
+/// (the follow window's "Teleport if stuck" is then held unless the avatar
+/// can manage the estate, HGE_DEMO_REGION=manage:…).
+pub fn no_direct_teleport() -> bool {
+    std::env::var_os("HGE_DEMO_NO_DIRECT_TELEPORT").is_some()
 }
 
 /// HGE_DEMO_TP_CANCEL=locked: the demo teleport's TeleportStart carries
@@ -4454,6 +5714,7 @@ fn caps() -> std::collections::HashMap<String, String> {
         .chain(sim_extras::caps())
         .chain(crate::build::demo_sim::caps())
         .chain(region::open_settings_caps())
+        .chain(chatlog::service_caps())
         .collect();
     if crate::world::inventory::demo::big().is_some_and(|big| big.fetch) {
         for (name, url) in [
@@ -4505,10 +5766,21 @@ pub fn events() -> Vec<NetEvent> {
         NetEvent::RegionHandshake(Arc::new(RegionInfo {
             handle: HANDLE,
             name: hge_i18n::tr!("common-hge-demo").into(),
-            region_id: Uuid::nil(),
+            // the Chat Service's context needs the region's id
+            region_id: if chatlog::mode() == Some(chatlog::Mode::Service) {
+                chatlog::SERVICE_REGION
+            } else {
+                Uuid::nil()
+            },
             water_height: 20.0,
             sim_access: 13,
-            region_flags: hge_net::region_flags::ALLOW_VOICE | home::region_flag(),
+            region_flags: hge_net::region_flags::ALLOW_VOICE
+                | home::region_flag()
+                | if no_direct_teleport() {
+                    0
+                } else {
+                    hge_net::region_flags::ALLOW_DIRECT_TELEPORT
+                },
             terrain_base: [Uuid::nil(); 4],
             terrain_detail: region::terrain_ids().unwrap_or([Uuid::nil(); 4]),
             terrain_start_height: region::terrain_start_height(),
@@ -4602,6 +5874,20 @@ pub fn events() -> Vec<NetEvent> {
         "",
     ));
     id += 1;
+    // a sign hanging in the air, which the far terrain's survey leaves out
+    if far_terrain::scenario().is_some() {
+        add(prim(
+            id,
+            Vec3::new(cx, cy, g(cx, cy) + 70.0),
+            Quat::IDENTITY,
+            Vec3::new(40.0, 40.0, 1.0),
+            boxp,
+            te([0.9, 0.1, 0.1, 1.0], 2, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+    }
     for k in 0..8 {
         let a = k as f32 / 8.0 * std::f32::consts::TAU;
         let (x, y) = (cx + a.cos() * 10.0, cy + a.sin() * 10.0);
@@ -4685,12 +5971,13 @@ pub fn events() -> Vec<NetEvent> {
         let across = Vec3::new(-yaw.sin(), yaw.cos(), 0.0);
         let center = Vec3::new(138.5, 125.5, 0.0);
         let floor = height(cx, cy) + 0.35;
+        let alpha = panel_alpha(std::env::var("HGE_DEMO_PANEL_ALPHA").ok().as_deref());
         for (k, (tex, mat, label)) in alpha_panels().iter().enumerate() {
             let p = center + across * ((k as f32 - 2.5) * 2.1);
             let mut t = TextureEntry::default();
             for f in t.faces.iter_mut() {
                 f.texture = *tex;
-                f.color = [1.0, 1.0, 1.0, 1.0];
+                f.color = [1.0, 1.0, 1.0, alpha];
                 f.material_id = mat.unwrap_or(Uuid::nil());
             }
             add(prim(
@@ -4791,6 +6078,24 @@ pub fn events() -> Vec<NetEvent> {
     // ordinary point light (fixed ids). The first lights the wall through
     // its image; the ground stays dark outside the frustums. `point`: the
     // projectors without their texture, as plain point lights, to compare.
+    // HGE_DEMO_FOG: the fog scenario's props (demo_fog.rs)
+    for o in fog::objects() {
+        add(o);
+    }
+    // HGE_DEMO_PLACED_LIGHTS=texture…: a pale wall behind our avatar, seen
+    // from the photo mode's camera, for a studio spot's texture to be seen on
+    if std::env::var("HGE_DEMO_PLACED_LIGHTS").is_ok_and(|v| v.starts_with("texture")) {
+        add(prim(
+            9719,
+            Vec3::new(134.65, 127.32, height(cx, cy) + 2.6),
+            Quat::from_rotation_z(26.5f32.to_radians()),
+            Vec3::new(0.2, 8.0, 4.5),
+            boxp,
+            te([0.82, 0.82, 0.82, 1.0], 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+    }
     if let Ok(mode) = std::env::var("HGE_DEMO_PROJECTOR") {
         let floor = height(cx, cy) + 0.35;
         let wall = [0.82, 0.82, 0.82, 1.0];
@@ -5098,6 +6403,17 @@ pub fn events() -> Vec<NetEvent> {
             }
         }
     }
+    // HGE_DEMO_EDGE_FADE: objects of every kind from near to far
+    for (pos, scale, kind) in edge_fade::objects(height) {
+        let (volume, look) = match kind {
+            edge_fade::Kind::Box => (boxp, te([0.75, 0.5, 0.3, 1.0], 0, false, 0.0)),
+            edge_fade::Kind::Round => (cyl, te([0.35, 0.6, 0.4, 1.0], 1, false, 0.0)),
+            edge_fade::Kind::Glass => (boxp, te([0.4, 0.6, 0.9, 0.45], 0, false, 0.0)),
+            edge_fade::Kind::Lamp => (sphere, te([1.0, 0.9, 0.6, 1.0], 0, true, 0.3)),
+        };
+        add(prim(id, pos, Quat::IDENTITY, scale, volume, look, ExtraParams::default(), ""));
+        id += 1;
+    }
     // HGE_DEMO_OVERDRAW=<n>: overdraw test, n rows of opaque walls (12
     // if the value is not a number) one behind another east of the plaza,
     // each taller than the one in front, sent from the farthest to the
@@ -5159,6 +6475,172 @@ pub fn events() -> Vec<NetEvent> {
             ));
             id += 1;
         }
+    }
+    // HGE_DEMO_SATIN=1: satin metal (PBR, metallic 1) ahead of the start
+    // position, for the glossy ray-traced reflections (rt_reflect.wgsl
+    // `cs_gloss`): five strips on the ground from a roughness of 0.15 to
+    // 0.55, the nearest the smoothest, which blur what stands beyond them
+    // more and more, a normal map's bumps on half of each; and a window
+    // frame of thin dark bars (a roughness of 0.35), which stay dark
+    if let Ok(satin) = std::env::var("HGE_DEMO_SATIN") {
+        // `room`: inside the closed room of HGE_DEMO_PROBE_ROOM, with an
+        // upright satin panel that faces the start position: what it
+        // mirrors stands behind the camera, lit by the room and not the sky
+        let room = satin.trim() == "room";
+        let (bx, by, floor) = if room {
+            (101.5, 100.0, height(100.0, 100.0) + 0.2)
+        } else {
+            (134.0, 126.0, height(cx, cy) + 0.35)
+        };
+        let metal = |id: u32, pos: Vec3, scale: Vec3, mat: Uuid| {
+            let mut t = TextureEntry::default();
+            for f in t.faces.iter_mut() {
+                f.texture = BLANK_TEXTURE;
+                f.color = [1.0, 1.0, 1.0, 1.0];
+            }
+            prim(
+                id,
+                pos,
+                Quat::IDENTITY,
+                scale,
+                boxp,
+                Arc::new(t),
+                ExtraParams {
+                    render_materials: (0..6).map(|f| (f, mat)).collect(),
+                    ..Default::default()
+                },
+                "",
+            )
+        };
+        for (k, (plain, bumpy)) in MAT_PBR_SATIN.into_iter().zip(MAT_PBR_SATIN_BUMPS).enumerate() {
+            let x = bx + 1.1 * k as f32;
+            for (y, mat) in [(by - 1.25, plain), (by + 1.25, bumpy)] {
+                add(metal(id, Vec3::new(x, y, floor + 0.03), Vec3::new(1.0, 2.5, 0.06), mat));
+                id += 1;
+            }
+        }
+        if room {
+            add(metal(
+                id,
+                Vec3::new(bx + 6.0, by, floor + 1.3),
+                Vec3::new(0.1, 5.0, 2.4),
+                MAT_PBR_SATIN[1],
+            ));
+            id += 1;
+        }
+        // the frame: two posts, three rails
+        let (fx, fy, fz) = (bx + 1.0, by - 3.8, floor + 1.3);
+        for y in [-1.0, 1.0] {
+            add(metal(id, Vec3::new(fx, fy + y, fz), Vec3::new(0.06, 0.06, 2.6), MAT_PBR_SATIN_DARK));
+            id += 1;
+        }
+        for z in [-1.27, 0.0, 1.27] {
+            add(metal(id, Vec3::new(fx, fy, fz + z), Vec3::new(0.06, 2.0, 0.06), MAT_PBR_SATIN_DARK));
+            id += 1;
+        }
+    }
+    // HGE_DEMO_GLOSSY_BUMPS=1: an upright polished panel (PBR, roughness
+    // 0.05) with the bump normal map, seen along its face from the start
+    // position: the far slope of each bump turns its mirror ray into the
+    // panel (rt_reflect.wgsl `kept_above`)
+    if std::env::var_os("HGE_DEMO_GLOSSY_BUMPS").is_some() {
+        let floor = height(cx, cy) + 0.35;
+        let mut t = TextureEntry::default();
+        for f in t.faces.iter_mut() {
+            f.texture = BLANK_TEXTURE;
+            f.color = [1.0, 1.0, 1.0, 1.0];
+        }
+        add(prim(
+            id,
+            Vec3::new(136.5, 127.3, floor + 1.5),
+            Quat::IDENTITY,
+            Vec3::new(7.0, 0.1, 3.0),
+            boxp,
+            Arc::new(t),
+            ExtraParams {
+                render_materials: (0..6).map(|f| (f, MAT_PBR_GLOSSY_BUMPS)).collect(),
+                ..Default::default()
+            },
+            "",
+        ));
+        id += 1;
+    }
+    // HGE_DEMO_CHROME_RIM=1: 4 m ahead of HGE_DEMO_POS="x,y" (default
+    // an open place, 80,100) along the start view, a dark upright panel
+    // facing it and a polished rod (PBR metal, roughness 0.05) half sunk
+    // into it, a degree off the level so that its edges cross the pixels'
+    // rows: the rim of a mirror against a dark body, as a vehicle's
+    // moulding (taa.wgsl `STILL_SIGMA`, rt_reflect.wgsl `FACING_MIN`,
+    // object.wgsl `own_roughness`)
+    if std::env::var_os("HGE_DEMO_CHROME_RIM").is_some() {
+        let eye = std::env::var("HGE_DEMO_POS")
+            .ok()
+            .map(|v| v.split(',').filter_map(|s| s.trim().parse::<f32>().ok()).collect::<Vec<_>>())
+            .filter(|p| p.len() >= 2)
+            .map_or(Vec3::new(80.0, 100.0, 0.0), |p| Vec3::new(p[0], p[1], 0.0));
+        let look = Vec3::new(0.8, 0.4, 0.0).normalize();
+        let yaw = Quat::from_rotation_z(look.y.atan2(look.x));
+        let at = eye + look * 4.0;
+        let at = Vec3::new(at.x, at.y, height(at.x, at.y) + 1.3);
+        let mut dark = TextureEntry::default();
+        for f in dark.faces.iter_mut() {
+            f.texture = BLANK_TEXTURE;
+            f.color = [0.03, 0.03, 0.035, 1.0];
+        }
+        add(prim(
+            99770,
+            at,
+            yaw,
+            Vec3::new(0.2, 3.6, 2.2),
+            boxp,
+            Arc::new(dark),
+            ExtraParams::default(),
+            "",
+        ));
+        let mut white = TextureEntry::default();
+        for f in white.faces.iter_mut() {
+            f.texture = BLANK_TEXTURE;
+            f.color = [1.0, 1.0, 1.0, 1.0];
+        }
+        add(prim(
+            99771,
+            at - look * 0.1,
+            yaw * Quat::from_rotation_x(std::f32::consts::FRAC_PI_2 + 1f32.to_radians()),
+            Vec3::new(0.15, 0.15, 3.2),
+            shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, 100, 0, 0),
+            Arc::new(white),
+            ExtraParams {
+                render_materials: (0..3).map(|f| (f, MAT_PBR_METAL[0])).collect(),
+                ..Default::default()
+            },
+            "",
+        ));
+    }
+    // HGE_DEMO_PBR_MIXED=1: one cube with a white PBR metal on every face
+    // but 4, which keeps a red-tinted legacy texture, for Select face on a
+    // mixed prim (#4467): clicking the Blinn-Phong face 4 must leave the PBR
+    // faces rendering.
+    if std::env::var_os("HGE_DEMO_PBR_MIXED").is_some() {
+        let floor = height(cx, cy) + 0.35;
+        let mut t = TextureEntry::default();
+        for f in t.faces.iter_mut() {
+            // distinct from the metal's white, so the two modes read apart
+            f.texture = TEX_FRAMES;
+            f.color = [1.0, 0.25, 0.25, 1.0];
+        }
+        add(prim(
+            99750,
+            Vec3::new(136.2, 130.5, floor + 1.15),
+            Quat::IDENTITY,
+            Vec3::splat(1.6),
+            boxp,
+            Arc::new(t),
+            ExtraParams {
+                render_materials: [0, 1, 2, 3, 5].into_iter().map(|f| (f, MAT_PBR_METAL[0])).collect(),
+                ..Default::default()
+            },
+            "",
+        ));
     }
     // HGE_DEMO_PBR_OVERRIDE=1: two slabs with the same PBR material (one
     // tile over the whole face); the second one gets a GLTF material override
@@ -5420,6 +6902,121 @@ pub fn events() -> Vec<NetEvent> {
             id += 1;
         }
     }
+    // HGE_DEMO_STAINED_GLASS=sun|lamp: a canopy of three panes, red,
+    // green and blue at an alpha of 0.3, 0.5 and 0.7 (the panes of PR
+    // #3821's demo, circuskid), 2.2 m over a white slab ahead of the start
+    // position: with the shadows traced the light they let through colours
+    // the slab, each pane by mix(1, rgb, a) * (1 - a) (hge-render
+    // rt_common.wgsl `glass_passes`). `lamp` adds a white lamp 1.4 m over
+    // the middle pane, for the night (HGE_DEMO_TOD=4).
+    if let Ok(mode) = std::env::var("HGE_DEMO_STAINED_GLASS") {
+        let floor = height(cx, cy) + 0.35;
+        let (x, y) = (136.0, 130.0);
+        add(prim(
+            id,
+            Vec3::new(x, y, floor + 0.02),
+            Quat::IDENTITY,
+            Vec3::new(3.0, 5.0, 0.04),
+            boxp,
+            te([0.9, 0.9, 0.9, 1.0], 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+        for (k, color) in [[0.9, 0.1, 0.08, 0.3], [0.1, 0.8, 0.15, 0.5], [0.1, 0.25, 0.95, 0.7]]
+            .into_iter()
+            .enumerate()
+        {
+            add(prim(
+                id,
+                Vec3::new(x, y + (k as f32 - 1.0) * 1.3, floor + 2.2),
+                Quat::IDENTITY,
+                Vec3::new(1.2, 1.2, 0.02),
+                boxp,
+                te(color, 0, false, 0.0),
+                ExtraParams::default(),
+                "",
+            ));
+            id += 1;
+        }
+        if mode.trim() == "lamp" {
+            add(prim(
+                id,
+                Vec3::new(x, y, floor + 3.6),
+                Quat::IDENTITY,
+                Vec3::splat(0.2),
+                sphere,
+                te([1.0, 1.0, 1.0, 1.0], 0, true, 0.0),
+                ExtraParams {
+                    // (bright on the slab: a weak lamp's colour is lost in
+                    // the night's ambiance, which the panes do not colour)
+                    light: Some(LightParams {
+                        color: [1.0, 1.0, 1.0, 1.0],
+                        radius: 12.0,
+                        cutoff: 0.0,
+                        falloff: 0.0,
+                    }),
+                    ..Default::default()
+                },
+                "",
+            ));
+            id += 1;
+        }
+    }
+    // HGE_DEMO_LIGHT_PANEL=1: a ceiling light panel, 2.4 m square, 2.6 m
+    // over a white slab, its light at its middle, and a cube hung 1.2 m
+    // under one of its sides, inside the sphere that holds the panel: the
+    // traced rays pass the panel alone, so the cube casts on the slab;
+    // with HGE_RT_EMITTER=sphere they stop at the sphere and it casts
+    // nothing (hge-render rt_common.wgsl `shadows_but`). For the night
+    // (HGE_DEMO_TOD=4).
+    if std::env::var("HGE_DEMO_LIGHT_PANEL").is_ok() {
+        let floor = height(cx, cy) + 0.35;
+        let (x, y) = (136.0, 122.0);
+        add(prim(
+            id,
+            Vec3::new(x, y, floor + 0.02),
+            Quat::IDENTITY,
+            Vec3::new(5.0, 5.0, 0.04),
+            boxp,
+            te([0.9, 0.9, 0.9, 1.0], 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+        add(prim(
+            id,
+            Vec3::new(x, y, floor + 2.6),
+            Quat::IDENTITY,
+            Vec3::new(2.4, 2.4, 0.05),
+            boxp,
+            te([1.0, 1.0, 1.0, 1.0], 0, true, 0.0),
+            ExtraParams {
+                light: Some(LightParams {
+                    color: [0.8, 0.75, 0.68, 1.0],
+                    radius: 10.0,
+                    cutoff: 0.0,
+                    falloff: 0.0,
+                }),
+                ..Default::default()
+            },
+            "",
+        ));
+        id += 1;
+        // (1.34 m from the light, inside the panel's 1.7 m sphere; its
+        // shadow lands 1.3 m from the slab's middle)
+        add(prim(
+            id,
+            Vec3::new(x + 0.6, y, floor + 1.4),
+            Quat::IDENTITY,
+            Vec3::splat(0.3),
+            boxp,
+            te([0.8, 0.3, 0.2, 1.0], 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+    }
     // HGE_DEMO_TEXANIM=1: texture animations (llSetTextureAnim) on a row
     // of panels facing the start position, in place of the alpha panels
     if texanim {
@@ -5547,7 +7144,10 @@ pub fn events() -> Vec<NetEvent> {
                 || (mode == "smoke" && wind)
                 || (mode == "legacy" && !wind)
                 || mode == "leash"
+                || mode == "track"
                 || (mode == "worn" && wind)
+                || mode == "aura"
+                || mode == "crowd"
             {
                 continue;
             }
@@ -5608,6 +7208,49 @@ pub fn events() -> Vec<NetEvent> {
             add(collar);
             id += 1;
         }
+        if mode == "aura" || mode == "crowd" {
+            // an aura worn on our avatar's chest, its particles against the
+            // body and the ground (no soft fade, as in the Legacy Viewer);
+            // `crowd`: amid more fountains than the particle limit allows
+            let mut o = prim(
+                id,
+                Vec3::ZERO,
+                Quat::IDENTITY,
+                Vec3::splat(0.05),
+                boxp,
+                te([1.0, 1.0, 1.0, 0.0], 0, false, 0.0),
+                ExtraParams::default(),
+                "",
+            );
+            o.particles = hge_net::objects::ParticleUpdate::Set(aura_particles());
+            o.parent_id = action_avatar(false).local_id;
+            o.state = 0x10; // chest
+            add(o);
+            id += 1;
+        }
+        if mode == "track" {
+            // two emitters whose links drift away along -y: the first has
+            // its Z axis across the ground (a track flat on it, 5 cm up),
+            // the second is upright (the same ribbon standing as a fence)
+            for (x, z, rot) in [
+                (136.0, 0.05, Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
+                (137.5, 1.0, Quat::IDENTITY),
+            ] {
+                let mut emitter = prim(
+                    id,
+                    Vec3::new(x, 129.0, ground + z),
+                    rot,
+                    Vec3::splat(0.1),
+                    boxp,
+                    te(teal, 0, true, 0.0),
+                    ExtraParams::default(),
+                    "",
+                );
+                emitter.particles = hge_net::objects::ParticleUpdate::Set(track_particles(Vec3::new(0.0, -1.5, 0.0)));
+                add(emitter);
+                id += 1;
+            }
+        }
     }
     // particle fountain at the plaza center (legacy 86-byte particle block)
     {
@@ -5630,10 +7273,17 @@ pub fn events() -> Vec<NetEvent> {
         id += 1;
     }
     // HGE_DEMO_PARTICLES=load: a ring of 32 more fountains around the
-    // plaza, about 4 000 particles alive (the particle steps of the profile)
-    if particles_mode == "load" {
-        for i in 0..32 {
-            let a = i as f32 / 32.0 * std::f32::consts::TAU;
+    // plaza, about 4 000 particles alive (the particle steps of the profile).
+    // `crowd`: 96, about 12 000 wanted, more than any particle limit, with
+    // the aura worn above: a busy club where the limit is shared (#4558)
+    let fountains = match particles_mode.as_str() {
+        "load" => 32,
+        "crowd" => 96,
+        _ => 0,
+    };
+    if fountains > 0 {
+        for i in 0..fountains {
+            let a = i as f32 / fountains as f32 * std::f32::consts::TAU;
             let (x, y) = (cx + 14.0 * a.cos(), cy + 14.0 * a.sin());
             let mut o = prim(
                 id,
@@ -5696,13 +7346,103 @@ pub fn events() -> Vec<NetEvent> {
             id += 1;
         }
     }
-    // HGE_DEMO_PROBE_ROOM=<ambiance>[,box]: a closed room with a lamp and a
-    // manual probe of that ambiance, at HGE_DEMO_POS="100,100" (#2217): a
-    // sphere that crosses the floor, or a box that fills the room
+    // HGE_DEMO_FOOT_TRACES=1: a platform of spheres under the start
+    // position (HGE_DEMO_POS="x,y"): with HGE feet on
+    // (HGE_GROUND_FEET=1) the placement traces test the spheres'
+    // triangles every frame, which the `poses` lap of the perf summary
+    // shows. Two layers, tops level just under the avatar's feet.
+    if std::env::var_os("HGE_DEMO_FOOT_TRACES").is_some() {
+        let (sx, sy) = foot_traces_start();
+        let top = foot_traces_top(sx, sy);
+        for layer in 0..2i32 {
+            let shift = if layer == 1 { 0.57 } else { 0.0 };
+            for iy in -3..=3 {
+                for ix in -3..=3 {
+                    let (x, y) = (sx + ix as f32 * 1.15 + shift, sy + iy as f32 * 1.15 + shift);
+                    let color = if (ix + iy + layer).rem_euclid(2) == 0 {
+                        [1.0, 0.85, 0.25, 1.0]
+                    } else {
+                        [0.95, 0.95, 0.95, 1.0]
+                    };
+                    add(prim(
+                        id,
+                        Vec3::new(x, y, top - 0.65 - layer as f32 * 1.25),
+                        Quat::IDENTITY,
+                        Vec3::splat(1.3),
+                        sphere,
+                        te(color, 0, false, 0.0),
+                        ExtraParams::default(),
+                        "",
+                    ));
+                    id += 1;
+                }
+            }
+        }
+    }
+    // HGE_DEMO_SELECT_TRACES=1: a deep stack of large torus prims from
+    // the start position (HGE_DEMO_POS="x,y", else 132,126) toward the
+    // plaza centre, along the start view's ray, fixed ids 98500..
+    // (clear of the OIT column's 98100.. range): a
+    // press/search ray down the stack meets the near tori's boxes (the
+    // driver aims at a point on the front torus's tube, so the ray
+    // drifts off the stack axis and the trailing tori fall outside it;
+    // the counters show ~38 faces at the default start), so each trace
+    // tests those tori's triangles — or, through their
+    // hierarchies, walks them. Each torus carries a slightly
+    // different profile hollow, so no two share a geometry key or a
+    // hierarchy: like a many-object mesh build, every
+    // object must be traced (and ask for its own hierarchy) on its own.
+    // The build demo's `select-traces` spec presses and drags over the
+    // front torus (98500) in saturated, cold and warm rounds, each
+    // logged with its elapsed time and triangle/hierarchy counters.
+    if std::env::var_os("HGE_DEMO_SELECT_TRACES").is_some() {
+        let (sx, sy) = foot_traces_start();
+        // (along the fixed start view, like the other start-view fixtures:
+        // towards the plaza centre only coincides with it at the default
+        // start, and elsewhere the stack would lie behind the view)
+        let dir = glam::Vec2::new(0.8, 0.4).normalize();
+        let z = base_floor(sx, sy) + 3.0;
+        for layer in 0..160u32 {
+            let color = if layer % 2 == 0 {
+                [0.25, 0.55, 1.0, 1.0]
+            } else {
+                [1.0, 0.6, 0.2, 1.0]
+            };
+            let d = 7.0 + layer as f32 * 1.2;
+            // (a distinct geometry per torus: the hollow is part of the
+            // prim's cache key, hge_prim::VolumeParams::cache_key)
+            let torus = shape(
+                LL_PCODE_PATH_CIRCLE,
+                LL_PCODE_PROFILE_CIRCLE,
+                175,
+                (layer as u16).wrapping_mul(37) % 50000,
+                0,
+            );
+            add(prim(
+                98500 + layer,
+                Vec3::new(sx + dir.x * d, sy + dir.y * d, z),
+                Quat::IDENTITY,
+                Vec3::splat(6.0),
+                torus,
+                te(color, 0, false, 0.0),
+                ExtraParams::default(),
+                "",
+            ));
+        }
+    }
+    // HGE_DEMO_PROBE_ROOM=<ambiance>[,box|inner][,shiny]: a closed room
+    // with a lamp and a manual probe of that ambiance, at
+    // HGE_DEMO_POS="100,100" (#2217): a sphere that crosses the floor, a
+    // box that fills the room, or a box on the inner faces of its walls,
+    // floor and roof, as a creator sizes one to a room's inside; `shiny`
+    // gives those faces a high shininess, which shows their reflection
     if let Ok(room) = std::env::var("HGE_DEMO_PROBE_ROOM") {
-        let mut values = room.split(',');
-        let ambiance = values.next().and_then(|v| v.trim().parse::<f32>().ok()).unwrap_or(1.0);
-        let filled = values.next().is_some_and(|v| v.trim() == "box");
+        let mut values = room.split(',').map(str::trim);
+        let ambiance = values.next().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+        let options: Vec<&str> = values.collect();
+        let filled = options.contains(&"box");
+        let inner = options.contains(&"inner");
+        let shiny = if options.contains(&"shiny") { 3 } else { 0 };
         let (x, y) = (100.0, 100.0);
         let z = g(x, y);
         let (half, height) = (8.0, 5.0);
@@ -5721,7 +7461,7 @@ pub fn events() -> Vec<NetEvent> {
                 Quat::IDENTITY,
                 scale,
                 boxp,
-                te(matte, 0, false, 0.0),
+                te(matte, shiny, false, 0.0),
                 ExtraParams::default(),
                 "",
             ));
@@ -5746,7 +7486,17 @@ pub fn events() -> Vec<NetEvent> {
             "",
         ));
         id += 1;
-        let (center, scale, flags) = if filled {
+        // (the walls, floor and roof are 0.2 m thick: their inner faces are
+        // 0.1 m inside the walls' centres, the floor's top at 0.2 m and the
+        // roof's underside at `height - 0.1`)
+        let (center, scale, flags) = if inner {
+            let (bottom, top) = (0.2, height - 0.1);
+            (
+                Vec3::new(x, y, z + (bottom + top) / 2.0),
+                Vec3::new(2.0 * half - 0.2, 2.0 * half - 0.2, top - bottom),
+                0x1,
+            )
+        } else if filled {
             (Vec3::new(x, y, z + height / 2.0), Vec3::new(2.0 * half, 2.0 * half, height), 0x1)
         } else {
             (Vec3::new(x + 3.0, y + 3.0, z + 0.2), Vec3::splat(4.0), 0x0)
@@ -5763,6 +7513,144 @@ pub fn events() -> Vec<NetEvent> {
                     ambiance,
                     clip_distance: 0.0,
                     flags,
+                }),
+                ..Default::default()
+            },
+            "",
+        ));
+        id += 1;
+    }
+    // HGE_DEMO_PROBES=1: a yard built to make the probes cost, for
+    // profiling their refresh rate (`HGE_PROBE_REFRESH`, `HGE_PROFILE`):
+    // about 700 stacked prims of varied shapes and materials, lamps and six
+    // manual probes around (108, 104). Start at HGE_DEMO_POS="100,100",
+    // in the notch the grid leaves at its south-west, looking into it.
+    if std::env::var_os("HGE_DEMO_PROBES").is_some() {
+        let (px, py) = (108.0, 104.0);
+        // a shiny slab under the yard's east half, which the probes
+        // reflect in (west of it the prims sit on the terrain, and the
+        // start at (100, 100) stands clear of it)
+        add(prim(
+            id,
+            Vec3::new(px + 16.0, py, g(px + 16.0, py) + 0.1),
+            Quat::IDENTITY,
+            Vec3::new(40.0, 48.0, 0.2),
+            boxp,
+            te([0.35, 0.36, 0.4, 1.0], 3, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+        let mut seed = 0x1234_5678u32;
+        let mut rnd = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as f32 / (1u32 << 24) as f32
+        };
+        let shapes = [boxp, sphere, cyl, torus, tube, cutbox];
+        for ix in 0..18 {
+            for iy in 0..18 {
+                let x = px - 20.4 + ix as f32 * 2.4 + (rnd() - 0.5) * 0.8;
+                let y = py - 20.4 + iy as f32 * 2.4 + (rnd() - 0.5) * 0.8;
+                if (x - 100.0).powi(2) + (y - 100.0).powi(2) < 9.0 {
+                    continue;
+                }
+                let mut z = g(x, y) + 0.2;
+                for _ in 0..(1 + (rnd() * 3.0) as u32) {
+                    let size = 0.6 + rnd() * 1.6;
+                    let scale = Vec3::new(size, size * (0.7 + rnd() * 0.8), size * (0.6 + rnd() * 1.2));
+                    let hue = rnd();
+                    let color = [
+                        0.25 + 0.65 * hue,
+                        0.25 + 0.65 * ((hue + 0.33) % 1.0),
+                        0.25 + 0.65 * ((hue + 0.66) % 1.0),
+                        1.0,
+                    ];
+                    add(prim(
+                        id,
+                        Vec3::new(x, y, z + scale.z * 0.5),
+                        Quat::from_rotation_z(rnd() * std::f32::consts::PI),
+                        scale,
+                        shapes[(rnd() * 6.0) as usize % shapes.len()],
+                        te(color, u8::from(rnd() < 0.4) * 3, rnd() < 0.1, if rnd() < 0.15 { 0.5 } else { 0.0 }),
+                        ExtraParams::default(),
+                        "",
+                    ));
+                    id += 1;
+                    z += scale.z + 0.05;
+                }
+            }
+        }
+        // ten lamps on poles, a few of them coloured
+        for k in 0..10u32 {
+            let x = px - 18.0 + k as f32 * 4.0;
+            let y = py + ((k % 3) as f32 - 1.0) * 14.0;
+            let z = g(x, y);
+            add(prim(
+                id,
+                Vec3::new(x, y, z + 2.0),
+                Quat::IDENTITY,
+                Vec3::new(0.15, 0.15, 4.0),
+                boxp,
+                te([0.2, 0.2, 0.22, 1.0], 0, false, 0.0),
+                ExtraParams::default(),
+                "",
+            ));
+            id += 1;
+            let warm = k % 3 != 2;
+            add(prim(
+                id,
+                Vec3::new(x, y, z + 4.2),
+                Quat::IDENTITY,
+                Vec3::splat(0.35),
+                sphere,
+                te([1.0, 0.85, 0.6, 1.0], 0, true, 0.4),
+                ExtraParams {
+                    light: Some(LightParams {
+                        color: if warm { [1.0, 0.8, 0.55, 1.0] } else { [0.5, 0.65, 1.0, 1.0] },
+                        radius: 12.0,
+                        cutoff: 0.0,
+                        falloff: 0.75,
+                    }),
+                    ..Default::default()
+                },
+                "",
+            ));
+            id += 1;
+        }
+        // six manual probes in the yard: five boxes and a sphere
+        for (ox, oy) in [(-14.0, -12.0), (14.0, -12.0), (-14.0, 12.0), (14.0, 12.0), (0.0, 0.0)] {
+            let (x, y) = (px + ox, py + oy);
+            add(prim(
+                id,
+                Vec3::new(x, y, g(x, y) + 4.5),
+                Quat::IDENTITY,
+                Vec3::new(14.0, 14.0, 9.0),
+                boxp,
+                te([1.0, 1.0, 1.0, 0.0], 0, false, 0.0),
+                ExtraParams {
+                    reflection_probe: Some(hge_prim::extra::ReflectionProbeParams {
+                        ambiance: 0.0,
+                        clip_distance: 0.0,
+                        flags: 0x1,
+                    }),
+                    ..Default::default()
+                },
+                "",
+            ));
+            id += 1;
+        }
+        add(prim(
+            id,
+            Vec3::new(px, py - 16.0, g(px, py - 16.0) + 4.0),
+            Quat::IDENTITY,
+            Vec3::splat(16.0),
+            sphere,
+            te([1.0, 1.0, 1.0, 0.0], 0, false, 0.0),
+            ExtraParams {
+                reflection_probe: Some(hge_prim::extra::ReflectionProbeParams {
+                    ambiance: 0.0,
+                    clip_distance: 0.0,
+                    flags: 0x0,
                 }),
                 ..Default::default()
             },
@@ -5795,11 +7683,36 @@ pub fn events() -> Vec<NetEvent> {
         }
         id += wet_layer::COUNT;
     }
+    if skin_layer::enabled() {
+        let (sx, sy) = std::env::var("HGE_DEMO_POS")
+            .ok()
+            .and_then(|v| {
+                let p: Vec<f32> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+                (p.len() >= 2).then(|| (p[0], p[1]))
+            })
+            .unwrap_or((132.0, 126.0));
+        for o in skin_layer::objects(id, sx, sy) {
+            add(o);
+        }
+        id += skin_layer::COUNT;
+    }
     if mirror::enabled() {
         for o in mirror::objects(id) {
             add(o);
         }
-        id += mirror::COUNT;
+        id += mirror::count();
+    }
+    if neon_room::enabled() {
+        for o in neon_room::objects(id) {
+            add(o);
+        }
+        id += neon_room::count();
+    }
+    if lod_fade::enabled() {
+        for o in lod_fade::objects(id) {
+            add(o);
+        }
+        id += lod_fade::COUNT;
     }
     // HGE_DEMO_HALO: a wide translucent pane 3 m ahead of the start
     // position, facing the camera, so that the avatar stands between the
@@ -5865,12 +7778,44 @@ pub fn events() -> Vec<NetEvent> {
             id += 1;
         }
     }
+    // HGE_DEMO_GLASS_PATCH=<percent>[,<alpha>]: one translucent pane 3 m
+    // ahead of the start position, facing the camera, covering that part of
+    // the view (the area of the pane that fills it, scaled): the rest of
+    // the view holds no blended face, so what the order-independent
+    // transparency spends on the empty part shows (hge-render
+    // oit_stochastic.rs).
+    if let Some((percent, alpha)) = glass_patch_spec(std::env::var("HGE_DEMO_GLASS_PATCH").ok().as_deref()) {
+        let (sx, sy) = std::env::var("HGE_DEMO_POS")
+            .ok()
+            .and_then(|v| {
+                let p: Vec<f32> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+                (p.len() >= 2).then(|| (p[0], p[1]))
+            })
+            .unwrap_or((132.0, 126.0));
+        let (dx, dy) = (0.894_427_2, 0.447_213_6);
+        // (a pane of 8.8 x 4.4 m fills the view at 3 m, as the first of
+        // HGE_DEMO_ALPHA_PLANES)
+        let k = (percent / 100.0).sqrt();
+        let d = 3.0;
+        let (px, py) = (sx + dx * d, sy + dy * d);
+        add(prim(
+            id,
+            Vec3::new(px, py, g(px, py) + 1.5 + 0.3 * d),
+            Quat::from_rotation_z(dy.atan2(dx)),
+            Vec3::new(0.05, 8.8 * k, 4.4 * k),
+            boxp,
+            te([0.6, 0.8, 1.0, alpha], 0, false, 0.0),
+            ExtraParams::default(),
+            "",
+        ));
+        id += 1;
+    }
     // HGE_DEMO_BLEND_AO: a face ahead of the start position, its left
     // and right halves alike but one blended (alpha 0.99, opaque to the
     // eye), with a nose across the middle, under a wide hat brim and
     // between two curtains of hair that occlude it (issue #882: the blended
     // half took no ambient occlusion, a line down the middle of the head)
-    if std::env::var_os("HGE_DEMO_BLEND_AO").is_some() {
+    if std::env::var_os("HGE_DEMO_BLEND_AO").is_some() && !skin_layer::enabled() {
         let (sx, sy) = std::env::var("HGE_DEMO_POS")
             .ok()
             .and_then(|v| {
@@ -6036,6 +7981,9 @@ pub fn events() -> Vec<NetEvent> {
     if std::env::var_os("HGE_DEMO_REPLACE_PRIM").is_some() {
         ev.extend(crate::build::replace::demo::events(HANDLE, height(135.0, 125.0)));
     }
+    if crate::build::deep_perms::demo::mode().is_some() {
+        ev.extend(crate::build::deep_perms::demo::events(HANDLE, height(134.5, 127.5)));
+    }
     // our avatar + a second one
     let mut avatars = Vec::new();
     for (k, (pos, first, last)) in [
@@ -6070,38 +8018,43 @@ pub fn events() -> Vec<NetEvent> {
         o.name_values = format!("FirstName STRING RW SV {first}\nLastName STRING RW SV {last}\nTitle STRING RW SV HGE");
         avatars.push(o);
     }
-    // Violet Wolf wears a hat (skull) and holds a glowing orb (right hand):
-    // non-rigged attachments that must follow the animated bones
-    for (id, point, pos, scale, volume, color) in [
-        (9100u32, 2u8, Vec3::new(0.0, 0.0, 0.1), Vec3::new(0.26, 0.26, 0.2), cyl, violet),
-        (9101, 6, Vec3::new(0.0, 0.0, -0.06), Vec3::splat(0.12), sphere, teal),
-    ] {
-        let mut o = prim(
-            id,
-            pos,
-            Quat::IDENTITY,
-            scale,
-            volume,
-            te(color, 0, point == 6, if point == 6 { 0.4 } else { 0.0 }),
-            ExtraParams::default(),
-            "",
-        );
-        o.parent_id = 9001;
-        o.state = ((point & 0x0F) << 4) | ((point & 0xF0) >> 4);
-        avatars.push(o);
+    // (HGE_DEMO_AVATAR_CACHE sends them later, demo_avatar_cache.rs)
+    if !avatar_cache::enabled() {
+        avatars.extend(wolf_attachments(false));
+        if inspect::enabled() {
+            avatars.extend(inspect::outfit());
+        }
     }
     let start = Vec3::new(132.0, 126.0, height(140.0, 130.0) + 0.35 + 0.84);
+    if market::enabled() {
+        avatars.extend(market::objects(start, &height));
+    }
     // HGE_DEMO_POS="x,y" moves the start position (captures)
+    let dancers = crowd_skin::mode().is_some();
     let start = match std::env::var("HGE_DEMO_POS")
         .ok()
         .map(|v| v.split(',').filter_map(|s| s.trim().parse::<f32>().ok()).collect::<Vec<_>>())
     {
         Some(p) if p.len() >= 2 => Vec3::new(p[0], p[1], height(p[0], p[1]).max(20.0) + 1.0),
+        _ if dancers => Vec3::new(100.0, 90.0, height(100.0, 90.0).max(20.0) + 1.0),
         _ => start,
+    };
+    // HGE_DEMO_FOOT_TRACES: the avatar starts standing on the
+    // platform (its centre a standing half height over the spheres'
+    // top, as the default start stands over the plaza)
+    let start = if std::env::var_os("HGE_DEMO_FOOT_TRACES").is_some() {
+        Vec3::new(start.x, start.y, foot_traces_top(start.x, start.y) + 0.84)
+    } else {
+        start
     };
     // HGE_DEMO_MIRROR: in front of the mirror, facing it
     let (start, look_at) = if mirror::enabled() {
         mirror::start()
+    } else if neon_room::enabled() {
+        // HGE_DEMO_NEON_ROOM: inside the room, facing its pink strip
+        neon_room::start()
+    } else if dancers {
+        (start, Vec3::X)
     } else {
         (start, Vec3::new(0.8, 0.4, 0.0))
     };
@@ -6204,12 +8157,14 @@ pub fn events() -> Vec<NetEvent> {
         let haze = fields.next().and_then(|s| s.parse::<f64>().ok());
         let ambient = fields.next().and_then(demo_ambient);
         let probe_ambiance = fields.next().and_then(|s| s.parse::<f64>().ok());
+        let sunlight = fields.next().and_then(demo_ambient);
         Some(demo_sky(
             Vec3::new(0.55, 0.35, 0.6).normalize(),
             gamma,
             haze,
             ambient,
             probe_ambiance,
+            sunlight,
         ))
     });
     if let Some(environment) = sky {
@@ -6316,6 +8271,9 @@ pub fn events() -> Vec<NetEvent> {
     if object_chat::scene().is_some() {
         ev.extend(object_chat::events(agent));
     }
+    if emotes_scene().is_some() {
+        ev.extend(emotes_events());
+    }
     if let Some(scene) = hge_scenario() {
         ev.extend(hge_events(&scene));
     }
@@ -6326,8 +8284,16 @@ pub fn events() -> Vec<NetEvent> {
         ev.extend(lure_events(scene, agent));
     }
     ev.extend(sculpt::events());
+    ev.extend(dome::events());
     ev.extend(plants::events());
     ev.extend(blend_shadows::events());
+    ev.extend(soft_blend::events());
+    ev.extend(soft_shadows::events());
+    ev.extend(lamp_rows::events());
+    ev.extend(reflect_edge::events());
+    ev.extend(snow_traced::events());
+    ev.extend(thin_shadows::events());
+    ev.extend(lamp_walk::events());
     ev.extend(veils::events());
     ev.extend(alpha_mask_ab::events());
     ev.extend(oit_column::events());
@@ -6335,6 +8301,8 @@ pub fn events() -> Vec<NetEvent> {
     ev.extend(bom_rezzed::events());
     ev.extend(land_beside_events());
     ev.extend(object_snap::events());
+    ev.extend(parked::events());
+    ev.extend(skirt::events());
     ev
 }
 
@@ -6423,6 +8391,67 @@ fn notification_samples(notifications: bool, inventory_offer: bool, menu: Option
         });
         return ev;
     }
+    // `emoji` (#5418): color pictures in the message and in the fixed
+    // button grid, with a variation selector, a blank line and a web link.
+    if menu == "emoji" {
+        let labels = [
+            format!("🌸 {}", hge_i18n::tr!("demo-purple")),
+            format!("❤️ {}", hge_i18n::tr!("demo-turquoise")),
+            format!("🎵 {}", hge_i18n::tr!("demo-amber")),
+            format!("🔥 {}", hge_i18n::tr!("common-yes")),
+            format!("💀 {}", hge_i18n::tr!("common-no")),
+            hge_i18n::tr!("common-cancel").to_owned(),
+        ];
+        ev.push(NetEvent::ScriptDialog {
+            sender: ([127, 0, 0, 1], 13000).into(),
+            object_id: Uuid::from_u128(0xF0),
+            object_name: hge_i18n::tr!("demo-fountain").into(),
+            owner_name: hge_i18n::tr!("demo-violet-wolf").into(),
+            owner_id: Uuid::nil(),
+            message: format!(
+                "{}\n\n{}\n🦋 https://x.invalid",
+                hge_i18n::tr!("demo-choose-a-color-for-the-water"),
+                labels[..5].join("\n")
+            ),
+            channel: -4242,
+            buttons: labels.to_vec(),
+        });
+        return ev;
+    }
+    // `symbols` (#6686): a script's triangles, text as in Firestorm's
+    // dialogs, with each variation selector (which change nothing there); the
+    // message: symbols the text fonts have, the same with U+FE0F (still
+    // text), then emoji the text fonts have (text), those they lack (⭐ ⏱ ✅
+    // in Firestorm's list, ❣ in no text face of HGE) and those from
+    // U+1F000 (pictures).
+    if menu == "symbols" {
+        let labels = [
+            "▶ 25B6",
+            "▶\u{FE0E} +FE0E",
+            "▶\u{FE0F} +FE0F",
+            "► 25BA",
+            "⏵ 23F5",
+            "▸ 25B8",
+            "◀ 25C0",
+            "◄ 25C4",
+            "⏴ 23F4",
+            "▷ 25B7",
+            "▲ 25B2",
+            "▼ 25BC",
+        ];
+        ev.push(NetEvent::ScriptDialog {
+            sender: ([127, 0, 0, 1], 13000).into(),
+            object_id: Uuid::from_u128(0xF0),
+            object_name: hge_i18n::tr!("demo-fountain").into(),
+            owner_name: hge_i18n::tr!("demo-violet-wolf").into(),
+            owner_id: Uuid::nil(),
+            message: "▶ ◀ ✔ ♥ ☺ ↔\n▶\u{FE0F} ◀\u{FE0F} ✔\u{FE0F} ♥\u{FE0F} ☺\u{FE0F} ↔\u{FE0F}\n⌚ ☕ ⚡ ⬜\n⭐ ⏱ ⏩ ❓ ❗ ⚽ ⛔ ⬛\n✅ ✨ ❌ ⏯ ❣ 🔥 🌡"
+                .into(),
+            channel: -4243,
+            buttons: labels.iter().map(|l| (*l).to_owned()).collect(),
+        });
+        return ev;
+    }
     // `repeat`: a fountain's menu clicked three times on one channel, then
     // once on another, and a game table's menu on the first channel
     // (Preferences › Chat › Notifications › Script dialogs per object): one
@@ -6494,7 +8523,7 @@ fn notification_samples(notifications: bool, inventory_offer: bool, menu: Option
         ev.push(NetEvent::LoadUrl {
             object_name: hge_i18n::tr!("demo-shop").into(),
             object_id: Uuid::from_u128(0xF5),
-            owner_id: Uuid::nil(),
+            owner_id: DEMO_GIVER,
             owner_is_group: false,
             message: hge_i18n::tr!("demo-scripted-url").into(),
             url: "https://example.invalid/shop".into(),
@@ -6575,6 +8604,22 @@ fn notification_samples(notifications: bool, inventory_offer: bool, menu: Option
 }
 
 #[cfg(test)]
+mod emotes_tests {
+    use super::*;
+    use crate::settings::ChatStyle;
+
+    #[test]
+    fn the_emotes_scenario_names_a_workspace_style_and_groups_them_on() {
+        let scene = |style, on| Some(EmotesScene { style, on });
+        assert_eq!(parse_emotes("hge"), scene(ChatStyle::Hge, false));
+        assert_eq!(parse_emotes("1:on"), scene(ChatStyle::Hge, true));
+        assert_eq!(parse_emotes("compact:on"), scene(ChatStyle::Compact, true));
+        assert_eq!(parse_emotes("legacy"), None);
+        assert_eq!(parse_emotes(""), None);
+    }
+}
+
+#[cfg(test)]
 mod notification_tests {
     use super::*;
 
@@ -6600,6 +8645,9 @@ mod notification_tests {
                 matches!(events.as_slice(), [NetEvent::ScriptDialog { buttons, .. }] if buttons.len() == if mode == "4" { 4 } else { 12 })
             );
         }
+        let events = notification_samples(false, false, Some("emoji"));
+        assert!(matches!(events.as_slice(), [NetEvent::ScriptDialog { message, buttons, .. }]
+                if buttons.len() == 6 && buttons[1].starts_with("❤️") && message.contains("❤️") && message.contains("\n\n")));
         let events = notification_samples(false, true, None);
         assert!(matches!(events.as_slice(), [NetEvent::InstantMessage(im)] if im.dialog == 4));
         // every scripted window, then the information after them
@@ -6691,6 +8739,18 @@ pub fn ui_sound(id: Uuid) -> hge_audio::SoundClip {
 /// (clicks) and a text field (keyboard).
 pub fn demo_media_page() -> &'static str {
     hge_i18n::tr!("demo-media-page")
+}
+
+/// `HGE_DEMO_MEDIA=links`: the reproduction page of a `secondlife://`
+/// link clicked in a page shown on a prim (issue #3518), with an anchor and
+/// a script navigation for the chat bridge and for a place.
+pub fn demo_media_links_page() -> String {
+    use base64::Engine as _;
+    let region = hge_i18n::tr!("common-hge-demo");
+    let html = include_str!("demo_media_links.html")
+        .replace("{{REGION}}", &crate::slurl::encode(region))
+        .replace("{{REGION_NAME}}", region);
+    format!("data:text/html;base64,{}", base64::engine::general_purpose::STANDARD.encode(html))
 }
 
 /// HGE_DEMO_MEDIA: a 4 × 2.25 m screen ahead-left of the start position whose
@@ -6785,8 +8845,8 @@ pub fn sound_events(chime: Uuid) -> Vec<NetEvent> {
 }
 
 pub fn idle_animation() -> hge_assets::Animation {
-    use hge_assets::anim::{JointMotion, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, RotKey};
     let k = |t: f32, q: Quat| RotKey { time: t, rotation: q };
     let joint = |name: &str, keys: Vec<RotKey>| JointMotion {
         joint_name: name.into(),
@@ -6903,6 +8963,24 @@ pub const EXPLORER_WAVE_ANIM: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_
 
 pub const ANIMESH_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0000_0000_0100);
 pub const ANIMESH_TEXTURE: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0000_0000_0101);
+
+/// `ANIMESH_TEXTURE`'s texels: 32 by 32, white, its edge fading out.
+pub fn animesh_texture() -> Vec<u8> {
+    let mut rgba = Vec::with_capacity(32 * 32 * 4);
+    for y in 0..32 {
+        for x in 0..32 {
+            let alpha = if x < 4 || y < 4 || x > 27 || y > 27 {
+                0
+            } else if x < 6 || y < 6 || x > 25 || y > 25 {
+                100
+            } else {
+                255
+            };
+            rgba.extend([255, 255, 255, alpha]);
+        }
+    }
+    rgba
+}
 pub const ANIMESH_ANIM: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0000_0000_0102);
 pub const ANIMESH_UNRIGGED_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0000_0000_0103);
 /// HGE_DEMO_ANIMESH=points: a bar rigged to an attachment point alone,
@@ -7139,45 +9217,158 @@ pub fn own_rigged_events(wearer: u32) -> Vec<NetEvent> {
     }]
 }
 
+/// HGE_DEMO_RT_WALK=1: our avatar walks with what makes an avatar of the
+/// grid heavy for the ray tracer, to see its traced shadow follow it
+/// (app/double_click.rs `demo_rt_walk_steps`).
+pub fn rt_walk() -> bool {
+    std::env::var("HGE_DEMO_RT_WALK").is_ok_and(|v| v.trim() == "1")
+}
+
+/// What `wearer` (our avatar) wears for HGE_DEMO_RT_WALK: the rigged
+/// demo mesh twice, on the chest and the pelvis (with HGE_DEMO_ANIMESH
+/// and HGE_DEMO_ANIMESH_TRIS=315000, more triangles than the ray tracer
+/// poses again in a frame besides the nearest skeleton's), and a hat, a
+/// prim on the skull: from the camera behind the avatar it is nearer than
+/// the body, and it moves as the body does.
+pub fn rt_walk_events(wearer: u32) -> Vec<NetEvent> {
+    let mesh = SculptParams {
+        texture: ANIMESH_MESH,
+        sculpt_type: LL_SCULPT_TYPE_MESH,
+    };
+    let mut objects = Vec::new();
+    for (k, state) in [0x10u8, 0xA0].into_iter().enumerate() {
+        let mut worn = prim(
+            OWN_RIGGED + 1 + k as u32,
+            Vec3::ZERO,
+            Quat::IDENTITY,
+            Vec3::splat(0.1),
+            hge_prim::VolumeParams {
+                sculpt: Some(mesh),
+                ..Default::default()
+            },
+            te([0.85, 0.85, 0.9, 1.0], 0, false, 0.0),
+            ExtraParams {
+                sculpt: Some(mesh),
+                ..Default::default()
+            },
+            "",
+        );
+        worn.parent_id = wearer;
+        // (chest, pelvis)
+        worn.state = state;
+        objects.push(worn);
+    }
+    let mut hat = prim(
+        OWN_RIGGED + 3,
+        Vec3::new(0.0, 0.0, 0.12),
+        Quat::IDENTITY,
+        Vec3::new(0.3, 0.3, 0.12),
+        shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, 100, 0, 0),
+        te([0.75, 0.2, 0.25, 1.0], 0, false, 0.0),
+        ExtraParams::default(),
+        "",
+    );
+    hat.parent_id = wearer;
+    // (skull)
+    hat.state = 0x20;
+    objects.push(hat);
+    vec![NetEvent::ObjectUpdates { handle: HANDLE, objects }]
+}
+
 /// Bakes of HGE_DEMO_CLASSIC: a skin whose alpha is partly soft and cut
 /// by holes (an alpha layer), and hair in strands that fade out.
 pub const TEX_BAKE_SKIN: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0030);
 pub const TEX_BAKE_HAIR: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0031);
+/// Eyes of HGE_DEMO_CLASSIC: a white sclera fading to a black pupil, so
+/// the gaze reads in captures (the system iris is too soft to tell).
+pub const TEX_BAKE_EYES: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0032);
 
-/// Pixels of the classic avatar bakes (RGBA8, 128 × 128).
+/// Pixels of a classic avatar bake, RGBA8 at 128 × 128.
 fn bake_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
-    const N: u32 = 128;
-    let hair = *id == TEX_BAKE_HAIR;
-    if !hair && *id != TEX_BAKE_SKIN {
-        return None;
+    match *id {
+        TEX_BAKE_SKIN => Some(classic_skin()),
+        TEX_BAKE_HAIR => Some(classic_hair()),
+        TEX_BAKE_EYES => Some(classic_eyes()),
+        _ => None,
     }
+}
+
+/// Skin of the classic body: soft alpha in a band (blended, the body would
+/// show what is behind it) and a row of holes (its alpha layer).
+fn classic_skin() -> (Vec<u8>, u32, u32) {
+    const N: u32 = 128;
     let mut px = Vec::with_capacity((N * N * 4) as usize);
     for y in 0..N {
         for x in 0..N {
             let (u, v) = (x as f32 / N as f32, y as f32 / N as f32);
-            if hair {
-                // strands along v, opaque at their root and fading to nothing
-                let strand = 0.5 + 0.5 * (u * std::f32::consts::TAU * 24.0).sin();
-                let a = (strand * 1.6 - 0.2).clamp(0.0, 1.0) * (1.15 - v).clamp(0.0, 1.0);
-                let shade = 0.55 + 0.45 * strand;
-                px.extend([(150.0 * shade) as u8, (96.0 * shade) as u8, (52.0 * shade) as u8, (a * 255.0) as u8]);
+            let band = if (0.40..0.60).contains(&v) {
+                0.35 + 0.5 * (v - 0.5).abs() / 0.1
             } else {
-                // soft alpha in a band (blended, the body would show what is
-                // behind it) and a row of holes
-                let band = if (0.40..0.60).contains(&v) {
-                    0.35 + 0.5 * (v - 0.5).abs() / 0.1
-                } else {
-                    1.0
-                };
-                let (cx, cy) = ((x % 32) as f32 - 16.0, y as f32 - 100.0);
-                let hole = cx * cx + cy * cy < 36.0;
-                let a = if hole { 0.0 } else { band };
-                let tone = 0.9 + 0.1 * (u * 40.0).sin() * (v * 40.0).sin();
-                px.extend([(214.0 * tone) as u8, (168.0 * tone) as u8, (140.0 * tone) as u8, (a * 255.0) as u8]);
-            }
+                1.0
+            };
+            let (cx, cy) = ((x % 32) as f32 - 16.0, y as f32 - 100.0);
+            let hole = cx * cx + cy * cy < 36.0;
+            let a = if hole { 0.0 } else { band };
+            let tone = 0.9 + 0.1 * (u * 40.0).sin() * (v * 40.0).sin();
+            px.extend([(214.0 * tone) as u8, (168.0 * tone) as u8, (140.0 * tone) as u8, (a * 255.0) as u8]);
         }
     }
-    Some((px, N, N))
+    (px, N, N)
+}
+
+/// Hair of the classic head: strands along v, opaque at their root and
+/// fading to nothing.
+fn classic_hair() -> (Vec<u8>, u32, u32) {
+    const N: u32 = 128;
+    let mut px = Vec::with_capacity((N * N * 4) as usize);
+    for y in 0..N {
+        for x in 0..N {
+            let (u, v) = (x as f32 / N as f32, y as f32 / N as f32);
+            let strand = 0.5 + 0.5 * (u * std::f32::consts::TAU * 24.0).sin();
+            let a = (strand * 1.6 - 0.2).clamp(0.0, 1.0) * (1.15 - v).clamp(0.0, 1.0);
+            let shade = 0.55 + 0.45 * strand;
+            px.extend([(150.0 * shade) as u8, (96.0 * shade) as u8, (52.0 * shade) as u8, (a * 255.0) as u8]);
+        }
+    }
+    (px, N, N)
+}
+
+/// Eyes of the classic head: a white sclera fading to a black pupil at the
+/// texture's centre, which the eyeball's UVs put at the front of the eye.
+fn classic_eyes() -> (Vec<u8>, u32, u32) {
+    const N: u32 = 128;
+    let mut px = Vec::with_capacity((N * N * 4) as usize);
+    let c = (N as f32 - 1.0) * 0.5;
+    for y in 0..N {
+        for x in 0..N {
+            let d = (((x as f32 - c) / (N as f32 * 0.5)).powi(2) + ((y as f32 - c) / (N as f32 * 0.5)).powi(2)).sqrt();
+            let lvl = (((d - 0.30) / 0.30).clamp(0.0, 1.0) * 255.0) as u8;
+            px.extend([lvl, lvl, lvl, 255]);
+        }
+    }
+    (px, N, N)
+}
+
+#[cfg(test)]
+mod classic_bake_tests {
+    use super::*;
+
+    #[test]
+    fn the_classic_bakes_are_served_and_the_eyes_have_a_readable_pupil() {
+        for id in [TEX_BAKE_SKIN, TEX_BAKE_HAIR, TEX_BAKE_EYES] {
+            assert_eq!(local_texture(&id).expect("classic bake served").1, 128, "{id}");
+        }
+        let (rgba, w, _) = local_texture(&TEX_BAKE_EYES).expect("eye bake");
+        let luma = |x: u32, y: u32| rgba[((y * w + x) * 4) as usize];
+        // the eyeball's UVs face the texture's centre outwards: a black pupil
+        // there, a white sclera at the edge
+        assert!(luma(63, 63) < 16, "pupil not dark");
+        assert!(luma(2, 2) > 240, "sclera not bright");
+        assert!(
+            local_texture(&Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0033)).is_none(),
+            "an id outside the bake range"
+        );
+    }
 }
 
 /// HGE_DEMO_CLASSIC: the two avatars of the plaza as classic avatars, the
@@ -7194,6 +9385,8 @@ pub fn classic_events(shapes: &crate::scene::shape::ShapeParams) -> Vec<NetEvent
             f.texture = match name {
                 "head" | "upper" | "lower" => TEX_BAKE_SKIN,
                 "hair" => TEX_BAKE_HAIR,
+                // the system eyes' texture is blank: use a generated pupil
+                "eyes" => TEX_BAKE_EYES,
                 _ => IMG_DEFAULT_AVATAR,
             };
         }
@@ -7418,6 +9611,14 @@ pub fn away_teleport(frame: u64, world: &crate::world::World, kept: &mut Vec<(Uu
     ])
 }
 
+/// HGE_DEMO_TP_AWAY=snow (#3664): the same trip over lying snow. The
+/// ground fills with snow at frame 300 in calm weather (the Weather window's
+/// snow-fill button), and the arrivals go through the app as from the
+/// network, which cleans the snow left behind.
+pub fn away_snow() -> bool {
+    std::env::var("HGE_DEMO_TP_AWAY").is_ok_and(|v| v == "snow")
+}
+
 /// HGE_DEMO_TEXTURES_CHURN=1: streaming churn on top of the stress test,
 /// as in a busy region where objects come and go. The cubes of
 /// `stress_churned` are removed at frame 300 (their textures are evicted a
@@ -7475,8 +9676,15 @@ fn stress_cubes(n: u32, keep: impl Fn(u32) -> bool, texture_offset: u32) -> Vec<
 /// number), as in a busy shop or club. Returns the avatar count.
 pub fn crowd_count() -> Option<u32> {
     let v = std::env::var("HGE_DEMO_CROWD").ok()?;
-    Some(v.split(',').next().unwrap_or("").trim().parse().unwrap_or(40).min(400))
+    Some(v.split(',').next().unwrap_or("").trim().parse().unwrap_or(40).min(CROWD_LIMIT))
 }
+
+// Keep the ground objects and HUD outside every dancer's attachment
+// range. A shared local ID silently replaces a garment on arrival.
+const CROWD_LIMIT: u32 = 400;
+const CROWD_WORN_START: u32 = 2_000_000;
+const CROWD_WORN_STRIDE: u32 = 512;
+const BUSY_PROPS: u32 = CROWD_WORN_START + CROWD_LIMIT * CROWD_WORN_STRIDE;
 
 /// HGE_DEMO_CROWD=<n>,busy: the crowd with what a busy place adds to
 /// the scene sync ([`crowd_busy_events`]).
@@ -7553,7 +9761,7 @@ pub fn crowd_busy_events(n: u32) -> Vec<NetEvent> {
     }
     for i in 0..BUSY_SPINNERS {
         let (x, y) = (132.0 + (i % 12) as f32 * 2.2, 118.0 + (i / 12) as f32 * 2.2);
-        let id = 2_000_000 + i * 2;
+        let id = BUSY_PROPS + i * 2;
         let mut root = prim(
             id,
             Vec3::new(x, y, floor_at(x, y) + 0.6),
@@ -7580,7 +9788,7 @@ pub fn crowd_busy_events(n: u32) -> Vec<NetEvent> {
         objects.push(arm);
     }
     // the HUD: a root and a panel of small tiles, bottom centre (point 36)
-    let hud_id = 2_100_000;
+    let hud_id = BUSY_PROPS + 2 * BUSY_SPINNERS;
     for i in 0..BUSY_HUD_PRIMS {
         let mut tile = if i == 0 {
             let mut root = prim(
@@ -7768,12 +9976,18 @@ pub fn crowd_events(n: u32, rigged: bool) -> Vec<NetEvent> {
     let mut objects = Vec::new();
     let mut anims = Vec::new();
     let club = crowd_worn().filter(|_| rigged);
+    // One dense shirt per dancer. The usual quadruped meshes would
+    // override the skeleton's rest positions. Keep the eight linksets.
+    let shirts = club.is_some() && crowd_skin::mode().is_some();
+    let crowd = std::env::var("HGE_DEMO_CROWD").unwrap_or_default();
+    let shirt_option = |name| shirts && crowd.split(',').skip(1).any(|s| s.trim() == name);
+    let sheer = shirt_option("sheer");
+    let panels = shirt_option("panels");
     for k in 0..n {
-        let (x, y) = (138.0 + (k % 10) as f32 * 1.6, 132.0 + (k / 10) as f32 * 1.6);
-        let avatar_id = 100_000 + k * 64;
+        let avatar_id = crowd_skin::local_id(k);
         let mut a = prim(
             avatar_id,
-            Vec3::new(x, y, floor_at(x, y) + 0.84),
+            crowd_skin::origin(k, n, shirts),
             Quat::from_rotation_z(k as f32 * 0.7),
             Vec3::new(0.45, 0.6, 1.9),
             boxp,
@@ -7792,21 +10006,32 @@ pub fn crowd_events(n: u32, rigged: bool) -> Vec<NetEvent> {
         objects.push(a);
         // the meshes of a dressed avatar: body, hair, clothes; some with a
         // script and see-through faces, which the hover search must test
-        for i in 0..club.map_or(0, |c| c.0) {
+        for i in 0..club.map_or(0, |c| if shirts { 1 } else { c.0 }) {
             let dense = i % 100 == 0;
             let mesh = SculptParams {
                 texture: if dense { CROWD_DENSE_MESH } else { ANIMESH_MESH },
                 sculpt_type: LL_SCULPT_TYPE_MESH,
             };
             let mut t = (*te([0.6, 0.7, 0.9, 1.0], 0, false, 0.0)).clone();
-            for f in &mut t.faces {
-                f.texture = if dense { ANIMESH_TEXTURE } else { BLANK_TEXTURE };
+            for (face, f) in t.faces.iter_mut().enumerate() {
+                f.texture = if dense && !shirts { ANIMESH_TEXTURE } else { BLANK_TEXTURE };
+                if shirts {
+                    let colors = [[0.08, 0.70, 0.75, 1.0], [0.98, 0.38, 0.15, 1.0], [0.65, 0.25, 0.85, 1.0]];
+                    f.color = colors[k as usize % 3];
+                    if panels {
+                        // Alternate the light sleeve, heavy sleeve and
+                        // torso so gaps occur even within a single draw.
+                        f.color[3] = [0.97, 0.35, 0.68][(k as usize + face) % 3];
+                    } else if sheer {
+                        f.color[3] = 0.35;
+                    }
+                }
                 if material_arrivals().is_some() {
                     f.material_id = MAT_NONE;
                 }
             }
             let mut worn = prim(
-                2_000_000 + k * 512 + i,
+                CROWD_WORN_START + k * CROWD_WORN_STRIDE + i,
                 Vec3::ZERO,
                 Quat::IDENTITY,
                 Vec3::splat(if dense { 1.0 } else { 0.1 }),
@@ -7863,7 +10088,7 @@ pub fn crowd_events(n: u32, rigged: bool) -> Vec<NetEvent> {
                 objects.push(child);
             }
         }
-        if rigged {
+        if rigged && !shirts {
             let mesh = SculptParams {
                 texture: ANIMESH_MESH,
                 sculpt_type: LL_SCULPT_TYPE_MESH,
@@ -7960,6 +10185,7 @@ pub fn lights_events(n: u32) -> Vec<NetEvent> {
 /// mesh whose single face holds `n` strand cards hanging around the back of
 /// the head, overlapping in a shuffled order, their strands fading softly
 /// (#935: the triangles of one face, not drawn back to front).
+/// HGE_DEMO_HAIR_CARDS=<n>,long: they hang to the waist.
 /// HGE_DEMO_HAIR_CARDS=<n>,layered: the cards of a hair as it is made:
 /// listed from the head outwards, the inner ones dark, the outer ones light,
 /// strands mostly opaque with a short soft edge and nothing between them,
@@ -7970,10 +10196,12 @@ pub fn lights_events(n: u32) -> Vec<NetEvent> {
 /// texel between 0.25 and 0.75 (a knit), and under it a red layer (a body
 /// add-on), attached first on the same point so that it is drawn after the
 /// dress (#1300).
-/// HGE_DEMO_SOFT_MASK=1: a skin-tone disc on the groin whose texture is
-/// classified as Mask (mostly binary alpha, short soft fringe). Without the
-/// rigged auto-Mask skip it would be punched out; with it, the soft fringe
-/// stays visible (Physics Cock Max / #1492 class of attachments).
+/// HGE_DEMO_SOFT_MASK=1 (with or without the others): our avatar also
+/// wears a rigged band around the hips, skin-toned, mapped onto the thin
+/// strip of an atlas texture where the alpha fades from 0.1 to 0.95 and
+/// back. The rest of the atlas is opaque or clear, so the texture counts as
+/// a mask; worn and rigged, the band must still fade softly instead of being
+/// cut (#1492).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HairDemo {
     pub layers: u32,
@@ -7984,6 +10212,8 @@ pub struct HairDemo {
     pub cards: u32,
     pub layered: bool,
     pub outer_first: bool,
+    /// Whether they hang to the waist.
+    pub long: bool,
     pub sheer: bool,
     pub soft_mask: bool,
 }
@@ -7995,7 +10225,8 @@ pub fn hair_demo() -> Option<HairDemo> {
     let cards_args: Vec<&str> = cards_args.collect();
     let layered = cards > 0 && cards_args.contains(&"layered");
     let outer_first = layered && cards_args.contains(&"outer");
-    let sheer = std::env::var("HGE_DEMO_SHEER").is_ok_and(|v| v.trim() == "1");
+    let long = cards > 0 && cards_args.contains(&"long");
+    let sheer = std::env::var("HGE_DEMO_SHEER").is_ok_and(|v| v.trim() == "1") || sheer_skin().is_some();
     let soft_mask = std::env::var("HGE_DEMO_SOFT_MASK").is_ok_and(|v| v.trim() == "1");
     let demo = match std::env::var("HGE_DEMO_HAIR").ok() {
         Some(v) => hair_demo_from(&v),
@@ -8010,6 +10241,7 @@ pub fn hair_demo() -> Option<HairDemo> {
         cards,
         layered,
         outer_first,
+        long,
         sheer,
         soft_mask,
         ..demo
@@ -8030,6 +10262,7 @@ fn hair_demo_from(v: &str) -> HairDemo {
         cards: 0,
         layered: false,
         outer_first: false,
+        long: false,
         sheer: false,
         soft_mask: false,
     }
@@ -8038,15 +10271,38 @@ fn hair_demo_from(v: &str) -> HairDemo {
 /// Knit texture of the dress of HGE_DEMO_SHEER.
 pub const TEX_SHEER: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0023);
 
-/// Soft-fringe Mask texture of HGE_DEMO_SOFT_MASK (skin tone disc).
-pub const TEX_SOFT_MASK: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0024);
+/// HGE_DEMO_SHEER=skin, skin254 or skinsolid: the layer
+/// alone, as the skin of a mesh body: skin-toned and opaque to the eye
+/// (alpha 255, or 254). `skin` and `skin254` fade out at one end, which
+/// makes the texture a blended one under 0.95 opaque on average;
+/// `skinsolid` does not, and is drawn opaque: the one to compare with.
+/// The alpha of the opaque part, and the rows that fade.
+pub fn sheer_skin() -> Option<(u8, u32)> {
+    match std::env::var("HGE_DEMO_SHEER").ok()?.trim() {
+        "skin" => Some((255, 40)),
+        "skin254" => Some((254, 40)),
+        "skinsolid" => Some((255, 0)),
+        _ => None,
+    }
+}
+
+/// The texture of [`sheer_skin`].
+pub const TEX_SHEER_SKIN: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0025);
 
 /// Mesh assets of HGE_DEMO_SHEER: the dress, and the layer under it.
 pub const SHEER_DRESS_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0002_0000_0300);
 pub const SHEER_LAYER_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0002_0000_0301);
 
-/// Mesh asset of HGE_DEMO_SOFT_MASK (pelvis shell).
-pub const SOFT_MASK_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0002_0000_0302);
+/// Atlas texture of HGE_DEMO_SOFT_MASK.
+pub const TEX_SOFT_MASK: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0024);
+
+/// Mesh asset of HGE_DEMO_SOFT_MASK: the band around the hips.
+pub const SOFT_MASK_MESH: Uuid = Uuid::from_u128(0xD0D0_A111_0000_0000_0000_0002_0000_0400);
+
+/// Rows of [`TEX_SOFT_MASK`] whose alpha fades, the only see-through ones
+/// that are not fully clear: few enough for `classify_alpha` to call the
+/// texture a mask.
+const SOFT_MASK_ROWS: std::ops::Range<u32> = 126..131;
 
 /// Strand texture of the hair demo.
 pub const TEX_HAIR: Uuid = Uuid::from_u128(0xDE40_7E10_0000_0000_0000_0000_0000_0020);
@@ -8171,10 +10427,16 @@ pub fn hair_events(demo: HairDemo, crowd: u32) -> Vec<NetEvent> {
     if demo.sheer {
         // the layer attached first (the smaller local id): drawn after the
         // dress, as a body add-on worn before the clothes over it
-        for (local, mesh, color, texture) in [
-            (200_060, SHEER_LAYER_MESH, [0.85, 0.12, 0.15, 0.95], None),
-            (200_061, SHEER_DRESS_MESH, [1.0, 1.0, 1.0, 1.0], Some(TEX_SHEER)),
-        ] {
+        // (`sheer_skin`: the layer alone, with the skin's texture)
+        let worn = if sheer_skin().is_some() {
+            vec![(200_060, SHEER_LAYER_MESH, [1.0, 1.0, 1.0, 1.0], Some(TEX_SHEER_SKIN))]
+        } else {
+            vec![
+                (200_060, SHEER_LAYER_MESH, [0.85, 0.12, 0.15, 0.95], None),
+                (200_061, SHEER_DRESS_MESH, [1.0, 1.0, 1.0, 1.0], Some(TEX_SHEER)),
+            ]
+        };
+        for (local, mesh, color, texture) in worn {
             let mesh = SculptParams {
                 texture: mesh,
                 sculpt_type: LL_SCULPT_TYPE_MESH,
@@ -8207,18 +10469,20 @@ pub fn hair_events(demo: HairDemo, crowd: u32) -> Vec<NetEvent> {
         }
     }
     if demo.soft_mask {
-        // groin attach point 53: state nibbles swapped ((53 & 0x0F) << 4) |
-        // ((53 & 0xF0) >> 4) = 0x53
         let mesh = SculptParams {
             texture: SOFT_MASK_MESH,
             sculpt_type: LL_SCULPT_TYPE_MESH,
         };
+        // the whole band on the fading strip: its width once around the
+        // hips (the mesh's u runs to 4), three rows of it in height
         let mut t = (*te([1.0, 1.0, 1.0, 1.0], 0, false, 0.0)).clone();
         for f in &mut t.faces {
             f.texture = TEX_SOFT_MASK;
+            f.scale_s = 0.25;
+            f.scale_t = 3.0 / 256.0;
         }
-        let mut worn = prim(
-            200_062,
+        let mut band = prim(
+            200_070,
             Vec3::ZERO,
             Quat::IDENTITY,
             Vec3::splat(0.1),
@@ -8233,9 +10497,9 @@ pub fn hair_events(demo: HairDemo, crowd: u32) -> Vec<NetEvent> {
             },
             "",
         );
-        worn.parent_id = 9000;
-        worn.state = 0x53; // groin
-        objects.push(worn);
+        band.parent_id = 9000;
+        band.state = 0x10; // chest
+        objects.push(band);
     }
     vec![NetEvent::ObjectUpdates { handle: HANDLE, objects }]
 }
@@ -8264,7 +10528,10 @@ pub fn feet_demo() -> Option<bool> {
 /// under thick casters (issue 988).
 pub fn sun_override() -> Option<Vec3> {
     static SUN: std::sync::OnceLock<Option<Vec3>> = std::sync::OnceLock::new();
-    *SUN.get_or_init(|| parse_sun(&std::env::var("HGE_DEMO_SUN").ok()?))
+    *SUN.get_or_init(|| match std::env::var("HGE_DEMO_SUN").ok() {
+        Some(v) => parse_sun(&v),
+        None => fog::sun().or_else(soft_shadows::sun),
+    })
 }
 
 fn parse_sun(v: &str) -> Option<Vec3> {
@@ -8432,26 +10699,38 @@ fn sheer_texture() -> (Vec<u8>, u32, u32) {
     (px, N, N)
 }
 
-/// Pixels of [`TEX_SOFT_MASK`] (RGBA8, 256×256): an opaque skin-tone disc
-/// with a two-texel soft fringe. Classifies as Mask; a 0.5 cutoff would
-/// erase the fringe, while Blend keeps it.
+/// Pixels of [`TEX_SHEER_SKIN`] (RGBA8, 256×256): skin, its
+/// alpha `opaque` but on the first `fade` rows, where it rises from 0.
+fn sheer_skin_texture(opaque: u8, fade: u32) -> (Vec<u8>, u32, u32) {
+    const N: u32 = 256;
+    let mut px = Vec::with_capacity((N * N * 4) as usize);
+    for y in 0..N {
+        let alpha = if y < fade { (u32::from(opaque) * y / fade) as u8 } else { opaque };
+        for _ in 0..N {
+            px.extend_from_slice(&[224, 172, 140, alpha]);
+        }
+    }
+    (px, N, N)
+}
+
+/// Pixels of [`TEX_SOFT_MASK`] (RGBA8, 256×256, no mips): skin above
+/// [`SOFT_MASK_ROWS`], clear below, and on those rows the alpha going from
+/// 0.1 to 0.95 and back across the width.
 fn soft_mask_texture() -> (Vec<u8>, u32, u32) {
     const N: u32 = 256;
-    const R: f32 = 80.0;
-    const SOFT: f32 = 2.0;
+    const SKIN: [u8; 3] = [224, 172, 140];
     let mut px = Vec::with_capacity((N * N * 4) as usize);
-    let c = (N as f32 - 1.0) * 0.5;
     for y in 0..N {
         for x in 0..N {
-            let d = ((x as f32 - c).hypot(y as f32 - c) - R).clamp(0.0, SOFT);
-            let a = if d <= 0.0 {
-                255
-            } else if d >= SOFT {
-                0
+            let alpha = if SOFT_MASK_ROWS.contains(&y) {
+                let across = 1.0 - (2.0 * (x as f32 + 0.5) / N as f32 - 1.0).abs();
+                0.1 + 0.85 * across
+            } else if y < SOFT_MASK_ROWS.start {
+                1.0
             } else {
-                (255.0 * (1.0 - d / SOFT)) as u8
+                0.0
             };
-            px.extend_from_slice(&[200, 160, 140, a]);
+            px.extend_from_slice(&[SKIN[0], SKIN[1], SKIN[2], (255.0 * alpha).round() as u8]);
         }
     }
     (px, N, N)
@@ -8472,6 +10751,10 @@ pub fn projector_bench_done() -> bool {
 
 /// Fixed framing of the #1494 offline fixture, or a repeatable camera sweep.
 pub fn projector_camera(frame: u64) -> Option<(Vec3, Vec3)> {
+    // (HGE_DEMO_FOG's camera, placed the same way)
+    if let Some(view) = fog::camera_at(frame) {
+        return Some(view);
+    }
     let mode = std::env::var("HGE_DEMO_PROJECTOR").ok()?;
     if !mode.starts_with("cluster") {
         return None;
@@ -8498,11 +10781,13 @@ pub fn local_texture_mips(id: &Uuid) -> bool {
         || *id == TEX_HAIR_CARD
         || *id == TEX_HAIR_CARD_LAYERED
         || *id == TEX_SHEER
-        || *id == TEX_SOFT_MASK
+        || *id == TEX_SHEER_SKIN
         || *id == TEX_PROJECTED
         || *id == TEX_FOLIAGE
         || *id == hud::TEX_MASK_PANEL
         || plants::is_texture(id)
+        || neon_room::is_normal_map(id)
+        || light_texture::is_texture(id)
 }
 
 #[cfg(test)]
@@ -8531,6 +10816,18 @@ mod sun_tests {
         // fully transparent, at most 2 m apart
         assert_eq!(alpha_planes_spec(Some("on")), Some((8, 0.3, 0.25)));
         assert_eq!(alpha_planes_spec(Some("500,0,9")), Some((64, 0.02, 2.0)));
+    }
+
+    #[test]
+    fn the_glass_patch_reads_its_share_and_opacity() {
+        assert_eq!(glass_patch_spec(None), None);
+        assert_eq!(glass_patch_spec(Some("25")), Some((25.0, 0.5)));
+        assert_eq!(glass_patch_spec(Some("5, 0.3")), Some((5.0, 0.3)));
+        // not a number: the defaults; kept within 1 to 100 %, never fully
+        // transparent
+        assert_eq!(glass_patch_spec(Some("on")), Some((10.0, 0.5)));
+        assert_eq!(glass_patch_spec(Some("500,0")), Some((100.0, 0.02)));
+        assert_eq!(glass_patch_spec(Some("nan,inf")), Some((10.0, 0.5)));
     }
 }
 
@@ -8565,18 +10862,6 @@ mod hair_tests {
         }
     }
 
-    /// Soft-fringe genital-class texture: Mask-classified, with a fringe
-    /// that a 0.5 cutoff would erase.
-    #[test]
-    fn soft_mask_texture_is_mask_with_a_soft_fringe() {
-        let (px, w, h) = soft_mask_texture();
-        assert_eq!(px.len(), (w * h * 4) as usize);
-        assert_eq!(classify_alpha(&px), AlphaKind::Mask);
-        let soft = px.as_chunks::<4>().0.iter().filter(|p| p[3] > 0 && p[3] < 128).count();
-        let solid = px.as_chunks::<4>().0.iter().filter(|p| p[3] >= 128).count();
-        assert!(solid > soft && soft > 0, "{solid} solid, {soft} soft fringe");
-    }
-
     /// The strands of `HGE_DEMO_HAIR_CARDS=<n>,layered` are a blended
     /// texture, most of each strand at least half covered (drawn first,
     /// `RiggedBlendDepth::Split`) and a soft edge under it.
@@ -8592,6 +10877,21 @@ mod hair_tests {
         let soft = alphas.iter().filter(|&&a| a > 0 && a < 128).count();
         assert!(half > soft && soft > 0, "{half} half covered, {soft} soft");
         assert!(alphas.contains(&0));
+    }
+
+    /// The atlas of `HGE_DEMO_SOFT_MASK` counts as a mask, so that the
+    /// scenario shows the faces that must stay blended anyway; the strip the
+    /// band shows fades on both sides of the 0.33 cut-off.
+    #[test]
+    fn the_soft_mask_atlas_is_a_mask_with_a_fading_strip() {
+        let (px, w, h) = soft_mask_texture();
+        assert_eq!(px.len(), (w * h * 4) as usize);
+        assert_eq!(classify_alpha(&px), AlphaKind::Mask);
+        let row = SOFT_MASK_ROWS.start as usize * (w * 4) as usize;
+        let alphas: Vec<u8> = px[row..row + (w * 4) as usize].as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+        let below = alphas.iter().filter(|&&a| (13..84).contains(&a)).count();
+        let above = alphas.iter().filter(|&&a| (84..243).contains(&a)).count();
+        assert!(below > 0 && above > below, "{below} under the cut-off, {above} over it");
     }
 
     #[test]
@@ -8695,8 +10995,8 @@ pub fn far_animation() -> hge_assets::Animation {
 
 /// Offline seam test: different first/last poses, first key at 1/15 s.
 pub fn loop_animation() -> hge_assets::Animation {
-    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     let mut anim = idle_animation();
     anim.duration = 1.0;
     anim.loop_out = 1.0;
@@ -9064,6 +11364,31 @@ fn panel_scale(k: usize, label: &str) -> Vec3 {
     }
 }
 
+/// Face alpha of the alpha-mode test panels: HGE_DEMO_PANEL_ALPHA=<0..1>
+/// (0.98 is the build floater's 2 % transparency, #4517); opaque without it
+/// or with a value that does not parse.
+fn panel_alpha(spec: Option<&str>) -> f32 {
+    spec.and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|a| a.is_finite())
+        .map_or(1.0, |a| a.clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+mod panel_alpha_tests {
+    use super::panel_alpha;
+
+    #[test]
+    fn the_panel_alpha_is_opaque_unless_a_valid_value_is_given() {
+        assert_eq!(panel_alpha(None), 1.0);
+        assert_eq!(panel_alpha(Some("0.98")), 0.98);
+        assert_eq!(panel_alpha(Some(" 0.5 ")), 0.5);
+        assert_eq!(panel_alpha(Some("2")), 1.0);
+        assert_eq!(panel_alpha(Some("-1")), 0.0);
+        assert_eq!(panel_alpha(Some("NaN")), 1.0);
+        assert_eq!(panel_alpha(Some("half")), 1.0);
+    }
+}
+
 /// (texture, legacy material, hover text) of the test panels;
 /// HGE_DEMO_MASK_ZERO=1 gives the holed one a Mask material with a
 /// cutoff of 0, drawn whole like the Legacy Viewer.
@@ -9094,13 +11419,22 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
     if let Some(texture) = wet_layer::texture(id) {
         return Some(texture);
     }
+    if let Some(texture) = skin_layer::texture(id) {
+        return Some(texture);
+    }
     if let Some(texture) = mirror::texture(id) {
         return Some(texture);
     }
     if *id == hud::TEX_MASK_PANEL {
         return Some(hud::mask_cutoff_texture());
     }
+    if let Some(texture) = clouds::texture(id) {
+        return Some(texture);
+    }
     if let Some(texture) = alpha_mask_ab::texture(id) {
+        return Some(texture);
+    }
+    if let Some(texture) = skirt::texture(id) {
         return Some(texture);
     }
     if let Some(texture) = oit_column::texture(id) {
@@ -9111,6 +11445,9 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
     }
     if let Some(pixels) = texture_library::texture(id) {
         return Some(pixels);
+    }
+    if let Some(texture) = light_texture::texture(id) {
+        return Some(texture);
     }
     let alpha = match *id {
         TEX_PICK_ZERO => Some(0),
@@ -9130,6 +11467,10 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
     }
     if *id == TEX_SHEER {
         return Some(sheer_texture());
+    }
+    if *id == TEX_SHEER_SKIN {
+        let (opaque, fade) = sheer_skin().unwrap_or((255, 0));
+        return Some(sheer_skin_texture(opaque, fade));
     }
     if *id == TEX_SOFT_MASK {
         return Some(soft_mask_texture());
@@ -9151,6 +11492,12 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
     }
     if let Some(pane) = blend_shadows::texture(id) {
         return Some(pane);
+    }
+    if let Some(glass) = soft_blend::texture(id) {
+        return Some(glass);
+    }
+    if let Some(grain) = neon_room::texture(id) {
+        return Some(grain);
     }
     if let Some(lace) = veils::texture(id) {
         return Some(lace);
@@ -9251,6 +11598,8 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
             } else if *id == TEX_ORM_DISC {
                 let (dx, dy) = (fx - 31.5, fy - 31.5);
                 [if dx * dx + dy * dy < 256.0 { 255 } else { 0 }, 26, 255, 255]
+            } else if *id == deck::TEX_NO_GLOW {
+                [0, 0, 0, 255]
             } else if *id == TEX_PROJECTED {
                 let (dx, dy) = (fx - 31.5, fy - 31.5);
                 if dx * dx + dy * dy < 100.0 {
@@ -9278,12 +11627,37 @@ pub fn local_texture(id: &Uuid) -> Option<(Vec<u8>, u32, u32)> {
 /// bumps as normal map.
 const MAT_PBR_TILES: Uuid = Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0010);
 
+/// The PBR surface of `face_mapping_events`: the tiles with a base color
+/// transform.
+const MAT_PBR_FACE_MAPPED: Uuid = Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0050);
+
 /// White metals of HGE_DEMO_PBR_METAL, polished to rough.
 const MAT_PBR_METAL: [Uuid; 3] = [
     Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0011),
     Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0012),
     Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0013),
 ];
+
+/// Satin metals of HGE_DEMO_SATIN, by roughness (`SATIN_ROUGHNESS`):
+/// plain, with the bump normal map, and the frame's dark one.
+const MAT_PBR_SATIN: [Uuid; 5] = [
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0018),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0019),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_001A),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_001B),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_001C),
+];
+const MAT_PBR_SATIN_BUMPS: [Uuid; 5] = [
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0028),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0029),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_002A),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_002B),
+    Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_002C),
+];
+const MAT_PBR_SATIN_DARK: Uuid = Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_001D);
+const SATIN_ROUGHNESS: [f32; 5] = [0.15, 0.25, 0.35, 0.45, 0.55];
+/// Polished bumpy panel of HGE_DEMO_GLOSSY_BUMPS.
+const MAT_PBR_GLOSSY_BUMPS: Uuid = Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0017);
 
 /// Polished metal cube of HGE_DEMO_PBR_METAL, occluded but for a disc.
 const MAT_PBR_ORM_DISC: Uuid = Uuid::from_u128(0xDE40_3A70_0000_0000_0000_0000_0000_0014);
@@ -9314,9 +11688,65 @@ pub fn pbr_materials() -> Vec<(Uuid, hge_assets::PbrMaterial)> {
             ..Default::default()
         },
     )];
+    for (k, roughness) in SATIN_ROUGHNESS.into_iter().enumerate() {
+        for (mat, normal_texture) in [(MAT_PBR_SATIN[k], None), (MAT_PBR_SATIN_BUMPS[k], Some(TEX_BUMPS))] {
+            list.push((
+                mat,
+                hge_assets::PbrMaterial {
+                    normal_texture,
+                    metallic_factor: 1.0,
+                    roughness_factor: roughness,
+                    ..Default::default()
+                },
+            ));
+        }
+    }
+    list.push((
+        MAT_PBR_SATIN_DARK,
+        hge_assets::PbrMaterial {
+            base_color_factor: [0.12, 0.1, 0.08, 1.0],
+            metallic_factor: 1.0,
+            roughness_factor: 0.35,
+            ..Default::default()
+        },
+    ));
+    list.push((
+        MAT_PBR_GLOSSY_BUMPS,
+        hge_assets::PbrMaterial {
+            normal_texture: Some(TEX_BUMPS),
+            metallic_factor: 0.0,
+            roughness_factor: 0.05,
+            ..Default::default()
+        },
+    ));
+    list.push((
+        MAT_PBR_FACE_MAPPED,
+        hge_assets::PbrMaterial {
+            base_color_texture: Some(TEX_TILES),
+            metallic_factor: 0.0,
+            roughness_factor: 0.7,
+            transforms: [
+                hge_assets::TextureTransform {
+                    offset: [0.2, 0.1],
+                    scale: [2.0, 3.0],
+                    rotation: 0.6,
+                },
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ],
+            ..Default::default()
+        },
+    ));
     if legacy_bump::enabled() {
         list.push((legacy_bump::PBR_MATERIAL, legacy_bump::pbr_material()));
     }
+    list.extend(neon_room::materials());
+    list.extend(neon_room::glitter_materials());
+    list.extend(deck::materials());
+    list.extend(dome::materials());
+    list.extend(water::materials());
+    list.extend(parked::materials());
     for (mat, double_sided) in MAT_PBR_SIDED.into_iter().zip([false, true]) {
         list.push((
             mat,
@@ -9539,6 +11969,8 @@ pub fn sit_events(frame: u64) -> Vec<NetEvent> {
                 camera_eye: Vec3::new(-3.0, 1.5, 1.5),
                 camera_at: Vec3::new(0.0, 0.0, 0.8),
                 force_mouselook: false,
+                auto_pilot: false,
+                sit_rotation: Quat::IDENTITY,
             },
             update(vec![me(SEAT, Vec3::new(0.0, 0.0, 0.4))]),
             NetEvent::AvatarAnimations {
@@ -9599,14 +12031,21 @@ fn demo_ambient(s: &str) -> Option<[f64; 3]> {
     }
 }
 
-fn demo_sky(sun: Vec3, gamma: f64, haze_distance: Option<f64>, ambient: Option<[f64; 3]>, probe_ambiance: Option<f64>) -> Llsd {
+fn demo_sky(
+    sun: Vec3,
+    gamma: f64,
+    haze_distance: Option<f64>,
+    ambient: Option<[f64; 3]>,
+    probe_ambiance: Option<f64>,
+    sunlight: Option<[f64; 3]>,
+) -> Llsd {
     use hge_llsd::llsd_map;
     let q = Quat::from_rotation_arc(Vec3::X, sun);
     let arr = |v: &[f64]| Llsd::Array(v.iter().map(|x| Llsd::Real(*x)).collect());
     let mut sky = llsd_map! {
         "type" => "sky",
         "sun_rotation" => arr(&[q.x as f64, q.y as f64, q.z as f64, q.w as f64]),
-        "sunlight_color" => arr(&[2.2, 2.34, 2.7]),
+        "sunlight_color" => arr(&sunlight.unwrap_or([2.2, 2.34, 2.7])),
         "gamma" => gamma,
     };
     let mut haze = hge_llsd::Map::new();
@@ -9733,8 +12172,7 @@ mod particle_tests {
     fn particle_wind_demo_emitters_only_differ_by_the_wind_mask() {
         use hge_prim::particles as ps;
         let parse = |wind| {
-            let Some(hge_net::objects::ParticleUpdate::Set(block)) = compressed_particle_block(&region_wind_particles(wind), true)
-            else {
+            let Some(hge_net::objects::ParticleUpdate::Set(block)) = compressed_particle_block(&region_wind_particles(wind), true) else {
                 panic!("compressed particle update");
             };
             ps::parse(&block).expect("region wind particle data")
@@ -9762,6 +12200,24 @@ mod particle_tests {
         assert_eq!(d.part.flags & ps::LL_PART_RIBBON_MASK, ps::LL_PART_RIBBON_MASK);
         assert_eq!(d.part.max_age, 3.5);
         assert_eq!(d.part.start_scale, glam::Vec2::new(0.0625, 2.5));
+    }
+
+    #[test]
+    fn demo_track_is_a_ribbon_that_drifts_away_and_fades() {
+        use hge_prim::particles as ps;
+        let d = ps::parse(&track_particles(Vec3::new(0.0, -1.5, 0.0))).expect("track particle data");
+        assert_eq!(d.pattern, ps::LL_PART_SRC_PATTERN_DROP);
+        assert_eq!(d.burst_part_count, 1);
+        assert_eq!(d.part_accel, Vec3::new(0.0, -1.5, 0.0));
+        assert!(d.target_id.is_nil());
+        assert_eq!(d.part_image_id, TEX_LEASH_CHAIN);
+        let wanted = ps::LL_PART_RIBBON_MASK | ps::LL_PART_INTERP_COLOR_MASK;
+        assert_eq!(d.part.flags & wanted, wanted);
+        // (it stays where it is laid: it neither follows the source nor a target)
+        assert_eq!(d.part.flags & (ps::LL_PART_FOLLOW_SRC_MASK | ps::LL_PART_TARGET_POS_MASK), 0);
+        assert_eq!(d.part.max_age, 3.5);
+        assert_eq!(d.part.start_scale.x, 0.375);
+        assert_eq!((d.part.start_color[3], d.part.end_color[3]), (1.0, 0.0));
     }
 
     #[test]
@@ -9844,5 +12300,45 @@ pub fn terrain_crossing_step(world: &mut crate::world::World, frame: u64) {
             look_at: Vec3::X,
         });
         log::info!("terrain crossing demo: render origin changed at frame {frame}, viewpoint retained");
+    }
+}
+
+/// `HGE_DEMO_JOB_HOLD=<frame>[:<seconds>]`, with `HGE_DEMO` only: at
+/// that frame a thread of its own, counted with the background jobs, takes
+/// the renderer's staging memory and keeps it until `<seconds>` (8 by
+/// default) after the quit's 5 s wait for the jobs has begun, past that
+/// wait, so that the quit leaves that memory to the process
+/// (`App::exiting`). The frame and the hold.
+pub fn job_hold() -> Option<(u64, std::time::Duration)> {
+    static HOLD: std::sync::OnceLock<Option<(u64, std::time::Duration)>> = std::sync::OnceLock::new();
+    *HOLD.get_or_init(|| {
+        let value = std::env::var_os("HGE_DEMO_JOB_HOLD")?;
+        let hold = value.to_str().and_then(parse_job_hold);
+        if hold.is_none() {
+            // (a typo would otherwise run as a quit with no hold)
+            log::warn!("HGE_DEMO_JOB_HOLD={value:?} not understood, no hold: <frame>[:<seconds>]");
+        }
+        hold
+    })
+}
+
+fn parse_job_hold(value: &str) -> Option<(u64, std::time::Duration)> {
+    let (frame, seconds) = match value.split_once(':') {
+        Some((frame, seconds)) => (frame, seconds.trim().parse().ok()?),
+        None => (value, 8.0),
+    };
+    Some((frame.trim().parse().ok()?, std::time::Duration::try_from_secs_f32(seconds).ok()?))
+}
+
+#[cfg(test)]
+mod job_hold_tests {
+    use std::time::Duration;
+
+    #[test]
+    fn the_job_hold_takes_a_frame_and_seconds() {
+        assert_eq!(super::parse_job_hold("300"), Some((300, Duration::from_secs(8))));
+        assert_eq!(super::parse_job_hold("300:5.5"), Some((300, Duration::from_millis(5500))));
+        assert_eq!(super::parse_job_hold("x:5"), None);
+        assert_eq!(super::parse_job_hold("300:-1"), None);
     }
 }

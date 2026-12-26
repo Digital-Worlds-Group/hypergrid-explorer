@@ -77,10 +77,7 @@ pub fn events(frame: u64, agent: Uuid) -> Vec<NetEvent> {
             "Tess Touch",
             17,
             DEMO_GROUP1,
-            &said(
-                hge_i18n::tr!("demo-toast-group-message"),
-                hge_i18n::tr!("demo-toast-group-emote"),
-            ),
+            &said(hge_i18n::tr!("demo-toast-group-message"), hge_i18n::tr!("demo-toast-group-emote")),
             b"HGE Builders\0",
         )],
         _ => Vec::new(),

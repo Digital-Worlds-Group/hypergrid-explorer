@@ -1,13 +1,24 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llviewerobject.cpp, newview/llviewerobject.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! HGE_DEMO_BOM_REZZED: a box on the ground whose faces carry the
 //! bake-on-mesh placeholders, as a BOM body part rezzed out.
 
 use super::{HANDLE, floor_at, prim, shape};
 use crate::scene::avatar;
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::TextureEntry;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

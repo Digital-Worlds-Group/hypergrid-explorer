@@ -18,15 +18,18 @@
 //! (Family, Clubbing and Shop, a nickname and a non-friend, a row under the
 //! pointer), `recent` (four residents met lately) and `blocked` (a resident
 //! blocked in full, one for voice and text, an object for its sounds;
-//! `blocked-empty`: nobody blocked, the server's "emptymutelist" answer).
+//! `blocked-empty`: nobody blocked, the server's "emptymutelist" answer;
+//! `blocked-parts`: one more resident, blocked in part on this PC only).
+//! `friends-legacy` and `sets-legacy`: the Friends and Contact sets tabs in
+//! Firestorm's look.
 
 use super::{DEMO_LOUP, HANDLE, IDLE_ANIM, floor_at, prim, shape, te};
 use crate::world::radar::{ANIM_AGENT_SIT_GROUND, ANIM_AGENT_TYPE};
 use crate::world::status::{ANIM_AWAY, ANIM_DO_NOT_DISTURB};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -57,11 +60,11 @@ pub fn mode() -> Option<Mode> {
             "crowd-hover" => Some(Mode::CrowdHover),
             "sheet" | "fiche" => Some(Mode::Sheet),
             "legacy" => Some(Mode::Legacy),
-            "friends" | "amis" | "friends-symbols" => Some(Mode::Friends),
-            "groups" | "groupes" => Some(Mode::Groups),
+            "friends" | "amis" | "friends-symbols" | "friends-legacy" => Some(Mode::Friends),
+            "groups" | "groupes" | "groups-hover" | "groups-hover-active" => Some(Mode::Groups),
             "sets" | "sets-import" | "cercles" | "visuals" | "visuals-stack" | "visuals-legacy" => Some(Mode::Sets),
-            "recent" | "récent" => Some(Mode::Recent),
-            "blocked" | "bloqué" | "blocked-empty" => Some(Mode::Blocked),
+            "recent" | "récent" | "recent-save" | "recent-restore" => Some(Mode::Recent),
+            "blocked" | "bloqué" | "blocked-empty" | "blocked-parts" => Some(Mode::Blocked),
             name if name.starts_with("sets-") => Some(Mode::Sets),
             _ => Some(Mode::Rows),
         }
@@ -115,6 +118,16 @@ pub fn sets_scene() -> Option<SetsScene> {
     }
 }
 
+/// Offline persistence across separate processes, using only the demo account.
+pub fn persistence() -> Option<bool> {
+    static MODE: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| match std::env::var("HGE_DEMO_PEOPLE").as_deref() {
+        Ok("recent-save") => Some(true),
+        Ok("recent-restore") => Some(false),
+        _ => None,
+    })
+}
+
 /// An explicit list width for offline responsive-layout checks.
 fn width_override() -> Option<f32> {
     let value = std::env::var("HGE_DEMO_PEOPLE").ok()?;
@@ -148,6 +161,9 @@ pub fn window_size() -> Option<(f32, f32)> {
     if let Some(width) = width_override() {
         return Some((width, 600.0));
     }
+    if legacy_tab() {
+        return Some(crate::ui::people::DEFAULT_SIZE.into());
+    }
     match mode()? {
         Mode::Sheet | Mode::Friends => Some((860.0, 600.0)),
         Mode::Groups => Some((860.0, 500.0)),
@@ -167,6 +183,7 @@ pub const ORION_EXAMPLE: Uuid = buddy(102);
 pub const ZED: Uuid = id(30);
 const KAEL: Uuid = id(31);
 const NOISY_SELLER: Uuid = id(32);
+const LYRA: Uuid = id(33);
 
 /// The names of the tabs' residents who are not around: (first, last,
 /// chosen display name).
@@ -192,6 +209,19 @@ pub fn hides_buddy(id: &Uuid) -> bool {
 /// the request with "emptymutelist" (a resident who blocks nobody).
 pub fn server_empty_mute_list() -> bool {
     std::env::var("HGE_DEMO_PEOPLE").is_ok_and(|value| value.split(':').next().is_some_and(|mode| mode.trim() == "blocked-empty"))
+}
+
+/// HGE_DEMO_PEOPLE=blocked-parts: a resident the block list does not
+/// have, whose worn and gesture sounds are blocked on this PC only
+/// (`world::partial_blocks`), and the name they are listed under.
+pub fn local_blocks() -> Option<(Uuid, String, u8)> {
+    use crate::world::partial_blocks::{SOUND_GESTURE, SOUND_WORN};
+    if mode() != Some(Mode::Blocked) {
+        return None;
+    }
+    std::env::var("HGE_DEMO_PEOPLE")
+        .is_ok_and(|value| value.split(':').next().is_some_and(|mode| mode.trim() == "blocked-parts"))
+        .then(|| (LYRA, format!("Lyra {}", hge_i18n::tr!("demo-example")), SOUND_WORN | SOUND_GESTURE))
 }
 
 /// HGE_DEMO_PEOPLE=blocked|groups: the block list (a set flag means "not
@@ -253,8 +283,9 @@ pub fn seed(world: &mut crate::world::World) {
         sets.add_to_set(&members, name, is_friend);
     }
     // the contact sets tab: the wolf's display name is his nickname; each
-    // set its badge and look, so that their tiles show the four cases
-    if mode() == Some(Mode::Sets) {
+    // set its badge and look, so that their tiles show the four cases (the
+    // Legacy look's friends list too: its names take the sets' colours)
+    if mode() == Some(Mode::Sets) || legacy_tab() {
         use crate::world::contact_sets::{MarkerScope, Visuals};
         sets.set_pseudonym(&[DEMO_LOUP], hge_i18n::tr!("demo-orion-the-great"), is_friend);
         if !visuals() {
@@ -348,10 +379,16 @@ pub fn seed(world: &mut crate::world::World) {
     world.groups.favorites.insert(super::DEMO_GROUP1);
     // "2 notices" on the first group
     world.group_data.set_read(super::DEMO_GROUP1, super::group::read_but_two());
+    if persistence() == Some(false) {
+        return;
+    }
+    if persistence() == Some(true) {
+        world.social.session_mut(NOVA);
+    }
     let now = std::time::SystemTime::now();
     let here = world.region_name();
     for (who, minutes, region) in [
-        (id(8), 120, here.as_str()),
+        (id(8), if mode() == Some(Mode::Recent) { 2_332 * 60 } else { 120 }, here.as_str()),
         (buddy(101), 64, hge_i18n::tr!("demo-boreal-lagoon")),
         (id(1), 12, here.as_str()),
         (NOVA, 3, here.as_str()),
@@ -381,10 +418,19 @@ fn every_badge(state: &mut State) {
     state.note = true;
 }
 
-/// `legacy`: Firestorm's table for this run, whatever the preference says.
+/// `friends-legacy` and `sets-legacy`: these tabs in Firestorm's look.
+fn legacy_tab() -> bool {
+    static TAB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *TAB.get_or_init(|| {
+        std::env::var("HGE_DEMO_PEOPLE").is_ok_and(|v| matches!(v.split(':').next().map(str::trim), Some("friends-legacy" | "sets-legacy")))
+    })
+}
+
+/// `legacy`, `friends-legacy`, `sets-legacy`: Firestorm's look for this run,
+/// whatever the preference says.
 pub fn legacy() -> bool {
     // HGE_DEMO_RADAR_MARKS=legacy shows its marks in the same table
-    mode() == Some(Mode::Legacy) || crate::ui::avatar_marks::demo_legacy()
+    legacy_tab() || mode() == Some(Mode::Legacy) || crate::ui::avatar_marks::demo_legacy()
 }
 
 /// The first friend of the demo buddy list (a display name "Nova ♪").
@@ -544,7 +590,7 @@ fn rich() -> Vec<Resident> {
         far(9, "Vega", Some(63.0), 31.0),
         far(10, "Kiri", Some(88.0), 35.0),
         far(11, "Oda", Some(96.0), 41.0),
-        far(12, "Pax", Some(108.0), 47.0),
+        far(12, "Pax", Some(153.4), 47.0),
         far(13, "Rhea", Some(116.0), 52.0),
         far(14, "Zed", Some(119.0), 58.0),
         far(15, "Wren", None, 64.0),
@@ -648,6 +694,17 @@ pub fn hovered() -> Option<Uuid> {
         Mode::CrowdHover => Some(id(100)),
         Mode::Sets => Some(NOVA),
         Mode::Blocked => Some(ZED),
+        Mode::Groups => groups_hover(),
+        _ => None,
+    }
+}
+
+/// `groups-hover`: the Northern Wolves under the pointer, its Activate out;
+/// `groups-hover-active`: the active HGE Builders, its Deactivate.
+fn groups_hover() -> Option<Uuid> {
+    match std::env::var("HGE_DEMO_PEOPLE").ok()?.split(':').next()?.trim() {
+        "groups-hover" => Some(super::DEMO_GROUP2),
+        "groups-hover-active" => Some(super::DEMO_GROUP1),
         _ => None,
     }
 }

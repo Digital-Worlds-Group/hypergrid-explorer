@@ -1,3 +1,21 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llui/llfloater.cpp, llui/llfloater.h, newview/llfloatercreatelandmark.cpp,
+//   newview/llfloatercreatelandmark.h, llui/llfloaterreg.cpp,
+//   llui/llfloaterreg.h, newview/lllandmarkactions.cpp,
+//   newview/lllandmarkactions.h, newview/lllocationinputctrl.cpp,
+//   newview/lllocationinputctrl.h, newview/llpanellandmarkinfo.cpp,
+//   newview/llpanellandmarkinfo.h
+//     Copyright (C) 2010-2021, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by PanteraPolnocy (FS:PP, Landmarks folder by default) and
+//     Kitty Barnett (RLVa:KB, @showloc landmark refusal)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Create Landmark", port of LLFloaterCreateLandmark
 //! (indra/newview/llfloatercreatelandmark.cpp) with
 //! LLLandmarkActions::createLandmarkHere and landmarkAlreadyExists
@@ -23,10 +41,10 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::inventory::Inventory;
 use crate::world::landmarks::Landmarks;
+use egui::{RichText, Vec2};
 use hge_llsd::Llsd;
 use hge_net::inventory::operations::{Mutation, NewItem, Operation};
 use hge_net::{NetCommand, ParcelInfo};
-use egui::{RichText, Vec2};
 use std::collections::HashSet;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -86,7 +104,7 @@ pub struct CreateLandmarkUi {
     title: String,
     notes: String,
     folder: Uuid,
-    /// "Create new folder" (notification CreateLandmarkFolder): the name typed.
+    /// "New folder…" (notification CreateLandmarkFolder): the name typed.
     new_folder: Option<String>,
     /// Inventory changes sent by the window: their replies update the
     /// inventory like any other.
@@ -267,9 +285,9 @@ impl CreateLandmarkUi {
 
     /// The lit star: the landmark of this parcel in the window's edit form
     /// (LLPanelLandmarkInfo: title, folder, notes), with Delete.
-    pub fn open_edit(&mut self, inv: &Inventory, item: Uuid) {
+    pub fn open_edit(&mut self, ctx: &egui::Context, inv: &Inventory, item: Uuid) {
         let Some(it) = inv.items.get(&item) else { return };
-        self.open = true;
+        widgets::open_floater(ctx, WINDOW, &mut self.open);
         self.editing = true;
         self.waiting = false;
         self.new_folder = None;
@@ -281,16 +299,19 @@ impl CreateLandmarkUi {
 
     /// LLFloaterReg::showInstance("add_landmark", dest_folder): open the
     /// window and create the landmark (onOpen, setLandmarkInfo). Already open:
-    /// it is only brought back, without a second landmark.
-    pub fn open(&mut self, world: &World, dest: Option<Uuid>) -> Option<NetCommand> {
+    /// it is only brought back, expanded when minimized, without a second
+    /// landmark.
+    pub fn open(&mut self, ctx: &egui::Context, world: &World, dest: Option<Uuid>) -> Option<NetCommand> {
         if world.rlva.has("showloc") {
             return None;
         }
         if self.open {
+            widgets::open_floater(ctx, WINDOW, &mut self.open);
             return None;
         }
         let inv = &world.inventory;
-        self.open = true;
+        // closed while minimized by @showloc, it opens expanded
+        widgets::open_floater(ctx, WINDOW, &mut self.open);
         self.editing = false;
         self.item = None;
         self.waiting = false;
@@ -595,10 +616,7 @@ mod tests {
     #[test]
     fn title_is_the_parcel_or_the_region_and_position() {
         assert_eq!(default_title("Lagune", "HGE", glam::Vec3::new(1.0, 2.0, 3.0)), "Lagune");
-        assert_eq!(
-            default_title("", "HGE", glam::Vec3::new(128.4, 64.6, 22.0)),
-            "HGE (128, 65, 22)"
-        );
+        assert_eq!(default_title("", "HGE", glam::Vec3::new(128.4, 64.6, 22.0)), "HGE (128, 65, 22)");
     }
 
     #[test]
@@ -692,6 +710,23 @@ mod tests {
         );
         assert_eq!(ui.parcel_landmark(&inv, &mut landmarks, None, Some(origin)), None, "no parcel yet");
         assert!(ui.parcel_landmark(&inv, &mut landmarks, Some(&here), Some(origin)).is_some());
+    }
+
+    /// Closed while minimized by @showloc, the window opens again expanded
+    /// (LLFloater::openFloater, setMinimized(false)), not as a title bar.
+    #[test]
+    fn closed_minimized_by_showloc_it_opens_expanded() {
+        let ctx = egui::Context::default();
+        let world = World::new(Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        let mut ui = CreateLandmarkUi::default();
+        ui.open(&ctx, &world, None);
+        assert!(ui.open);
+        widgets::minimize_floater(&ctx, WINDOW);
+        ui.apply_rlva_privacy(true);
+        assert!(!ui.open);
+        ui.open(&ctx, &world, None);
+        assert!(ui.open);
+        assert!(!widgets::floater_minimized(&ctx, WINDOW));
     }
 
     #[test]

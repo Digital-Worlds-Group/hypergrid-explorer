@@ -1,3 +1,23 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llappearancemgr.cpp, newview/llappearancemgr.h,
+//   newview/lloutfitgallery.cpp, newview/lloutfitslist.cpp,
+//   newview/llpanelwearing.cpp, newview/llpanelwearing.h
+//     Copyright (C) 2010-2015, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/llinventoryfunctions.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Kitty Barnett (RLVa:KB, folder rename lock)
+//   newview/rlvlocks.cpp, newview/rlvlocks.h
+//     Copyright (c) 2009-2011, Kitty Barnett
+//     originally LGPL 2.1
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! LLOutfitGalleryContextMenu / LLOutfitContextMenu (Firestorm
 //! lloutfitgallery.cpp, lloutfitslist.cpp, menu_gallery_outfit_tab.xml, LGPL 2.1).
 
@@ -7,8 +27,8 @@ use crate::{
     ui::{menu, widgets},
     world::{World, inventory::Inventory, names::AvatarNames},
 };
-use hge_net::outfits::categories::Update;
 use egui::RichText;
+use hge_net::outfits::categories::Update;
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -38,8 +58,10 @@ pub(super) struct MenuRules {
     pub replace: bool,
     pub add: bool,
     pub remove: bool,
-    /// Image, favorites and rename: the folder is the user's own outfit.
+    /// Image and favorites: the folder is the user's own outfit.
     pub folder: bool,
+    /// The same, unless RLVa keeps the folder's name (get_is_category_renameable).
+    pub rename: bool,
     pub favorite: bool,
     /// "Edit outfit" shows on the current outfit only.
     pub current: bool,
@@ -48,28 +70,61 @@ pub(super) struct MenuRules {
     pub delete: Option<bool>,
 }
 
+/// `menu_rules` under RLVa and the active gestures.
+/// LLAppearanceMgr::getCanReplaceCOF / getCanAddToCOF / getCanRemoveFromCOF:
+/// a wear lock on the outfit folder greys them. An old-style outfit holds
+/// originals, so Firestorm's getCanRemoveOutfit (RlvFolderLocks::canRemoveFolder
+/// and canRemoveItem, through LLFindNonRemovableObjects) hides its Delete
+/// while an RLVa inventory lock holds the folder or a gesture in it is active
+/// (`outfit_delete_refused`); outfit folders hold links, which stay
+/// removable. Rename follows get_is_category_renameable on both kinds, as
+/// LLOutfitListBase::isActionEnabled does (Firestorm, lloutfitslist.cpp).
+pub(super) fn rlva_rules(world: &World, id: Uuid, mut rules: MenuRules) -> MenuRules {
+    let locks = world.rlva_wear_locks();
+    rules.replace &= locks.folder_allows(id, true);
+    rules.add &= locks.folder_allows(id, true);
+    rules.remove &= locks.folder_allows(id, false);
+    rules.rename &= world.rlva_folder_renameable(id, Uuid::nil());
+    if super::items::outfit_delete_refused(world, id) {
+        rules.delete = None;
+    }
+    rules
+}
+
 pub(super) fn menu_rules(inv: &Inventory, worn: &HashSet<Uuid>, busy: bool, id: Uuid) -> Option<MenuRules> {
     let folder = inv.folders.get(&id)?;
-    let owned = !folder.library && folder.info.type_default == model::FT_OUTFIT;
+    // an old-style outfit takes the same menu (LLOutfitContextMenu,
+    // indra/newview/lloutfitslist.cpp, has no rule on the folder's type),
+    // except Save over it (`require_outfit_folder`); Delete also looks at
+    // the originals it holds (`holds_worn`)
+    let typed = !folder.library && folder.info.type_default == model::FT_OUTFIT;
+    let owned = typed || crate::world::outfit_folders::old_style_outfit(inv, id);
     let idle = !busy && owned;
     let current = model::base(inv) == Some(id);
-    let ready = idle && model::complete(inv, id) && model::cof(inv).is_some_and(|cof| model::complete(inv, cof));
+    let cof = model::cof(inv);
+    let ready = idle && model::complete(inv, id) && cof.is_some_and(|cof| model::complete(inv, cof));
+    let wear_ready = idle && model::complete_for_wear(inv, id) && cof.is_some_and(|cof| model::complete_for_wear(inv, cof));
     let links = model::folder_links(inv, id);
-    let nonempty = links.iter().any(|l| !l.folder);
+    let wearable = |l: &hge_net::outfits::OutfitLink| !l.folder && !inv.can_skip_wear_original(&l.target);
+    let nonempty = links.iter().any(wearable);
     // LLFindWearablesEx skips body parts: they are swapped, never taken off
-    let can_add = links.iter().any(|l| !l.folder && !worn.contains(&l.target));
+    let can_add = links.iter().any(|l| wearable(l) && !worn.contains(&l.target));
     let can_remove = links
         .iter()
         .any(|l| worn.contains(&l.target) && inv.items.get(&l.target).is_some_and(|it| it.asset_type != 13));
-    let removable = owned && !current && model::system_folder(inv, 14).is_some();
+    // getCanRemoveOutfit hides Delete while the folder holds a worn original
+    // (LLFindNonRemovableObjects, llappearancemgr.cpp): an old-style outfit
+    let holds_worn = model::folder_originals(inv, id).any(|item| worn.contains(&item));
+    let removable = owned && !current && !holds_worn && model::system_folder(inv, 14).is_some();
     Some(MenuRules {
-        replace: ready && nonempty && (!current || model::dirty(inv)),
-        add: ready && can_add,
+        replace: wear_ready && nonempty && (!current || model::dirty(inv)),
+        add: wear_ready && can_add,
         remove: ready && can_remove,
         folder: idle,
+        rename: idle,
         favorite: folder.info.favorite,
         current,
-        save: ready,
+        save: ready && typed,
         delete: removable.then_some(ready),
     })
 }
@@ -185,7 +240,7 @@ pub(super) fn can_copy_list(inv: &Inventory, id: Uuid) -> bool {
     outfit_list(inv, id).is_some()
 }
 
-/// "Copy outfit list to clipboard" of the outfit `id`: the names and
+/// "Copy outfit list" of the outfit `id`: the names and
 /// creators of its items, once their names are known (`finish_copy`).
 pub(super) fn copy_list(ctx: &egui::Context, world: &World, st: &mut AppearanceUi, id: Uuid) {
     let inv = &world.inventory;
@@ -207,15 +262,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
     let inv = &world.inventory;
     let Some(folder) = inv.folders.get(&id) else { return };
     let worn = super::items::worn_items(world);
-    // LLAppearanceMgr::getCanReplaceCOF / getCanAddToCOF /
-    // getCanRemoveFromCOF: an RLVa lock on the outfit folder greys them.
-    let locks = world.rlva_wear_locks();
-    let locked = |id: Uuid, mut rules: MenuRules| {
-        rules.replace &= locks.folder_allows(id, true);
-        rules.add &= locks.folder_allows(id, true);
-        rules.remove &= locks.folder_allows(id, false);
-        rules
-    };
+    let locked = |id: Uuid, rules: MenuRules| rlva_rules(world, id, rules);
     let Some(rules) = menu_rules(inv, &worn, st.pending.is_some(), id).map(|rules| locked(id, rules)) else {
         return;
     };
@@ -226,11 +273,12 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         .iter()
         .map(|id| menu_rules(inv, &worn, st.pending.is_some(), *id).map(|rules| locked(*id, rules)))
         .collect();
-    let ready = all_rules.as_ref().is_some_and(|rules| rules.iter().all(|rule| rule.folder))
-        && selection.iter().all(|id| model::complete(inv, *id));
-    let enabled = |single, test: fn(&MenuRules) -> bool| {
+    let selectable = all_rules.as_ref().is_some_and(|rules| rules.iter().all(|rule| rule.folder));
+    let ready = selectable && selection.iter().all(|id| model::complete(inv, *id));
+    let wear_ready = selectable && selection.iter().all(|id| model::complete_for_wear(inv, *id));
+    let enabled = |single, selection_ready, test: fn(&MenuRules) -> bool| {
         if multiple {
-            ready && all_rules.as_ref().is_some_and(|rules| rules.iter().any(test))
+            selection_ready && all_rules.as_ref().is_some_and(|rules| rules.iter().any(test))
         } else {
             single
         }
@@ -240,7 +288,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         p,
         "shirt-filled",
         hge_i18n::tr!("ui-appearance-gallery-replace-your-outfit"),
-        enabled(rules.replace, |rule| rule.replace),
+        enabled(rules.replace, wear_ready, |rule| rule.replace),
     ) {
         actions.push(st.wear_selection(&outfits, false));
     }
@@ -249,7 +297,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         p,
         "plus",
         hge_i18n::tr!("ui-appearance-gallery-add-to-your-outfit"),
-        enabled(rules.add, |rule| rule.add),
+        enabled(rules.add, wear_ready, |rule| rule.add),
     ) {
         actions.push(st.wear_selection(&outfits, true));
     }
@@ -258,7 +306,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         p,
         "minus",
         hge_i18n::tr!("ui-appearance-gallery-take-off"),
-        enabled(rules.remove, |rule| rule.remove),
+        enabled(rules.remove, ready, |rule| rule.remove),
     ) {
         actions.push(if multiple {
             Action::RemoveOutfits(selection.clone())
@@ -318,7 +366,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         p,
         "pencil-filled",
         hge_i18n::tr!("ui-appearance-gallery-rename-your-outfit"),
-        rules.folder,
+        rules.rename,
     ) {
         st.gallery.rename = Some((id, folder.info.name.clone()));
         st.gallery.focus = true;
@@ -337,7 +385,9 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         super::folders::move_menu(ui, p, inv, st, &[id], actions);
     }
     menu::separator(ui, p);
-    let list = outfit_list(inv, id);
+    // the inventory's entry, which @showinv leaves out of reach
+    // (`showcase::preview_panel`)
+    let list = outfit_list(inv, id).filter(|_| !world.rlva.has("showinv"));
     if let Some(items) = &list {
         for item in items {
             world.social.avatar_names.want(&item.creator);
@@ -353,13 +403,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         copy_list(ui.ctx(), world, st, id);
     }
     if let Some(enabled) = rules.delete
-        && menu::item_if(
-            ui,
-            p,
-            "trash-filled",
-            hge_i18n::tr!("ui-appearance-gallery-delete-outfit"),
-            enabled,
-        )
+        && menu::item_if(ui, p, "trash-filled", hge_i18n::tr!("ui-appearance-gallery-delete-outfit"), enabled)
     {
         st.gallery.confirm = Some((id, true));
     }
@@ -920,6 +964,75 @@ mod tests {
         assert!(!library.folder && !library.replace && !library.save);
         assert_eq!(library.delete, None);
         assert!(menu_rules(&inv, &worn, false, Uuid::from_u128(9999)).is_none());
+    }
+
+    /// An old-style outfit of My Outfits (#6367) takes the outfit menu, as
+    /// LLOutfitContextMenu has no rule on the folder's type, but not Save
+    /// over it, which would replace the originals it holds with links.
+    #[test]
+    fn old_style_outfit_menu_wears_and_edits_but_does_not_save_over_it() {
+        let (mut inv, worn) = demo_inventory();
+        crate::world::outfit_folders::seed_demo_old_style(&mut inv, Uuid::from_u128(1));
+        let old = crate::world::outfit_folders::DEMO_OLD_STYLE;
+        let rules = menu_rules(&inv, &worn, false, old).expect("old-style outfit");
+        assert!(rules.replace && rules.folder && !rules.current);
+        assert!(!rules.save);
+        assert_eq!(rules.delete, Some(true));
+        // one of its originals worn: Delete is hidden, as getCanRemoveOutfit
+        let mut worn_one = worn.clone();
+        worn_one.insert(*inv.folders[&old].items.first().expect("an original"));
+        assert!(menu_rules(&inv, &worn_one, false, old).expect("old-style outfit").delete.is_none());
+        // a plain folder of three items is a group, not an outfit
+        inv.folders.get_mut(&old).expect("old style").items.truncate(3);
+        let group = menu_rules(&inv, &worn, false, old).expect("folder");
+        assert!(!group.folder && !group.replace && group.delete.is_none());
+    }
+
+    /// An active gesture counts as worn (get_is_item_worn), so an old-style
+    /// outfit holding its original stays; its link in an outfit folder never
+    /// keeps that folder.
+    #[test]
+    fn an_active_gesture_keeps_its_old_style_outfit_from_the_trash() {
+        use crate::world::outfit_folders::{DEMO_OLD_STYLE, old_style_outfit, seed_demo_old_style};
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        model::seed_demo(&mut world.inventory, Uuid::from_u128(1));
+        seed_demo_old_style(&mut world.inventory, Uuid::from_u128(1));
+        let gesture = *world.inventory.folders[&DEMO_OLD_STYLE].items.first().expect("an original");
+        world.inventory.items.get_mut(&gesture).expect("an original").asset_type = 21;
+        assert!(old_style_outfit(&world.inventory, DEMO_OLD_STYLE));
+        let delete = |world: &World, id| {
+            let worn = super::super::items::worn_items(world);
+            let rules = menu_rules(&world.inventory, &worn, false, id).expect("outfit");
+            rlva_rules(world, id, rules).delete
+        };
+        let refused = super::super::items::outfit_delete_refused;
+        assert!(!refused(&world, DEMO_OLD_STYLE));
+        assert_eq!(delete(&world, DEMO_OLD_STYLE), Some(true), "inactive");
+        let outfit = Uuid::from_u128(704);
+        let before = delete(&world, outfit);
+        world.active_gestures.insert(gesture);
+        assert!(refused(&world, DEMO_OLD_STYLE), "refused as it is sent too");
+        assert_eq!(delete(&world, DEMO_OLD_STYLE), None, "active");
+        assert!(!refused(&world, outfit));
+        assert_eq!(delete(&world, outfit), before, "an outfit folder holds links");
+        world.active_gestures.clear();
+        assert_eq!(delete(&world, DEMO_OLD_STYLE), Some(true), "deactivated");
+    }
+
+    #[test]
+    fn exhausted_original_enables_wear_but_not_save_when_background_is_idle() {
+        let (mut inv, worn) = demo_inventory();
+        let outfit = Uuid::from_u128(704);
+        let target = Uuid::from_u128(723);
+        inv.items.remove(&target);
+        for _ in 0..crate::world::inventory::ITEM_FETCH_ATTEMPTS {
+            inv.items_failed(&[target]);
+        }
+        assert!(!menu_rules(&inv, &worn, false, outfit).unwrap().replace);
+        inv.set_background_idle(true);
+        let rules = menu_rules(&inv, &worn, false, outfit).unwrap();
+        assert!(rules.replace);
+        assert!(!rules.save);
     }
 
     #[test]

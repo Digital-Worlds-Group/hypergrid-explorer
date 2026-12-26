@@ -29,9 +29,9 @@
 use super::Bounds;
 use crate::scene::Scene;
 use crate::world::World;
+use glam::Vec3;
 use hge_prim::VolumeParams;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE};
-use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 

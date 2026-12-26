@@ -1,3 +1,85 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer, Firestorm and Alchemy sources (indra/):
+//   [Firestorm] newview/exogroupmutelist.cpp, newview/exogroupmutelist.h
+//     Copyright (C) 2012 Katharine Berry
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fsavatarsearchmenu.cpp, newview/fsavatarsearchmenu.h
+//     Copyright (c) 2014 Ansariel Hiller
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fschathistory.cpp, newview/fschathistory.h, newview/llagent.cpp,
+//   newview/llagent.h, newview/llagentwearables.cpp,
+//   newview/llagentwearables.h, newview/llavataractions.cpp,
+//   newview/llavataractions.h, newview/llavatarlistitem.cpp,
+//   newview/llavatarlistitem.h, newview/llfloaterdisplayname.cpp,
+//   newview/llfloaterdisplayname.h, newview/llfloaterimcontainer.cpp,
+//   newview/llfloaterimcontainer.h, newview/llfloaterreporter.cpp,
+//   newview/llfloaterreporter.h, newview/llgroupactions.cpp,
+//   newview/llgroupactions.h, newview/llgrouplist.cpp, newview/llgrouplist.h,
+//   newview/llinspectavatar.cpp, newview/llinspectavatar.h,
+//   newview/llmutelist.cpp, newview/llmutelist.h, llui/llnotifications.cpp,
+//   newview/llpanelgroupgeneral.cpp, newview/llpanelgroupgeneral.h,
+//   newview/llpanelpeople.cpp, newview/llpanelpeople.h,
+//   newview/llpanelpeoplemenus.cpp, newview/llpanelplaces.cpp,
+//   newview/llpanelplaces.h, newview/llselectmgr.cpp, newview/llselectmgr.h,
+//   newview/lltoolmgr.cpp, newview/lltoolmgr.h, newview/lltoolpie.cpp,
+//   newview/lltoolpie.h, newview/llviewermenu.cpp, newview/llviewerobject.cpp,
+//   newview/llviewerobject.h, newview/llvoavatarself.cpp,
+//   newview/llvoavatarself.h, newview/llweb.cpp, newview/llweb.h,
+//   llprimitive/object_flags.h
+//     Copyright (C) 2010-2014, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by PanteraPolnocy (FS:PP, ban from all groups and group
+//     pinning) and Kitty Barnett (SL:KB, parcel and estate actions)
+//   [Firestorm] newview/fscommon.cpp, newview/fscommon.h,
+//   newview/fsfloaterplacedetails.cpp, newview/fsfloaterplacedetails.h
+//     Copyright (c) 2012 Ansariel Hiller @ Second Life
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fscontactsfriendsmenu.cpp, newview/fscontactsfriendsmenu.h,
+//   newview/fsscrolllistctrl.cpp
+//     Copyright (c) 2014 Ansariel Hiller @ Second Life
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fsfloateraddtocontactset.cpp, newview/fsfloateraddtocontactset.h,
+//   newview/fsfloatercontactsetconfiguration.cpp,
+//   newview/fspanelcontactsets.cpp
+//     (C) 2013 Cinder Roxley @ Second Life
+//     Boost Software License 1.0
+//   [Firestorm] newview/fsfloatercontacts.cpp, newview/fsfloatercontacts.h
+//     Copyright (C) 2013, The Phoenix Firestorm Project, Inc.
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fsnamelistavatarmenu.cpp, newview/fsnamelistavatarmenu.h
+//     Copyright (c) 2015 Ansariel Hiller @ Second Life
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/fsradar.cpp, newview/fsradar.h, newview/fsradarmenu.cpp,
+//   newview/fsradarmenu.h, llui/fsregistrarutils.cpp, llui/fsregistrarutils.h
+//     Copyright (c) 2013 Ansariel Hiller @ Second Life
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/lggcontactsets.cpp, newview/lggcontactsets.h
+//     Copyright (C) 2011 Greg Hendrickson (LordGregGreg Back)
+//     originally LGPL 2.1 or later
+//   [Firestorm] newview/piemenu.cpp, newview/piemenu.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2011, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/rlvactions.cpp, newview/rlvactions.h, newview/rlvcommon.cpp,
+//   newview/rlvcommon.h
+//     Copyright (c) 2009-2020, Kitty Barnett
+//     originally LGPL 2.1
+//   [Firestorm] newview/skins/default/xui/en/notifications.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+//   [Second Life viewer] newview/skins/default/xui/en/notifications.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+//   [Alchemy] newview/skins/default/xui/en/notifications.xml
+//     no copyright line in its header: the sources' authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Alchemy's changes to these sources: Copyright (C) Alchemy
+// Viewer Project. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Right-click menus with Firestorm's entries and order: the world (land,
 //! objects, our attachments, other avatars, our avatar: menu_land.xml,
 //! menu_object.xml, menu_attachment_self.xml, menu_avatar_other.xml,
@@ -33,7 +115,11 @@ pub use pathfinding::PathfindingUi;
 mod pie;
 
 #[cfg(test)]
+mod group_link_tests;
+#[cfg(test)]
 mod radar_menu_tests;
+#[cfg(test)]
+mod search_menu_tests;
 #[cfg(test)]
 #[path = "context/sound_tests.rs"]
 mod sound_tests;
@@ -92,6 +178,22 @@ pub struct ContextMenu {
     pub pie_input_frame: Option<u64>,
 }
 
+impl ContextMenu {
+    /// The object or attachment the menu was opened on has left the world
+    /// (deleted, taken, returned, died, detached): the menu has nothing left
+    /// to act on. An HGE difference: the Second Life viewer, Firestorm and
+    /// Alchemy keep the pie up, its entries greyed out by their enable
+    /// callbacks (indra/newview/llviewermenu.cpp); closing it is clearer. The ground and avatar menus
+    /// are never closed by this.
+    pub fn object_gone(&self, world: &World) -> bool {
+        match &self.target {
+            Target::Object { full_id, .. } => world.objects.index_of_uuid(full_id).is_none(),
+            Target::Attachment { key } => world.objects.index_of(key).is_none(),
+            Target::Ground | Target::Avatar { .. } => false,
+        }
+    }
+}
+
 /// What the object menu entries depend on (the on_enable functions of
 /// llviewermenu.cpp), worked out every frame while the menu is open.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -99,6 +201,12 @@ pub struct ObjectFacts {
     /// Local meshes use the ordinary object menu and build selection, with
     /// only actions that can be carried out without a simulator identity.
     pub local_preview: bool,
+    /// The agent owns the rezzed linkset itself (`owns_rezzed`): "Show in
+    /// inventory" is on its menu.
+    pub owned: bool,
+    /// RLVa `@showinv`: "Show in inventory" is greyed out
+    /// (enable_object_show_original, llviewermenu.cpp).
+    pub inventory_hidden: bool,
     pub local_hud_scale: Option<f32>,
     pub saved_hud_scale: bool,
     pub hud_move_locked: bool,
@@ -133,7 +241,7 @@ pub struct ObjectFacts {
     /// enable_save_into_task_inventory: Build › Save back to object
     /// contents applies to the menu's selection.
     pub save_to_contents: bool,
-    /// Blocked (LLMuteList), for "Ignore" / "Stop ignoring".
+    /// Blocked (LLMuteList), for "Block" / "Unblock".
     pub blocked: bool,
     /// Name from ObjectProperties (block list entry).
     pub name: String,
@@ -177,10 +285,7 @@ impl ObjectFacts {
             take_copy: has(root, flags::OBJECT_COPY),
             pay: has(clicked, flags::TAKES_MONEY) || has(parent, flags::TAKES_MONEY),
             buy: for_sale && !you_own && has(root, flags::OBJECT_ANY_OWNER),
-            // you can delete what you own or may modify, or what no one owns
-            delete: family
-                .iter()
-                .any(|&f| has(f, flags::OBJECT_MODIFY) || has(f, flags::OBJECT_YOU_OWNER) || !has(f, flags::OBJECT_ANY_OWNER)),
+            delete: family.iter().any(|&f| deletable(f)),
             unlink: family.len() > 1 && has(root, flags::OBJECT_MODIFY),
             ..ObjectFacts::default()
         }
@@ -212,27 +317,36 @@ pub struct Facts {
     /// (object_selected_and_point_valid, indra/newview/llviewermenu.cpp).
     pub wear_default_blocked: bool,
     pub wear_blocked_points: Vec<u8>,
+    /// RLVa's @showinv: "Show in inventory" of our attachment is greyed
+    /// (enable_object_show_original, indra/newview/llviewermenu.cpp).
+    pub show_original_blocked: bool,
     /// RLVa is on for the session: Derender is greyed on our own
     /// attachments (enable_derender_object, indra/newview/llviewermenu.cpp).
     pub rlva_enabled: bool,
+    /// The Delete key runs the menu's Delete entry (#5168). Off where the
+    /// build tools' own Delete shortcut already takes the key (`app.rs`).
+    pub delete_key: bool,
     /// RLVa greys "Pay" on the avatar: @pay, or a name @shownames hides
     /// (enable_pay_avatar, indra/newview/llviewermenu.cpp).
     pub pay_blocked: bool,
     pub hover_height: bool,
     pub worn_shape: Option<Uuid>,
-    /// Appearance > Export shape XML: the worn shape may be written to a
-    /// file (`actions::appearance_xml_export_allowed`) and no export runs.
-    pub shape_xml_export: bool,
+    /// Appearance > Export my appearance XML…: our whole appearance can be
+    /// written (`appearance_xml::ready`) and no outfit change or export runs,
+    /// the condition of the Appearance window's gear menu entry.
+    pub appearance_xml_export: bool,
     pub object: ObjectFacts,
     /// Avatar: (complexity, shown as a silhouette).
     pub complexity: Option<(u32, bool)>,
     /// Rendering exception: 0 normal, 1 never fully, 2 always fully.
     pub render: u8,
     pub blocked: bool,
-    /// Voice chat is muted for this resident (`LLMute::flagVoiceChat` only).
-    pub voice_blocked: bool,
-    /// Lindens cannot have their voice muted (`LLInspectAvatar`).
-    pub can_block_voice: bool,
+    /// Only their voice is blocked for us (LLMute::flagVoiceChat): the
+    /// "Block voice" check of the Disturbance submenu.
+    pub voice_muted: bool,
+    /// The block list refuses them: a Linden (LLAvatarActions::canBlock,
+    /// LLMuteList::add), so "Block voice" is greyed.
+    pub voice_mute_refused: bool,
     /// The independent owner particle filter is enabled.
     pub particles_blocked: bool,
     /// Asset blacklist owner categories: 1 worn, 2 rezzed, 4 gesture.
@@ -242,6 +356,15 @@ pub struct Facts {
     pub friend: bool,
     /// RLVa `@startim` forbids an IM with this resident (RlvActions::canStartIM).
     pub im_blocked: bool,
+    /// RLVa `@shownames` hides this resident's name (RlvActions::canShowName
+    /// (SNC_DEFAULT, id) is false): the entries that name or address them
+    /// are greyed (menu_avatar_other.xml, menu_attachment_other.xml:
+    /// `RLV.CanShowName`).
+    pub name_hidden: bool,
+    /// RLVa `@shownames` is set, whoever the resident is: the handlers of
+    /// LLAvatarGiveCard and FSAddToContactSet (llviewermenu.cpp) do nothing
+    /// then, for an `@shownames:<uuid>` exception too.
+    pub names_hidden: bool,
     /// EditLinkedParts.
     pub edit_linked: bool,
     /// ShowPropertyLines, shared with the World menu and terrain editor.
@@ -300,6 +423,8 @@ pub enum CtxAction {
     LookAtAvatar(Uuid),
     EditPbr(Uuid),
     ObjectProfile(Uuid),
+    /// Search inventory for an object seen in-world.
+    FindInInventory(Uuid),
     /// "View profile" from a list of people known besides the world
     /// (friends list, group members): it opens under RLVa's `@shownames`
     /// too, as these lists name their residents (`NameScope::Roster`).
@@ -320,6 +445,9 @@ pub enum CtxAction {
     ForgetHudScale(ObjKey),
     SetHudMoveLock(ObjKey, bool),
     Detach(ObjKey),
+    /// Take a worn attachment off, then move its item to the Trash, after
+    /// Inventory's "Detach and Delete" confirmation.
+    DetachDelete(ObjKey),
     AttachmentInventory(Uuid),
     EditAttachment(ObjKey),
     /// "Touch" / "Edit" of a worn item in the inventory or the
@@ -327,9 +455,9 @@ pub enum CtxAction {
     /// handle_attachment_edit).
     TouchWorn(Uuid),
     EditWorn(Uuid),
-    /// Appearance > Export shape XML: the worn shape, by inventory item,
-    /// to an appearance XML file (`shape_editor::xml_export`).
-    ExportShapeXml(Uuid),
+    /// Appearance > Export my appearance XML…: the whole avatar, the same
+    /// export as the Appearance window's gear menu (`world::appearance_xml`).
+    ExportAppearanceXml,
     /// "New physics" of the outfit gallery: created, worn and edited
     /// (LLAgentWearables::createWearable).
     NewPhysics,
@@ -454,10 +582,19 @@ pub enum CtxAction {
     /// "Invite to group" (LLAvatarActions::inviteToGroup): the groups where
     /// we may invite, then the chosen group's invitation window.
     InviteToGroup(Uuid),
-    /// "Give my calling card" (LLAvatarGiveCard: OfferCallingCard).
+    /// "Give calling card" (LLAvatarGiveCard: OfferCallingCard).
     GiveCallingCard(Uuid),
     /// "Create landmark" where the agent is (About Land's Landmark).
     CreateLandmark,
+    /// "Set Home to Here" (LLWorldSetHomeLocation): About Land's bottom bar.
+    SetHomeHere,
+    /// "Show on Map": the world map, centred on a global position (About
+    /// Land's bottom bar, like My Land's LLFloaterLandHoldings::buttonCore).
+    ShowPlaceOnMap {
+        x: f64,
+        y: f64,
+        z: f32,
+    },
     /// "Report Abuse" on a resident, an object or nothing (LLFloaterReporter).
     ReportAbuse(crate::report_abuse::ReportTarget),
     /// Block / unblock an object (LLMute::OBJECT).
@@ -577,11 +714,32 @@ pub enum CtxAction {
     /// Web link clicked in a text: opened at once when trusted, else after
     /// the external link warning.
     OpenUrl(String),
+    /// A web link whose text names another site, `says`: asked first.
+    OpenNamedLink {
+        url: String,
+        says: String,
+    },
     /// An "Open in browser" button (LLWeb::loadURLExternal): the system
     /// browser whatever the browser choice, after the same link checks.
     OpenUrlExternal(String),
+    /// A web link a built-in browser's page opened in a new window, right
+    /// after a press on that page (`ui/web_view.rs`, LLMediaCtrl
+    /// MEDIA_EVENT_CLICK_LINK_HREF → LLWeb::loadURL): `external` for the
+    /// "_external" target. The system browser always asks first
+    /// (LLWeb::loadURLExternal's WebLaunchExternalTarget), and a warning
+    /// already on screen is never replaced (`App::open_new_window_link`).
+    OpenNewWindowUrl {
+        url: String,
+        external: bool,
+    },
     /// A `secondlife:///app/...` command clicked in a text (`slapp.rs`).
     AppLink(crate::slapp::AppLink),
+    /// A line a web page wants said on a channel in the user's name: asked
+    /// first (`App::page_chat_question`).
+    PageChat {
+        channel: i32,
+        text: String,
+    },
     TeleportToPlace(String, glam::Vec3),
     TeleportToPlaceConfirmed(String, glam::Vec3),
     /// Rights given to a friend (GrantUserRights).
@@ -589,6 +747,9 @@ pub enum CtxAction {
         friend: Uuid,
         rights: i32,
     },
+    /// The Invisible status set or left from a friend list's menu (Firestorm
+    /// puts its GlobalOnlineStatusToggle there): `World::set_invisible`.
+    SetInvisible(bool),
     /// Friendship: offer (with a message) / end, both confirmed first.
     AddFriend(Uuid),
     RemoveFriend(Uuid),
@@ -605,10 +766,20 @@ pub enum CtxAction {
     GroupChat(Uuid),
     /// Make a group active (ActivateGroup), pin it in the lists, leave it.
     ActivateGroup(Uuid),
+    /// Join a group through the confirmation of LLGroupActions::join, from a
+    /// group link's menu (`group_link_menu`).
+    JoinGroup(Uuid),
+    /// Ask for a group's data (GroupProfileRequest) as a group link's menu
+    /// opens (FSCommon::requestGroupData).
+    RequestGroupData(Uuid),
     PinGroup(Uuid),
     LeaveGroup(Uuid),
     /// Block / unblock a group's chat (exoGroupMuteList).
     GroupChatBlocked(Uuid, bool),
+    /// List one of our groups in our profile or not, and receive its
+    /// notices or not (LLAgent::setUserGroupFlags, the other flag kept).
+    GroupInProfile(Uuid, bool),
+    GroupNotices(Uuid, bool),
     /// Contact sets and nicknames (LGGContactSets).
     ContactSet(crate::ui::contacts::SetEdit),
     /// "New contact set…" of an "Add to contact set" submenu: its name
@@ -618,7 +789,10 @@ pub enum CtxAction {
     /// (Nearby.People.SetAvatarMarkColor, Minimap.Mark).
     MarkAvatars(Vec<Uuid>, crate::world::avatar_marks::Rgb),
     /// Mark ▸ Custom color…: the colour picker opens for these residents.
-    MarkCustom(Vec<Uuid>),
+    MarkCustom {
+        ids: Vec<Uuid>,
+        source: AvatarList,
+    },
     /// Mark ▸ Clear Mark(s) (Nearby.People.ClearAvatarMarkColor).
     ClearMarks(Vec<Uuid>),
     /// Mark ▸ Clear all Marks (Nearby.People.ClearAllAvatarMarkColors).
@@ -627,7 +801,10 @@ pub enum CtxAction {
 
 /// "Add to contact set": one entry per set, then "New contact set…"
 /// (menu_fs_contacts_friends.xml, LLAvatarActions::addToContactSet: the
-/// sets of FSFloaterAddToContactSet's list and its "+", AddNewContactSet).
+/// sets of FSFloaterAddToContactSet's list and its "+", AddNewContactSet;
+/// fsfloateraddtocontactset.cpp, originally under the Boost Software License,
+/// Copyright (C) 2013 Cinder Roxley: its notice is at the top of
+/// `ui/people/sets.rs` and in NOTICE.md).
 pub fn contact_set_submenu(ui: &mut egui::Ui, p: &Palette, world: &World, ids: &[Uuid], label: &str) {
     let sets = world.contact_sets.set_names();
     menu::submenu(ui, p, "users-group", label, !ids.is_empty(), |ui| {
@@ -655,6 +832,51 @@ fn requests_id() -> egui::Id {
 }
 
 /// Hand a menu choice to the app (run after the interface pass).
+/// The online status entries of a friend list's menu, for the friends
+/// `ids` (one, or a selection of several):
+/// - whether they see us online: "visible to this friend" for one,
+///   "visible to the selected friends" for several, ticked when all of them
+///   do; a click gives the right to every one of them, or takes it from
+///   every one (with the map, which needs it: `contacts::rights_after`);
+/// - "Invisible to all friends": the Invisible status of the status menu,
+///   where Firestorm's friend menus have their GlobalOnlineStatusToggle
+///   (every friend sees us online, or none does). HGE's status hides us
+///   from every friend and, when it is left, gives the right back only to
+///   the friends who had it: a friend hidden by hand stays hidden, so the
+///   entry says what it does rather than "visible to all friends", and it
+///   is not confirmed as Firestorm's ConfirmGlobalOnlineStatusToggle is.
+///
+/// Returns the rights to give, friend by friend (GrantUserRights).
+pub(crate) fn online_status_items(ui: &mut egui::Ui, p: &Palette, world: &World, ids: &[Uuid]) -> Vec<(Uuid, i32)> {
+    use crate::world::social::rights;
+    let friends = &world.social.friends;
+    let chosen: Vec<_> = ids.iter().filter_map(|id| friends.iter().find(|f| f.id == *id)).collect();
+    let mut changes = Vec::new();
+    if let Some(first) = chosen.first() {
+        let on = chosen.iter().all(|f| f.rights_given & rights::ONLINE_STATUS != 0);
+        let label = if chosen.len() > 1 {
+            hge_i18n::tr!("ui-context-online-status-visible-to-selected-friends")
+        } else {
+            hge_i18n::tr!("common-online-status-visible-to-this-friend")
+        };
+        if menu::check(ui, p, "eye-filled", label, on, true) {
+            changes = crate::ui::contacts::rights_for_selection(friends, ids, first.id, rights::ONLINE_STATUS, !on);
+        }
+    }
+    let invisible = world.status.invisible.on;
+    if menu::check(
+        ui,
+        p,
+        "eye-off",
+        hge_i18n::tr!("ui-context-invisible-to-all-friends"),
+        invisible,
+        true,
+    ) {
+        request(ui.ctx(), CtxAction::SetInvisible(!invisible));
+    }
+    changes
+}
+
 pub fn request(ctx: &egui::Context, a: CtxAction) {
     ctx.data_mut(|d| d.get_temp_mut_or_default::<Vec<CtxAction>>(requests_id()).push(a));
 }
@@ -699,6 +921,17 @@ pub fn show(
     };
     let mut open = true;
     let entries = entries::world_menu(&m.target, f, m.point);
+    // Not while the arrangement is edited: Delete removes a separator there.
+    if f.delete_key
+        && !customization.editing(prefs)
+        && let Some(action) = delete_key_action(ctx, &entries)
+    {
+        request(ctx, action);
+        *menu = None;
+        ctx.data_mut(|d| d.remove::<Option<usize>>(egui::Id::unique(HOVERED)));
+        customization.close(ctx, prefs);
+        return *prefs != saved_before;
+    }
     let hovered = if use_pie && !customization.force_list() {
         let voice = match m.target {
             Target::Avatar { id, own: false, .. } => f.voice_volume.map(|v| (id, v)),
@@ -733,8 +966,8 @@ pub fn show(
     // eight slices of Firestorm's default pie menu, PieMenu::draw)
     let before = ctx.data_mut(|d| d.get_temp::<Option<usize>>(egui::Id::unique(HOVERED)).flatten());
     if hovered != before {
-        if let Some(i) = hovered.filter(|i| *i < 8) {
-            super::sound_cues::request(ctx, crate::ui_sound::UiSound::PieMenuSlice(i as u8));
+        if let Some(i) = pie_hover_sound(hovered, use_pie, customization.force_list()) {
+            super::sound_cues::request(ctx, crate::ui_sound::UiSound::PieMenuSlice(i));
         }
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(HOVERED), hovered));
     }
@@ -746,16 +979,47 @@ pub fn show(
     *prefs != saved_before
 }
 
+/// The Delete key while the world menu is open: the Legacy Viewer's hidden
+/// Edit menu binds "Del" to LLEditDelete (menu_edit.xml,
+/// indra/newview/llviewermenu.cpp), which deletes the menu's selection when
+/// LLSelectMgr::canDoDelete allows it. Here it runs the menu's own Delete
+/// row, so the same enable rule (one deletable root, RLVa's
+/// rlvCanDeleteOrReturn) and the same confirmations apply. A text field that
+/// has the keyboard keeps the key, as LLEditDelete prefers it.
+fn delete_key_action(ctx: &egui::Context, entries: &[entries::Entry]) -> Option<CtxAction> {
+    fn find(entries: &[entries::Entry]) -> Option<&CtxAction> {
+        entries.iter().find_map(|e| match &e.kind {
+            entries::Kind::Action(a @ CtxAction::Delete(_)) if e.enabled => Some(a),
+            entries::Kind::Submenu(sub) => find(sub),
+            _ => None,
+        })
+    }
+    // Only a text field keeps the key (LLEditDelete defers to the focused
+    // editor): a focused menu row or button must not, as egui focuses them
+    // for keyboard navigation while the menu is open.
+    if ctx.text_edit_focused() || !ctx.input(|i| i.key_pressed(egui::Key::Delete)) {
+        return None;
+    }
+    let action = find(entries)?.clone();
+    ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Delete))
+        .then_some(action)
+}
+
 /// Where an avatar menu of a list is opened: each place has its own
 /// Firestorm menu, with the same entries in a different order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AvatarList {
-    /// People › Nearby (menu_people_nearby.xml) and the mini-map.
+    /// People › Nearby (menu_people_nearby.xml).
     Nearby,
+    /// The mini-map's More submenu uses the radar entries for a visible dot.
+    MiniMap,
     /// People › Friends (menu_fs_contacts_friends.xml).
     Friend,
     /// A name in the chat or a conversation (menu_url_agent.xml).
     Name,
+    /// A resident found by Search › People (menu_fs_avatar_search.xml,
+    /// FSAvatarSearchMenu, indra/newview/fsavatarsearchmenu.cpp).
+    Search,
 }
 
 /// A resident's voice row, only while they are in our voice channel and are
@@ -839,28 +1103,77 @@ fn voice_moderation(ui: &mut egui::Ui, p: &Palette, id: Uuid, voice: menu::Voice
 /// the profile; a resident in our voice channel gets their voice volume
 /// first.
 pub fn avatar_list_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, kind: AvatarList) {
-    avatar_menu_reporting(ui, p, world, id, kind, NameScope::World, None);
+    avatar_menu_reporting(ui, p, world, id, kind, NameScope::World, None, false);
 }
 
 /// `avatar_list_menu` for a row of a list of people known besides the
-/// world (friends list, group members): RLVa's `@shownames` restricts
-/// neither their menu nor their profile there (menu_fs_contacts_friends.xml
-/// and the group panels have no RlvActions::canShowName test).
+/// world (friends list, group members, search results): RLVa's `@shownames`
+/// restricts nothing of their menu there. FSContactsFriendsMenu::
+/// enableContextMenuItem (indra/newview/fscontactsfriendsmenu.cpp) and
+/// FSNameListAvatarMenu::enableContextMenuItem
+/// (indra/newview/fsnamelistavatarmenu.cpp, the menu LLPanelGroupGeneral and
+/// the group's member lists set) test the radar entry for "Teleport to" and
+/// "Track", LLAvatarActions::canZoomIn for "Zoom in" and nothing for the
+/// profile; neither asks RlvActions::canShowName.
 pub fn avatar_roster_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, kind: AvatarList) {
-    avatar_menu_reporting(ui, p, world, id, kind, NameScope::Roster, None);
+    avatar_menu_reporting(ui, p, world, id, kind, NameScope::Roster, None, true);
 }
 
-/// The menu of the sender of a chat line: its "Report abuse" carries the
-/// line (menu_avatar_icon.xml report_abuse, LLFloaterReporter::showFromChat).
-pub fn chat_sender_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, line: &crate::world::ChatLine) {
+/// "Show profile" and "Zoom in" of the menu of a name in a text
+/// (menu_url_agent.xml) are greyed under `@shownames`, for anyone but
+/// oneself, whose menu is not this one (FSCommon::checkIsActionEnabled,
+/// FS_RGSTR_ACT_SHOW_PROFILE and FS_RGSTR_ACT_ZOOM_IN,
+/// indra/newview/fscommon.cpp). A click on the name still opens the profile
+/// where the name is shown, as LLAgentHandler tests nothing. `own_menu`: a
+/// row of a list that has its own menu (`avatar_roster_menu`), which tests
+/// neither.
+fn name_menu_restricted(kind: AvatarList, own_menu: bool, shownames: bool) -> bool {
+    kind == AvatarList::Name && !own_menu && shownames
+}
+
+/// "Add friend" is offered to `named`, a resident `@shownames` does not
+/// hide (RlvActions::canShowName): the people lists test it
+/// (PeopleContextMenu "can_add", indra/newview/llpanelpeoplemenus.cpp,
+/// LLPanelPeople::updateButtons); the menu of a name does not
+/// (FS_RGSTR_ACT_ADD_FRIEND of FSCommon::checkIsActionEnabled asks only for
+/// someone else who is not a friend), nor does the search's
+/// (FSAvatarSearchMenu "can_add": anyone who is not a friend yet).
+fn offers_friendship(kind: AvatarList, friend: bool, named: bool) -> bool {
+    !friend && (matches!(kind, AvatarList::Name | AvatarList::Search) || named)
+}
+
+/// A name `@shownames` hides in `scope` has no menu in a chat: the Legacy
+/// Viewer writes the stand-in of a hidden speaker as plain text
+/// (FSChatHistory::appendMessage links a name only when
+/// `!chat.mRlvNamesFiltered`) and its header opens no context menu
+/// (FSChatHistoryHeader: `mShowContextMenu = false`,
+/// indra/newview/fschathistory.cpp); a hidden name inside a text is plain
+/// text too (RlvUtil::filterNames and filterMentions). The people lists keep
+/// their restricted menu (NearbyPeopleContextMenu).
+pub fn name_has_menu(world: &World, scope: NameScope, id: Uuid) -> bool {
+    world.rlva_shows_name(scope, id)
+}
+
+/// The menu of a name shown in `scope`: the nearby chat names the residents
+/// around as `@shownames` allows (`NameScope::World`), a conversation names
+/// its people (`NameScope::Roster`, `chat::conversation_names`).
+pub fn avatar_name_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, scope: NameScope) {
+    avatar_menu_reporting(ui, p, world, id, AvatarList::Name, scope, None, false);
+}
+
+/// The menu of the sender of a chat line shown in `scope`: its "Report
+/// abuse" carries the line (menu_avatar_icon.xml report_abuse,
+/// LLFloaterReporter::showFromChat).
+pub fn chat_sender_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, scope: NameScope, line: &crate::world::ChatLine) {
     avatar_menu_reporting(
         ui,
         p,
         world,
         id,
         AvatarList::Name,
-        NameScope::World,
+        scope,
         Some(crate::report_abuse::chat_target(id, line)),
+        false,
     );
 }
 
@@ -869,7 +1182,7 @@ pub fn chat_sender_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid,
 /// FSFloaterContacts::refreshUI, LLInspectAvatar::enablePay), instead of
 /// being refused after the click.
 pub fn can_pay_resident(world: &World) -> bool {
-    !world.rlva.has("pay")
+    world.rlva_can_pay()
 }
 
 /// @showworldmap greys the buttons and entries that open the world map on a
@@ -881,6 +1194,14 @@ pub fn can_show_on_map(world: &World) -> bool {
     !world.rlva.has("showworldmap")
 }
 
+/// "Show in inventory" of a rezzed object is for a linkset the agent owns
+/// itself. A group-deeded one is owned by the group (its OwnerID), and its
+/// items are not in the agent's inventory, even when the group's object
+/// powers give it the OBJECT_YOU_OWNER flag: that flag is left out here.
+pub fn owns_rezzed(owner_id: Uuid, agent_id: Uuid) -> bool {
+    !agent_id.is_nil() && owner_id == agent_id
+}
+
 fn avatar_menu_reporting(
     ui: &mut egui::Ui,
     p: &Palette,
@@ -889,6 +1210,9 @@ fn avatar_menu_reporting(
     kind: AvatarList,
     scope: NameScope,
     report: Option<crate::report_abuse::ReportTarget>,
+    // a row of a list with its own Legacy menu, not the menu of a name in a
+    // text (`name_menu_restricted`)
+    own_menu: bool,
 ) {
     let ctx = ui.ctx().clone();
     let act = |a: CtxAction| request(&ctx, a);
@@ -898,46 +1222,41 @@ fn avatar_menu_reporting(
         }
         return;
     }
-    voice_row(ui, p, id, voice_volume_of(world, id));
-    let friend = world.social.friends.iter().find(|f| f.id == id).cloned();
+    let friend = world.social.friends.get(&id).cloned();
     let blocked = world.is_avatar_blocked(&id);
     let here = avatar_position(world, &id).is_some();
     let mappable = world.can_locate_avatar(id);
     let travel = !world.agent.is_sitting() && crate::autopilot::avatar_position(world, id).is_some();
     let following = world.following_avatar == Some(id);
     let online = friend.as_ref().is_none_or(|f| f.online);
-    // A list of people known besides the world names its resident: while
-    // RLVa hides them around us, nothing of the menu points at them in the
-    // world, or the row would tell which stranger they are. Stricter than
-    // the Legacy Viewer's friends menu (menu_fs_contacts_friends.xml), whose
-    // "Zoom in" has no `@shownames` test.
-    let unnamed_around = scope == NameScope::Roster && !world.rlva_shows_name(NameScope::World, id);
-    // The menu of a name (menu_url_agent.xml: names in a text and in a name
-    // list) greys "Show profile" and "Zoom in" under `@shownames`, for
-    // anyone but oneself (FSCommon::checkIsActionEnabled, fscommon.cpp).
-    let name_menu_restricted = kind == AvatarList::Name && id != world.agent_id && world.rlva.has("shownames");
-    let here = here && !unnamed_around && !name_menu_restricted;
-    let travel = travel && !unnamed_around;
-    let mappable = if unnamed_around {
-        world.social.can_map_friend(id)
-    } else {
-        mappable
-    };
+    // A list of people known besides the world names its resident, and its
+    // menu points at them in the world while RLVa hides them around us, as
+    // in the Legacy Viewer: "Zoom in", "Teleport to" and "Track" of
+    // FSContactsFriendsMenu and FSNameListAvatarMenu follow the object and
+    // the radar entry alone (`avatar_roster_menu`).
+    let name_menu_restricted = name_menu_restricted(kind, own_menu, world.rlva.has("shownames"));
+    let here = here && !name_menu_restricted;
     let name = world.social.name_in(scope, &id);
     if !world.rlva_shows_name(scope, id) {
         // RLVa's restricted nearby/name menu exposes no profile, identity
         // clipboard or conversation-history routes (RlvActions::canShowName).
-        if menu::item_if(
-            ui,
-            p,
-            "send-filled",
-            hge_i18n::tr!("common-offer-teleport"),
-            online && world.rlva_can_offer_teleport(id),
-        ) {
-            act(CtxAction::OfferTeleport(id));
-        }
-        if menu::item_if(ui, p, "car-filled", hge_i18n::tr!("common-request-teleport"), online) {
-            act(CtxAction::RequestTeleport(id));
+        // The teleport offer and request stay in the people lists, as in the
+        // Legacy Viewer's PeopleContextMenu. A chat opens no menu on a
+        // hidden name (`name_has_menu`); another list of names (the bumps)
+        // gets this one without the teleports.
+        if kind != AvatarList::Name {
+            if menu::item_if(
+                ui,
+                p,
+                "send-filled",
+                hge_i18n::tr!("common-offer-teleport"),
+                online && world.rlva_can_offer_teleport(id),
+            ) {
+                act(CtxAction::OfferTeleport(id));
+            }
+            if menu::item_if(ui, p, "car-filled", hge_i18n::tr!("common-request-teleport"), online) {
+                act(CtxAction::RequestTeleport(id));
+            }
         }
         if menu::item_if(ui, p, "zoom-in-filled", hge_i18n::tr!("common-zoom-2"), here) {
             act(CtxAction::ZoomAvatar(id));
@@ -952,6 +1271,8 @@ fn avatar_menu_reporting(
         }
         return;
     }
+    // (not for a resident whose name is hidden: LLAvatarListItem::setShowVoiceVolume)
+    voice_row(ui, p, id, voice_volume_of(world, id));
     let profile = |ui: &mut egui::Ui| {
         if menu::item_if(ui, p, "user-filled", hge_i18n::tr!("common-view-profile"), !name_menu_restricted) {
             act(match scope {
@@ -1007,7 +1328,7 @@ fn avatar_menu_reporting(
         }
     };
     let block = |ui: &mut egui::Ui| {
-        if menu::check(ui, p, "ban", hge_i18n::tr!("common-ignore"), blocked, true) {
+        if menu::check(ui, p, "ban", hge_i18n::tr!("common-block"), blocked, true) {
             act(CtxAction::ToggleBlock(id));
         }
     };
@@ -1023,12 +1344,19 @@ fn avatar_menu_reporting(
         }
     };
     let add_friend = |ui: &mut egui::Ui| {
-        if friend.is_none() && menu::item(ui, p, "user-plus", hge_i18n::tr!("common-become-friends")) {
+        if offers_friendship(kind, friend.is_some(), world.rlva_can_name(id))
+            && menu::item(ui, p, "user-plus", hge_i18n::tr!("common-become-friends"))
+        {
             act(CtxAction::AddFriend(id));
         }
     };
+    // PeopleContextMenu's `can_delete` (indra/newview/llpanelpeoplemenus.cpp)
+    // refuses a friend whose name RLVa hides, in the nearby and the recent
+    // lists; the friends list's own menu (FSContactsFriendsMenu) and a
+    // name's ask nothing.
+    let removable = !matches!(kind, AvatarList::Nearby | AvatarList::MiniMap) || world.rlva_can_name(id);
     let remove_friend = |ui: &mut egui::Ui| {
-        if friend.is_some() && menu::item(ui, p, "user-minus", hge_i18n::tr!("common-remove-this-friend")) {
+        if friend.is_some() && removable && menu::item(ui, p, "user-minus", hge_i18n::tr!("common-remove-this-friend")) {
             act(CtxAction::RemoveFriend(id));
         }
     };
@@ -1051,7 +1379,7 @@ fn avatar_menu_reporting(
         }
     };
     match kind {
-        AvatarList::Nearby => {
+        AvatarList::Nearby | AvatarList::MiniMap => {
             profile(ui);
             navigation(ui);
             im(ui);
@@ -1088,7 +1416,7 @@ fn avatar_menu_reporting(
                 act(CtxAction::ShowOnMap(id));
             }
             // menu_fs_radar.xml's MarkAvatar, before Share
-            crate::ui::avatar_marks::submenu(ui, p, world, &[id]);
+            crate::ui::avatar_marks::submenu(ui, p, world, &[id], kind);
             menu::todo(ui, p, "share", hge_i18n::tr!("common-share"));
             if menu::item_if(ui, p, "coin-filled", hge_i18n::tr!("common-pay"), can_pay_resident(world)) {
                 act(CtxAction::PayResident(id));
@@ -1104,41 +1432,34 @@ fn avatar_menu_reporting(
                 act(CtxAction::ModerationParcel(id));
             }
             if rights.allowed || rights.estate {
-                menu::submenu(
-                    ui,
-                    p,
-                    "shield-filled",
-                    hge_i18n::tr!("ui-context-moderation-options"),
-                    true,
-                    |ui| {
+                menu::submenu(ui, p, "shield-filled", hge_i18n::tr!("ui-context-moderation-options"), true, |ui| {
+                    if rights.allowed {
+                        if menu::item(ui, p, "snowflake", hge_i18n::tr!("ui-context-freeze")) {
+                            act(CtxAction::Freeze(id));
+                        }
+                        if menu::item(ui, p, "player-eject-filled", hge_i18n::tr!("ui-context-eject")) {
+                            act(CtxAction::Eject(id));
+                        }
+                    }
+                    if rights.estate {
                         if rights.allowed {
-                            if menu::item(ui, p, "snowflake", hge_i18n::tr!("ui-context-freeze")) {
-                                act(CtxAction::Freeze(id));
-                            }
-                            if menu::item(ui, p, "player-eject-filled", hge_i18n::tr!("ui-context-eject")) {
-                                act(CtxAction::Eject(id));
+                            menu::separator(ui, p);
+                        }
+                        for (icon, label, action) in [
+                            (
+                                "home-filled",
+                                hge_i18n::tr!("ui-context-estate-teleport-home"),
+                                CtxAction::EstateTeleportHome(id),
+                            ),
+                            ("door-exit", hge_i18n::tr!("ui-context-estate-kick"), CtxAction::EstateKick(id)),
+                            ("ban", hge_i18n::tr!("ui-context-estate-ban"), CtxAction::EstateBan(id)),
+                        ] {
+                            if menu::item(ui, p, icon, label) {
+                                act(action);
                             }
                         }
-                        if rights.estate {
-                            if rights.allowed {
-                                menu::separator(ui, p);
-                            }
-                            for (icon, label, action) in [
-                                (
-                                    "home-filled",
-                                    hge_i18n::tr!("ui-context-estate-teleport-home"),
-                                    CtxAction::EstateTeleportHome(id),
-                                ),
-                                ("door-exit", hge_i18n::tr!("ui-context-estate-kick"), CtxAction::EstateKick(id)),
-                                ("ban", hge_i18n::tr!("ui-context-estate-ban"), CtxAction::EstateBan(id)),
-                            ] {
-                                if menu::item(ui, p, icon, label) {
-                                    act(action);
-                                }
-                            }
-                        }
-                    },
-                );
+                    }
+                });
             }
             // menu_fs_radar.xml / menu_mini_map.xml: Avatar.Derender and
             // Avatar.DerenderPermanent (LLAvatarActions::derender), always enabled
@@ -1180,22 +1501,10 @@ fn avatar_menu_reporting(
             remove_friend(ui);
             menu::separator(ui, p);
             copy(ui);
-            if let Some(f) = &friend {
+            if friend.is_some() {
                 menu::separator(ui, p);
-                // GlobalOnlineStatusToggle: the online status right we give
-                let on = f.rights_given & 1 != 0;
-                if menu::check(
-                    ui,
-                    p,
-                    "eye-filled",
-                    hge_i18n::tr!("common-online-status-visible-to-this-friend"),
-                    on,
-                    true,
-                ) {
-                    act(CtxAction::GrantRights {
-                        friend: id,
-                        rights: f.rights_given ^ 1,
-                    });
+                for (friend, rights) in online_status_items(ui, p, world, &[id]) {
+                    act(CtxAction::GrantRights { friend, rights });
                 }
             }
         }
@@ -1218,6 +1527,56 @@ fn avatar_menu_reporting(
                 ));
             }
             block(ui);
+            menu::separator(ui, p);
+            copy(ui);
+        }
+        AvatarList::Search => {
+            // menu_fs_avatar_search.xml's entries in its order, then the
+            // ones HGE's menu of a name had already given the search
+            // (history, zoom, teleport to, go to and follow, report, copy)
+            profile(ui);
+            add_friend(ui);
+            contact_set_submenu(ui, p, world, &[id], hge_i18n::tr!("ui-context-add-to-contact-set"));
+            remove_friend(ui);
+            im(ui);
+            // "can_call": LLAvatarActions::canCall, and @startim as above
+            if menu::item_if(
+                ui,
+                p,
+                "phone-filled",
+                hge_i18n::tr!("common-voice-call"),
+                world.calls.voice_enabled && can_im,
+            ) {
+                act(CtxAction::Call(id));
+            }
+            menu::todo(ui, p, "share", hge_i18n::tr!("common-share"));
+            if menu::item_if(ui, p, "coin-filled", hge_i18n::tr!("common-pay"), can_pay_resident(world)) {
+                act(CtxAction::PayResident(id));
+            }
+            offer_tp(ui);
+            request_tp(ui);
+            // Avatar.GroupInvite: always enabled
+            if menu::item(ui, p, "users-plus", hge_i18n::tr!("ui-context-invite-to-group")) {
+                act(CtxAction::InviteToGroup(id));
+            }
+            menu::separator(ui, p);
+            history(ui);
+            zoom(ui);
+            tp_to(ui);
+            navigation(ui);
+            menu::separator(ui, p);
+            if menu::item(ui, p, "flag-filled", hge_i18n::tr!("ui-context-report-abuse")) {
+                act(CtxAction::ReportAbuse(
+                    report.clone().unwrap_or(crate::report_abuse::ReportTarget::Avatar(id)),
+                ));
+            }
+            block(ui);
+            // "group_ban_separator" and BanFromAllGroups: shown only where
+            // we may ban them in one group at least (canBanFromAnyGroup)
+            if crate::world::group_ban_all::can_ban_anywhere(&world.groups.groups, id, world.agent_id) {
+                menu::separator(ui, p);
+                super::chat::moderation::ban_all_entries(ui, p, world, id, false);
+            }
             menu::separator(ui, p);
             copy(ui);
         }
@@ -1254,12 +1613,15 @@ pub fn admin_submenu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, ac
 pub fn group_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid) {
     let ctx = ui.ctx().clone();
     let act = |a: CtxAction| request(&ctx, a);
+    // LLGroupList::onContextMenuItemEnable (indra/newview/llgrouplist.cpp):
+    // under RLVa @setgroup Activate is greyed, and Leave for the active
+    // group
     if menu::item_if(
         ui,
         p,
         "circle-check-filled",
         hge_i18n::tr!("common-activate"),
-        world.groups.active != id,
+        world.groups.active != id && world.rlva_can_change_group(),
     ) {
         act(CtxAction::ActivateGroup(id));
     }
@@ -1293,14 +1655,122 @@ pub fn group_menu(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid) {
     if menu::item(ui, p, "pin-filled", pin) {
         act(CtxAction::PinGroup(id));
     }
+    // the row's bell already switches the notices, and "Block group chat"
+    // below is the chat switch: only the listing in our profile here
+    group_settings_rows(ui, p, world, id, false);
     let blocked = world.mutes.group_chat_muted(&id);
     if menu::check(ui, p, "message-off", hge_i18n::tr!("ui-context-block-group-chat"), blocked, true) {
         act(CtxAction::GroupChatBlocked(id, !blocked));
     }
     menu::separator(ui, p);
-    if menu::item(ui, p, "logout", hge_i18n::tr!("common-quit")) {
+    if menu::item_if(ui, p, "logout", hge_i18n::tr!("common-quit"), world.rlva_can_leave_group(id)) {
         act(CtxAction::LeaveGroup(id));
     }
+}
+
+/// Our own settings in one of our groups, as check rows of the Legacy
+/// lists' group menus: "Show in my profile", then with `notices_and_chat`
+/// "Receive group notices" and "Receive group chat". Nothing for a group we
+/// are not in. Firestorm and Alchemy offer them in the group profile
+/// (LLPanelGroupGeneral, "My Group Settings" / "Me") and the listing also as
+/// the eye button of the groups list's rows (LLGroupListItem::
+/// onVisibilityBtnClick, indra/newview/llgrouplist.cpp); none of them in
+/// menu_people_groups.xml. Visible difference: these menu rows are HGE's,
+/// so that the Legacy lists reach the settings without the eye button. The
+/// one helper keeps the Legacy People menu ([`group_menu`]) and the
+/// contacts list's in step.
+pub fn group_settings_rows(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, notices_and_chat: bool) {
+    let Some((notices, profile)) = world.groups.group(&id).map(|g| (g.accept_notices, g.list_in_profile)) else {
+        return;
+    };
+    if menu::check(ui, p, "id-filled", hge_i18n::tr!("people-groups-in-profile"), profile, true) {
+        request(ui.ctx(), CtxAction::GroupInProfile(id, !profile));
+    }
+    if !notices_and_chat {
+        return;
+    }
+    if menu::check(ui, p, "bell-filled", hge_i18n::tr!("people-groups-receive-notices"), notices, true) {
+        request(ui.ctx(), CtxAction::GroupNotices(id, !notices));
+    }
+    let chat = !world.mutes.group_chat_muted(&id);
+    if menu::check(ui, p, "messages-filled", hge_i18n::tr!("people-groups-receive-chat"), chat, true) {
+        request(ui.ctx(), CtxAction::GroupChatBlocked(id, chat));
+    }
+}
+
+/// Which rows of a group link's menu ([`group_link_menu`]) are enabled.
+/// Port of the group cases of FSCommon::checkIsActionEnabled
+/// (indra/newview/fscommon.cpp, the `FSRegistrarUtils::checkIsEnabled`
+/// callbacks of menu_url_group.xml; originally LGPL 2.1).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GroupLinkItems {
+    /// FS_RGSTR_CHK_GROUP_NOT_ACTIVE: one of ours, not the active one, and
+    /// RlvActions::canChangeActiveGroup.
+    pub activate: bool,
+    /// FS_RGSTR_CHK_CAN_JOIN_GROUP: LLAgent::canJoinGroups,
+    /// canChangeActiveGroup, the group's data known with open enrollment,
+    /// and not one of ours.
+    pub join: bool,
+    /// FS_RGSTR_CHK_CAN_LEAVE_GROUP: one of ours, and not the active group
+    /// under `@setgroup`.
+    pub leave: bool,
+    /// Url.CopyLabel copies the link's label: greyed while the name is
+    /// still the loading placeholder (stricter: the Legacy label is never
+    /// a placeholder).
+    pub copy_name: bool,
+}
+
+impl GroupLinkItems {
+    /// The states for group `id`, whose name is known when `name_known`.
+    pub fn of(world: &World, id: Uuid, name_known: bool) -> Self {
+        let member = world.groups.is_member(&id);
+        let can_change = world.rlva_can_change_group();
+        let open = world.search.groups.get(&id).is_some_and(|g| g.open_enrollment);
+        Self {
+            activate: member && world.groups.active != id && can_change,
+            join: !member && can_change && open && super::group_profile::create::can_join_groups(world),
+            leave: member && world.rlva_can_leave_group(id),
+            copy_name: name_known,
+        }
+    }
+}
+
+/// The right-click menu of a group's name link (menu_url_group.xml): View
+/// info, Activate, Join, Leave, Copy name, Copy SLurl. `name` is None while
+/// the name is unknown. As FSCommon::requestGroupData does when the menu
+/// opens, the group's data is asked for if missing: Join stays greyed until
+/// it is there.
+pub fn group_link_menu(resp: &egui::Response, p: &Palette, world: &World, id: Uuid, name: Option<&str>) {
+    if resp.secondary_clicked() && !world.search.groups.contains_key(&id) {
+        request(&resp.ctx, CtxAction::RequestGroupData(id));
+    }
+    menu::context_menu(resp, p, |ui| {
+        let items = GroupLinkItems::of(world, id, name.is_some());
+        let ctx = ui.ctx().clone();
+        let act = |a: CtxAction| request(&ctx, a);
+        if menu::item(ui, p, "info-circle-filled", hge_i18n::tr!("common-view-info")) {
+            super::group_profile::request_open(ui.ctx(), id);
+        }
+        menu::separator(ui, p);
+        if menu::item_if(ui, p, "circle-check-filled", hge_i18n::tr!("common-activate"), items.activate) {
+            act(CtxAction::ActivateGroup(id));
+        }
+        if menu::item_if(ui, p, "users-plus", hge_i18n::tr!("search-group-join"), items.join) {
+            act(CtxAction::JoinGroup(id));
+        }
+        if menu::item_if(ui, p, "logout", hge_i18n::tr!("ui-contacts-leave-group"), items.leave) {
+            act(CtxAction::LeaveGroup(id));
+        }
+        menu::separator(ui, p);
+        if menu::item_if(ui, p, "copy-filled", hge_i18n::tr!("search-group-copy-name"), items.copy_name)
+            && let Some(name) = name
+        {
+            ui.ctx().copy_text(name.to_owned());
+        }
+        if menu::item(ui, p, "link-filled", hge_i18n::tr!("common-copy-slurl-2")) {
+            ui.ctx().copy_text(format!("secondlife:///app/group/{id}/about"));
+        }
+    });
 }
 
 /// The avatar wearing object `idx`, if it is an attachment.
@@ -1319,34 +1789,106 @@ pub fn wearer(world: &World, idx: usize) -> Option<Uuid> {
     None
 }
 
-/// LLSelectMgr::selectDelete: deleting something locked, not copyable or
-/// not ours asks first (ConfirmObjectDelete* of notifications.xml, French
-/// skin). `flags`: the update flags of every prim deleted.
-pub fn delete_warning(flags: &[u32]) -> Option<String> {
-    let locked = flags.iter().any(|f| f & flags::OBJECT_MOVE == 0);
-    let no_copy = flags.iter().any(|f| f & flags::OBJECT_COPY == 0);
-    let not_ours = flags.iter().any(|f| f & flags::OBJECT_YOU_OWNER == 0);
-    let mut lines = Vec::new();
-    if locked {
-        lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-locked"));
+/// handle_take in llviewermenu.cpp: ConfirmObjectTakeLock,
+/// ConfirmObjectTakeNoOwn and ConfirmObjectTakeLockNoOwn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TakeWarning {
+    locked: bool,
+    not_owned: bool,
+}
+
+impl TakeWarning {
+    pub fn from_flags(flags: impl IntoIterator<Item = u32>) -> Option<Self> {
+        let mut warning = Self {
+            locked: false,
+            not_owned: false,
+        };
+        for f in flags {
+            warning.locked |= f & flags::OBJECT_MOVE == 0;
+            warning.not_owned |= f & flags::OBJECT_YOU_OWNER == 0;
+        }
+        (warning.locked || warning.not_owned).then_some(warning)
     }
-    if no_copy {
-        lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-no-copy"));
+
+    /// A delayed confirmation must not authorize a new kind of warning.
+    pub fn covers(self, f: u32) -> bool {
+        (self.locked || f & flags::OBJECT_MOVE != 0) && (self.not_owned || f & flags::OBJECT_YOU_OWNER != 0)
     }
-    if not_ours {
-        lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-not-yours"));
+
+    pub fn text(self) -> String {
+        let mut lines = Vec::new();
+        if self.locked {
+            lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-locked"));
+        }
+        if self.not_owned {
+            lines.push(hge_i18n::tr!("ui-context-take-not-owned"));
+            lines.push(hge_i18n::tr!("ui-context-take-permissions-warning"));
+        }
+        format!("{}\n\n{}", lines.join("\n"), hge_i18n::tr!("ui-context-take-question"))
     }
-    (!lines.is_empty()).then(|| {
+}
+
+/// You can delete what you own or may modify, or what no one owns
+/// (LLObjectSelection::getFirstDeleteableObject,
+/// indra/newview/llselectmgr.cpp).
+pub fn deletable(flags: u32) -> bool {
+    flags & (flags::OBJECT_MODIFY | flags::OBJECT_YOU_OWNER) != 0 || flags & flags::OBJECT_ANY_OWNER == 0
+}
+
+/// What LLSelectMgr::selectDelete asks about before deleting: something
+/// locked, not copyable or not ours (ConfirmObjectDelete* of
+/// notifications.xml, French skin).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeleteWarning {
+    locked: bool,
+    no_copy: bool,
+    not_ours: bool,
+}
+
+impl DeleteWarning {
+    /// None: nothing to ask about, the delete goes on at once.
+    pub fn from_flags(flags: impl IntoIterator<Item = u32>) -> Option<Self> {
+        let mut warning = Self {
+            locked: false,
+            no_copy: false,
+            not_ours: false,
+        };
+        for f in flags {
+            warning.locked |= f & flags::OBJECT_MOVE == 0;
+            warning.no_copy |= f & flags::OBJECT_COPY == 0;
+            warning.not_ours |= f & flags::OBJECT_YOU_OWNER == 0;
+        }
+        (warning.locked || warning.no_copy || warning.not_ours).then_some(warning)
+    }
+
+    /// Whether a yes to this question also answers `other`: it names
+    /// everything `other` warns about.
+    pub fn covers(self, other: Self) -> bool {
+        (self.locked || !other.locked) && (self.no_copy || !other.no_copy) && (self.not_ours || !other.not_ours)
+    }
+
+    pub fn text(self) -> String {
+        let mut lines = Vec::new();
+        if self.locked {
+            lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-locked"));
+        }
+        if self.no_copy {
+            lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-no-copy"));
+        }
+        if self.not_ours {
+            lines.push(hge_i18n::tr!("ui-context-at-least-one-object-is-not-yours"));
+        }
         hge_i18n::tr!(
             "ui-context-are-you-sure-you-want-to-delete-these-objects",
-            value0 = lines
-                .join(
-                    "
-"
-                )
-                .to_string()
+            value0 = lines.join("\n")
         )
-    })
+    }
+}
+
+/// The question of the menus' Delete. `flags`: the update flags of every
+/// prim deleted.
+pub fn delete_warning(flags: &[u32]) -> Option<String> {
+    DeleteWarning::from_flags(flags.iter().copied()).map(DeleteWarning::text)
 }
 
 /// The delete confirmation; Some(true) to delete, Some(false) to cancel.
@@ -1363,7 +1905,7 @@ pub fn delete_confirm(ctx: &egui::Context, p: &Palette, text: &str) -> Option<bo
                 .color(p.ink),
         );
         ui.add_space(6.0);
-        ui.label(RichText::new(text).size(12.5).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, RichText::new(text).size(12.5).color(p.muted));
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             let size = egui::Vec2::new(0.0, 26.0);
@@ -1382,8 +1924,8 @@ pub fn delete_confirm(ctx: &egui::Context, p: &Palette, text: &str) -> Option<bo
     answer
 }
 
-/// A question of the object menus with its "ignore" box (the okcancelignore
-/// template: ReturnToOwner, AttachmentDrop, ConfirmScriptModify).
+/// A question of the object menus with an optional "ignore" box
+/// (okcancelignore or mandatory okcancelbuttons in notifications.xml).
 /// Some(true) goes on, Some(false) cancels; the caller saves `dont_ask`
 /// once the answer is yes, like `teleport_confirm`.
 pub struct Question<'a> {
@@ -1392,6 +1934,7 @@ pub struct Question<'a> {
     pub text: &'a str,
     pub yes: &'a str,
     pub no: &'a str,
+    pub allow_ignore: bool,
 }
 
 pub fn ask(ctx: &egui::Context, p: &Palette, q: &Question, dont_ask: &mut bool) -> Option<bool> {
@@ -1401,17 +1944,19 @@ pub fn ask(ctx: &egui::Context, p: &Palette, q: &Question, dont_ask: &mut bool) 
         ui.set_width(340.0);
         ui.label(RichText::new(q.title).size(15.0).strong().color(p.ink));
         ui.add_space(6.0);
-        ui.label(RichText::new(q.text).size(12.5).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, RichText::new(q.text).size(12.5).color(p.muted));
         ui.add_space(8.0);
-        super::widgets::checkbox(
-            ui,
-            p,
-            dont_ask,
-            RichText::new(hge_i18n::tr!("ui-context-do-not-show-again"))
-                .size(12.5)
-                .color(p.muted),
-        );
-        ui.add_space(8.0);
+        if q.allow_ignore {
+            super::widgets::checkbox(
+                ui,
+                p,
+                dont_ask,
+                RichText::new(hge_i18n::tr!("ui-context-do-not-show-again"))
+                    .size(12.5)
+                    .color(p.muted),
+            );
+            ui.add_space(8.0);
+        }
         ui.horizontal(|ui| {
             if super::widgets::default_button(super::widgets::flat_button(ui, p, q.yes)).clicked() {
                 answer = Some(true);
@@ -1443,7 +1988,7 @@ pub fn choose(ctx: &egui::Context, p: &Palette, id: &str, title: &str, lines: &[
         ui.label(RichText::new(title).size(15.0).strong().color(p.ink));
         for line in lines {
             ui.add_space(6.0);
-            ui.label(RichText::new(*line).size(12.5).color(p.muted));
+            crate::ui::widgets::dialog_text(ui, RichText::new(*line).size(12.5).color(p.muted));
         }
         ui.add_space(10.0);
         ui.horizontal(|ui| {
@@ -1481,14 +2026,9 @@ pub fn teleport_confirm(ctx: &egui::Context, p: &Palette, id: &str, text: &str, 
     let mut answer = None;
     let modal = crate::ui::widgets::Modal::new(egui::Id::unique(id)).show(ctx, |ui| {
         ui.set_width(340.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("common-teleport-2"))
-                .size(15.0)
-                .strong()
-                .color(p.ink),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("common-teleport-2")).size(15.0).strong().color(p.ink));
         ui.add_space(6.0);
-        ui.label(RichText::new(text).size(12.5).color(p.muted));
+        crate::ui::widgets::dialog_text(ui, RichText::new(text).size(12.5).color(p.muted));
         ui.add_space(8.0);
         super::widgets::checkbox(
             ui,
@@ -1554,7 +2094,7 @@ pub fn suitcase_confirm(
         ui.add_space(8.0);
         // the items as the inventory shows them, in a card of their own
         super::widgets::surface(ui, p, |ui| {
-            egui::ScrollArea::vertical()
+            crate::ui::scroll_area::ScrollArea::vertical()
                 .max_height(176.0)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
@@ -1570,14 +2110,7 @@ pub fn suitcase_confirm(
                 });
         });
         ui.add_space(6.0);
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("ui-hypergrid-suitcase-hint"))
-                    .size(11.5)
-                    .color(p.muted),
-            )
-            .wrap(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("ui-hypergrid-suitcase-hint")).size(11.5).color(p.muted)).wrap());
         ui.add_space(8.0);
         super::widgets::checkbox(
             ui,
@@ -1604,23 +2137,81 @@ pub fn suitcase_confirm(
     answer
 }
 
+/// A teleport the simulator refused or could not finish
+/// (`world::teleport_failure`): the Legacy Viewer's `CouldNotTeleportReason`
+/// alert, "Teleport failed." and the reason, with the line that explains an
+/// OpenSim Hypergrid refusal under it. True once closed.
+pub fn teleport_failed(ctx: &egui::Context, p: &Palette, world: &World, reason: &str, hint: Option<&str>) -> bool {
+    use egui::RichText;
+    let mut closed = false;
+    let modal = crate::ui::widgets::Modal::new(egui::Id::unique("teleport_failed")).show(ctx, |ui| {
+        ui.set_width(400.0);
+        ui.horizontal(|ui| {
+            super::widgets::glyph(ui, "alert-triangle-filled", p.amber, 20.0);
+            ui.label(
+                RichText::new(hge_i18n::tr!("teleport-failed-title"))
+                    .size(15.0)
+                    .strong()
+                    .color(p.ink),
+            );
+        });
+        ui.add_space(6.0);
+        // its links clickable, as the alert's text parses them (the Skill
+        // Gaming FAQ of RegionTPSpecialUsageBlocked)
+        super::chat::text_with_links(ui, p, world, NameScope::World.into(), reason, &[], 12.5, p.ink);
+        if let Some(hint) = hint {
+            ui.add_space(6.0);
+            ui.add(
+                egui::Label::new(RichText::new(hint).size(12.0).color(p.muted))
+                    .wrap()
+                    .selectable(true),
+            );
+        }
+        ui.add_space(10.0);
+        if super::widgets::default_button(super::widgets::flat_button(ui, p, hge_i18n::tr!("common-ok"))).clicked() {
+            closed = true;
+        }
+    });
+    closed || modal.should_close()
+}
+
 /// Warning before opening a web link outside the trusted domains (phishing,
 /// fake login pages...). Some(true) opens it, Some(false) cancels;
 /// `dont_warn` is the "Do not warn me again" box. A dangerous link
 /// (`danger`: the reason, from `link_trust`) gets the red version, without
 /// that box: it always warns.
-pub fn external_link_confirm(ctx: &egui::Context, p: &Palette, url: &str, dont_warn: &mut bool, danger: Option<&str>) -> Option<bool> {
+///
+/// `launch`: the question before the system browser opens a link a page
+/// opened in a new window, Firestorm's WebLaunchExternalTarget
+/// (notifications.xml, LLWeb::loadURLExternal): asked every time, without
+/// the "Do not warn me again" box.
+///
+/// `says`: the other site the link's text names, asked every time too.
+pub fn external_link_confirm(
+    ctx: &egui::Context,
+    p: &Palette,
+    url: &str,
+    dont_warn: &mut bool,
+    danger: Option<&str>,
+    launch: bool,
+    says: Option<&str>,
+) -> Option<bool> {
     use egui::RichText;
     let mut answer = None;
+    // asked every time too: no "Do not warn me again" box
+    let script = crate::link_preview::leads_to_script(url);
     let modal = crate::ui::widgets::Modal::new(egui::Id::unique("external_link_confirm")).show(ctx, |ui| {
         ui.set_width(380.0);
+        // the link status icons of docs/BRANDING.md, the question before the
+        // system browser included
         let (icon, col, title) = match danger {
             Some(_) => ("circle-x-filled", p.danger, hge_i18n::tr!("ui-context-dangerous-link")),
-            None => (
+            None if launch => (
                 "alert-triangle-filled",
                 p.amber,
-                hge_i18n::tr!("ui-context-think-before-clicking"),
+                hge_i18n::tr!("ui-context-open-in-your-web-browser"),
             ),
+            None => ("alert-triangle-filled", p.amber, hge_i18n::tr!("ui-context-think-before-clicking")),
         };
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
@@ -1635,23 +2226,38 @@ pub fn external_link_confirm(ctx: &egui::Context, p: &Palette, url: &str, dont_w
             ui.label(RichText::new(why).size(12.5).strong().color(p.danger));
             ui.add_space(4.0);
         }
-        let text = match danger {
-            Some(_) => {
-                hge_i18n::tr!("ui-context-hge-recommends-against-opening-this-link-if-it-asks")
-            }
-            None => {
-                hge_i18n::tr!("ui-context-this-link-leads-to-a-site-that-is-not")
-            }
-        };
-        ui.label(RichText::new(text).size(12.5).color(p.muted));
+        if let Some(says) = says {
+            ui.label(
+                RichText::new(super::chat::other_site_words(url, says))
+                    .size(12.5)
+                    .strong()
+                    .color(p.amber),
+            );
+            ui.add_space(4.0);
+        }
+        for line in external_link_lines(danger.is_some(), launch)
+            .iter()
+            .filter(|_| says.is_none() || danger.is_some())
+        {
+            crate::ui::widgets::dialog_text(ui, RichText::new(line.text()).size(12.5).color(p.muted));
+        }
         ui.add_space(6.0);
         ui.add(
             egui::Label::new(RichText::new(url).size(12.0).monospace().color(p.ink))
                 .wrap()
                 .selectable(true),
         );
+        if script {
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(hge_i18n::tr!("ui-context-link-to-a-script"))
+                    .size(12.5)
+                    .strong()
+                    .color(p.amber),
+            );
+        }
         ui.add_space(8.0);
-        if danger.is_none() {
+        if danger.is_none() && !launch && says.is_none() && !script {
             super::widgets::checkbox(
                 ui,
                 p,
@@ -1669,7 +2275,11 @@ pub fn external_link_confirm(ctx: &egui::Context, p: &Palette, url: &str, dont_w
             } else {
                 hge_i18n::tr!("ui-context-visit-link")
             };
-            if super::widgets::default_button(super::widgets::flat_button(ui, p, visit)).clicked() {
+            let visit = super::widgets::flat_button(ui, p, visit);
+            // the question of a page's new window comes while the page has the
+            // keyboard: it is answered with the pointer
+            let visit = if launch { visit } else { super::widgets::default_button(visit) };
+            if visit.clicked() {
                 answer = Some(true);
             }
             if super::widgets::flat_button(ui, p, hge_i18n::tr!("common-cancel")).clicked() {
@@ -1681,6 +2291,38 @@ pub fn external_link_confirm(ctx: &egui::Context, p: &Palette, url: &str, dont_w
         answer = Some(false);
     }
     answer
+}
+
+/// The paragraphs under the title of `external_link_confirm`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LinkLine {
+    /// HGE recommends against a dangerous link.
+    Danger,
+    /// A web page wants the system browser to open the address.
+    Launch,
+    /// The site is not one of the trusted ones.
+    Unknown,
+}
+
+impl LinkLine {
+    fn text(self) -> &'static str {
+        match self {
+            LinkLine::Danger => hge_i18n::tr!("ui-context-hge-recommends-against-opening-this-link-if-it-asks"),
+            LinkLine::Launch => hge_i18n::tr!("ui-context-a-web-page-wants-to-open-this-address-in-your"),
+            LinkLine::Unknown => hge_i18n::tr!("ui-context-this-link-leads-to-a-site-that-is-not"),
+        }
+    }
+}
+
+/// A dangerous link the system browser would open says both: the danger, then
+/// that "Visit anyway" opens the system browser (`launch`).
+fn external_link_lines(danger: bool, launch: bool) -> Vec<LinkLine> {
+    match (danger, launch) {
+        (true, true) => vec![LinkLine::Danger, LinkLine::Launch],
+        (true, false) => vec![LinkLine::Danger],
+        (false, true) => vec![LinkLine::Launch],
+        (false, false) => vec![LinkLine::Unknown],
+    }
 }
 
 /// The answer to a place link naming another grid.
@@ -1695,7 +2337,7 @@ pub enum GridLinkAnswer {
 
 /// A link opened from outside the viewer names another grid than the login
 /// screen's: switch to `address` (`name`: the grid manager's name for it)?
-/// `Switch` on "Switch grid", `Add` on "Add in the grid manager…" (an
+/// `Switch` on "Switch grid", `Add` on "Add in grid manager…" (an
 /// unknown grid only), `Cancel` on "Cancel" or a click outside.
 pub fn grid_link_confirm(ctx: &egui::Context, p: &Palette, address: &str, name: Option<&str>) -> Option<GridLinkAnswer> {
     use egui::RichText;
@@ -1716,7 +2358,10 @@ pub fn grid_link_confirm(ctx: &egui::Context, p: &Palette, address: &str, name: 
             );
         });
         ui.add_space(6.0);
-        ui.label(RichText::new(hge_i18n::tr!("ui-login-grid-link-text")).size(12.5).color(p.muted));
+        crate::ui::widgets::dialog_text(
+            ui,
+            RichText::new(hge_i18n::tr!("ui-login-grid-link-text")).size(12.5).color(p.muted),
+        );
         ui.add_space(6.0);
         if let Some(name) = name {
             ui.label(RichText::new(name).size(12.5).strong().color(p.ink));
@@ -1757,9 +2402,153 @@ pub fn grid_link_confirm(ctx: &egui::Context, p: &Palette, address: &str, name: 
     answer
 }
 
+fn pie_hover_sound(hovered: Option<usize>, use_pie: bool, force_list: bool) -> Option<u8> {
+    if use_pie && !force_list {
+        hovered.filter(|i| *i < 8).map(|i| i as u8)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dangerous_link_for_the_system_browser_says_where_it_opens() {
+        assert_eq!(
+            external_link_lines(true, true),
+            [LinkLine::Danger, LinkLine::Launch],
+            "the danger, then that the system browser opens it"
+        );
+        assert_eq!(external_link_lines(true, false), [LinkLine::Danger]);
+        assert_eq!(external_link_lines(false, true), [LinkLine::Launch]);
+        assert_eq!(external_link_lines(false, false), [LinkLine::Unknown]);
+    }
+
+    /// The answer Enter gives to the link warning of `url`, once it is open.
+    fn enter_answers(url: &str, launch: bool) -> Option<bool> {
+        let ctx = egui::Context::default();
+        let p = crate::theme::Theme::default().palette();
+        let enter = egui::Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut answer = None;
+        // the button is clicked on the pass after the key
+        for events in [vec![], vec![], vec![], vec![enter], vec![], vec![]] {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let _ = crate::ui::login::test_output(ctx.run_ui(input, |ui| {
+                if answer.is_none() {
+                    answer = external_link_confirm(ui.ctx(), &p, url, &mut false, None, launch, None);
+                }
+            }));
+        }
+        answer
+    }
+
+    #[test]
+    fn enter_answers_a_links_question_and_not_a_new_windows() {
+        assert_eq!(enter_answers("https://example.org", false), Some(true), "a link the user clicked");
+        assert_eq!(enter_answers("https://example.org", true), None, "the page has the keyboard");
+    }
+
+    /// What has the keyboard focus when Delete is pressed.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Focus {
+        Nothing,
+        Text,
+        Button,
+    }
+
+    /// One frame with the Delete key pressed and `focus` focused.
+    fn delete_key_frame(entries: &[entries::Entry], focus: Focus) -> Option<CtxAction> {
+        let ctx = egui::Context::default();
+        let delete = egui::Event::Key {
+            key: egui::Key::Delete,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut got = None;
+        for events in [Vec::new(), vec![delete]] {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let mut text = String::new();
+                let field = ui.text_edit_singleline(&mut text);
+                let button = ui.button("row");
+                match focus {
+                    Focus::Text => field.request_focus(),
+                    Focus::Button => button.request_focus(),
+                    Focus::Nothing => {}
+                }
+                got = delete_key_action(ui.ctx(), entries);
+            });
+            // a build with debug assertions (the merge queue's) refuses a frame
+            // output dropped with its texture changes unhandled
+            output.textures_delta.clear();
+        }
+        got
+    }
+
+    #[test]
+    fn delete_key_runs_the_object_menus_delete_only_when_it_is_enabled() {
+        let id = Uuid::from_u128(7);
+        let target = Target::Object {
+            key: ObjKey { region: 1, local_id: 10 },
+            full_id: id,
+            offset: Vec3::ZERO,
+        };
+        let mut facts = Facts::default();
+        facts.object.delete = true;
+        let entries = entries::world_menu(&target, &facts, Vec3::ZERO);
+        assert!(matches!(delete_key_frame(&entries, Focus::Nothing), Some(CtxAction::Delete(who)) if who == id));
+        // A focused menu row (keyboard navigation) does not take the key.
+        assert!(matches!(delete_key_frame(&entries, Focus::Button), Some(CtxAction::Delete(who)) if who == id));
+        // A focused text field keeps the key (LLEditDelete prefers it).
+        assert!(delete_key_frame(&entries, Focus::Text).is_none());
+        // Greyed Delete (not deletable, or RLVa's rlvCanDeleteOrReturn): nothing.
+        facts.object.delete = false;
+        let entries = entries::world_menu(&target, &facts, Vec3::ZERO);
+        assert!(delete_key_frame(&entries, Focus::Nothing).is_none());
+        // A worn attachment's menu has no Delete row.
+        let entries = entries::world_menu(
+            &Target::Attachment {
+                key: ObjKey { region: 1, local_id: 10 },
+            },
+            &facts,
+            Vec3::ZERO,
+        );
+        assert!(delete_key_frame(&entries, Focus::Nothing).is_none());
+    }
+
+    #[test]
+    fn dropdown_menus_do_not_play_pie_slice_sounds() {
+        for i in 0..12 {
+            assert_eq!(pie_hover_sound(Some(i), false, false), None);
+            assert_eq!(pie_hover_sound(Some(i), true, true), None);
+        }
+    }
+
+    #[test]
+    fn radial_menus_retain_their_slice_sounds() {
+        for i in 0..8 {
+            assert_eq!(pie_hover_sound(Some(i), true, false), Some(i as u8));
+        }
+        assert_eq!(pie_hover_sound(Some(8), true, false), None);
+        assert_eq!(pie_hover_sound(None, true, false), None);
+    }
 
     #[test]
     fn remote_friend_menu_location_clicks_follow_live_received_rights() {
@@ -1774,13 +2563,13 @@ mod tests {
             rights_has: 0,
         });
         let p = crate::theme::Theme::default().palette();
-        for kind in [AvatarList::Friend, AvatarList::Name, AvatarList::Nearby] {
+        for kind in [AvatarList::Friend, AvatarList::Name, AvatarList::Nearby, AvatarList::Search] {
             for (key, map) in [
                 ("common-teleport-to", false),
                 ("common-show-on-map-2", true),
                 ("common-zoom-2", false),
             ] {
-                if map && kind == AvatarList::Name {
+                if map && matches!(kind, AvatarList::Name | AvatarList::Search) {
                     continue;
                 }
                 let mut frames = Frames::new();
@@ -1843,7 +2632,7 @@ mod tests {
                 }));
                 assert!(!can_pay_resident(&world) && !can_show_on_map(&world));
             }
-            for kind in [AvatarList::Friend, AvatarList::Nearby] {
+            for kind in [AvatarList::Friend, AvatarList::Nearby, AvatarList::Search] {
                 let mut frames = Frames::new();
                 let mut point = egui::Pos2::ZERO;
                 for _ in 0..2 {
@@ -1879,7 +2668,7 @@ mod tests {
         let other = Uuid::from_u128(7);
         let p = crate::theme::Theme::default().palette();
         let admin = hge_i18n::text("admin-menu");
-        for kind in [AvatarList::Nearby, AvatarList::Friend, AvatarList::Name] {
+        for kind in [AvatarList::Nearby, AvatarList::Friend, AvatarList::Name, AvatarList::Search] {
             for (level, id, shown) in [(0, other, false), (200, other, true), (200, world.agent_id, false)] {
                 world.god_level = level;
                 let mut frames = Frames::new();
@@ -1994,8 +2783,243 @@ mod tests {
             hge_i18n::tr!("common-copy-url"),
             hge_i18n::tr!("common-copy-mention-uri"),
             hge_i18n::tr!("common-view-conversation-history"),
+            hge_i18n::tr!("common-offer-teleport"),
+            hge_i18n::tr!("common-request-teleport"),
         ] {
             assert!(!texts.iter().any(|t| t.contains(label)), "unexpected identity route: {label}");
+        }
+    }
+
+    /// A chat opens no menu on a name `@shownames` hides, as the Legacy
+    /// Viewer writes it as plain text (FSChatHistory::appendMessage) and its
+    /// header refuses the context menu (`mShowContextMenu`). A conversation
+    /// names its people, so their menu stays.
+    #[test]
+    fn a_name_shownames_hides_has_no_menu_in_a_chat() {
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        for event in crate::demo::events() {
+            world.apply(event);
+        }
+        let id = world
+            .objects
+            .avatars()
+            .find(|(_, o)| o.full_id != world.agent_id)
+            .map(|(_, o)| o.full_id)
+            .unwrap();
+        let me = world.agent_id;
+        assert!(name_has_menu(&world, NameScope::World, id), "no restriction");
+        world.rlva.configure(true);
+        let restrict = |world: &mut World, command: String| {
+            world.apply(hge_net::NetEvent::Chat(hge_net::ChatMessage {
+                from_name: "Menu fixture".into(),
+                source_id: Uuid::from_u128(1),
+                owner_id: me,
+                source_type: hge_net::ChatSourceType::Object,
+                chat_type: hge_net::ChatType::OwnerSay,
+                region: None,
+                position: Vec3::ZERO,
+                message: command,
+            }));
+            world.refresh_rlva_privacy();
+        };
+        restrict(&mut world, "@shownames=n".into());
+        assert!(!name_has_menu(&world, NameScope::World, id), "a hidden speaker of the nearby chat");
+        assert!(name_has_menu(&world, NameScope::Roster, id), "a conversation names its people");
+        assert!(name_has_menu(&world, NameScope::World, me), "oneself");
+        restrict(&mut world, format!("@shownames:{id}=add"));
+        assert!(name_has_menu(&world, NameScope::World, id), "an exception");
+    }
+
+    /// The Legacy Viewer's rules for the entries `@shownames` greys in the
+    /// menus of the lists and of a name (issue #3547).
+    #[test]
+    fn shownames_greys_the_profile_of_a_name_menu_and_the_friendship_offer_of_the_lists() {
+        // FSCommon::checkIsActionEnabled: the menu of a name alone, and only
+        // under the restriction
+        assert!(name_menu_restricted(AvatarList::Name, false, true));
+        assert!(!name_menu_restricted(AvatarList::Name, false, false));
+        // FSNameListAvatarMenu (a group's members): no `@shownames` test
+        assert!(!name_menu_restricted(AvatarList::Name, true, true));
+        for list in [AvatarList::Nearby, AvatarList::MiniMap, AvatarList::Friend] {
+            assert!(!name_menu_restricted(list, false, true), "{list:?}");
+            assert!(!name_menu_restricted(list, true, true), "{list:?}");
+            // PeopleContextMenu "can_add": a resident who is named, not a friend
+            assert!(offers_friendship(list, false, true), "{list:?}");
+            assert!(!offers_friendship(list, false, false), "{list:?}: hidden by @shownames");
+            assert!(!offers_friendship(list, true, true), "{list:?}: a friend already");
+        }
+        // FS_RGSTR_ACT_ADD_FRIEND: the menu of a name has no `@shownames` test
+        assert!(offers_friendship(AvatarList::Name, false, false));
+        assert!(offers_friendship(AvatarList::Name, false, true));
+        assert!(!offers_friendship(AvatarList::Name, true, true));
+        // FSAvatarSearchMenu: no `@shownames` test either (its results name
+        // their residents), neither on the profile nor on "can_add"
+        assert!(!name_menu_restricted(AvatarList::Search, false, true));
+        assert!(offers_friendship(AvatarList::Search, false, false));
+        assert!(!offers_friendship(AvatarList::Search, true, true));
+    }
+
+    /// `@shownames=n` hides no name in a conversation (issue #3547): the
+    /// menu of a name there keeps the conversation history, the friendship
+    /// offer and the copies for a resident standing nearby, with "View
+    /// profile" greyed (`name_menu_restricted`). A hidden name of the nearby
+    /// chat has none of them.
+    #[test]
+    fn a_name_shown_in_a_conversation_keeps_its_menu_under_shownames() {
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        for event in crate::demo::events() {
+            world.apply(event);
+        }
+        let id = world
+            .objects
+            .avatars()
+            .find(|(_, o)| o.full_id != world.agent_id)
+            .map(|(_, o)| o.full_id)
+            .unwrap();
+        world.rlva.configure(true);
+        world.apply(hge_net::NetEvent::Chat(hge_net::ChatMessage {
+            from_name: "Menu fixture".into(),
+            source_id: Uuid::from_u128(1),
+            owner_id: world.agent_id,
+            source_type: hge_net::ChatSourceType::Object,
+            chat_type: hge_net::ChatType::OwnerSay,
+            region: None,
+            position: Vec3::ZERO,
+            message: "@shownames=n".into(),
+        }));
+        let theme = crate::theme::Theme::default();
+        let p = theme.palette();
+        let texts_of = |scope: NameScope| {
+            let ctx = egui::Context::default();
+            theme.apply(&ctx, 1.0);
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 800.0))),
+                    ..Default::default()
+                },
+                |ui| avatar_menu_reporting(ui, &p, &world, id, AvatarList::Name, scope, None, false),
+            );
+            output.textures_delta.clear();
+            fn collect(shape: &egui::Shape, texts: &mut Vec<String>) {
+                match shape {
+                    egui::Shape::Text(t) => texts.push(t.galley.text().to_owned()),
+                    egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, texts)),
+                    _ => {}
+                }
+            }
+            let mut texts = Vec::new();
+            for shape in output.shapes {
+                collect(&shape.shape, &mut texts);
+            }
+            texts
+        };
+        let routes = [
+            hge_i18n::tr!("common-view-profile"),
+            hge_i18n::tr!("common-copy-name"),
+            hge_i18n::tr!("common-copy-url"),
+            hge_i18n::tr!("common-view-conversation-history"),
+            hge_i18n::tr!("common-become-friends"),
+        ];
+        let roster = texts_of(NameScope::Roster);
+        for label in routes {
+            assert!(
+                roster.iter().any(|t| t.contains(label)),
+                "a conversation's name menu lacks: {label}"
+            );
+        }
+        let world_names = texts_of(NameScope::World);
+        for label in routes {
+            assert!(!world_names.iter().any(|t| t.contains(label)), "a hidden name offers: {label}");
+        }
+    }
+
+    /// The friends list's menu (FSContactsFriendsMenu) and a group's member
+    /// list's (FSNameListAvatarMenu) have no `@shownames` test: a resident
+    /// the restriction hides around us keeps "Zoom in", "Teleport to", the
+    /// map and the profile there. The menu of a name in a text
+    /// (FSCommon::checkIsActionEnabled) greys the profile and the zoom.
+    #[test]
+    fn a_roster_menu_points_at_a_resident_shownames_hides_around_us() {
+        use crate::ui::widgets::elide_tests::{Frames, painted};
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        for event in crate::demo::events() {
+            world.apply(event);
+        }
+        let id = world
+            .objects
+            .avatars()
+            .find(|(_, o)| o.full_id != world.agent_id)
+            .map(|(_, o)| o.full_id)
+            .unwrap();
+        world.social.friends.push(crate::world::social::Friend {
+            id,
+            online: true,
+            rights_given: 0,
+            rights_has: 0,
+        });
+        world.rlva.configure(true);
+        world.apply(hge_net::NetEvent::Chat(hge_net::ChatMessage {
+            from_name: "Menu fixture".into(),
+            source_id: Uuid::from_u128(1),
+            owner_id: world.agent_id,
+            source_type: hge_net::ChatSourceType::Object,
+            chat_type: hge_net::ChatType::OwnerSay,
+            region: None,
+            position: Vec3::ZERO,
+            message: "@shownames=n".into(),
+        }));
+        world.refresh_rlva_privacy();
+        assert!(!world.rlva_shows_name(NameScope::World, id));
+        let p = crate::theme::Theme::default().palette();
+        // what a click on the entry `key` of `menu` asks of the app
+        let click = |key: &'static str, menu: &dyn Fn(&mut egui::Ui)| {
+            let mut frames = Frames::new();
+            let mut point = egui::Pos2::ZERO;
+            for _ in 0..2 {
+                let texts = frames.run(Vec::new(), menu);
+                point = painted(&texts, hge_i18n::text(key)).rect.center();
+            }
+            for pressed in [true, false] {
+                frames.run(
+                    vec![
+                        egui::Event::PointerMoved(point),
+                        egui::Event::PointerButton {
+                            pos: point,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: Default::default(),
+                        },
+                    ],
+                    menu,
+                );
+            }
+            take_requests(&frames.ctx)
+        };
+        let friends: &dyn Fn(&mut egui::Ui) = &|ui| avatar_roster_menu(ui, &p, &world, id, AvatarList::Friend);
+        let members: &dyn Fn(&mut egui::Ui) = &|ui| avatar_roster_menu(ui, &p, &world, id, AvatarList::Name);
+        let in_a_text: &dyn Fn(&mut egui::Ui) = &|ui| avatar_name_menu(ui, &p, &world, id, NameScope::Roster);
+        for (list, menu) in [("friends", friends), ("members", members)] {
+            let asked = click("common-zoom-2", menu);
+            assert!(
+                matches!(asked.as_slice(), [CtxAction::ZoomAvatar(i)] if *i == id),
+                "{list}: {asked:?}"
+            );
+            let asked = click("common-teleport-to", menu);
+            assert!(
+                matches!(asked.as_slice(), [CtxAction::TeleportToAvatar(i)] if *i == id),
+                "{list}: {asked:?}"
+            );
+            let asked = click("common-view-profile", menu);
+            assert!(
+                matches!(asked.as_slice(), [CtxAction::RosterProfile(i)] if *i == id),
+                "{list}: {asked:?}"
+            );
+        }
+        let asked = click("common-show-on-map-2", friends);
+        assert!(matches!(asked.as_slice(), [CtxAction::ShowOnMap(i)] if *i == id), "{asked:?}");
+        for key in ["common-zoom-2", "common-view-profile"] {
+            let asked = click(key, in_a_text);
+            assert!(asked.is_empty(), "a name in a text, {key}: {asked:?}");
         }
     }
 
@@ -2312,6 +3336,25 @@ mod tests {
     const THEIRS: u32 = flags::OBJECT_ANY_OWNER;
 
     #[test]
+    fn take_warning_distinguishes_locked_non_owned_and_mixed_roots() {
+        let own = MINE | flags::OBJECT_MOVE;
+        let other = THEIRS | flags::OBJECT_MOVE | flags::OBJECT_MODIFY | flags::OBJECT_TRANSFER;
+        assert_eq!(TakeWarning::from_flags([]), None);
+        assert_eq!(TakeWarning::from_flags([own, own & !flags::OBJECT_COPY]), None);
+        let locked = TakeWarning::from_flags([own, MINE]).unwrap();
+        assert!(locked.locked && !locked.not_owned);
+        let non_owned = TakeWarning::from_flags([own, other]).unwrap();
+        assert!(!non_owned.locked && non_owned.not_owned);
+        let mixed = TakeWarning::from_flags([MINE, other]).unwrap();
+        assert!(mixed.locked && mixed.not_owned);
+        assert!(!locked.covers(other));
+        assert!(!non_owned.covers(MINE));
+        assert!(mixed.covers(MINE) && mixed.covers(other));
+        assert!(locked.text().contains(hge_i18n::tr!("ui-context-at-least-one-object-is-locked")));
+        assert!(non_owned.text().contains(hge_i18n::tr!("ui-context-take-permissions-warning")));
+    }
+
+    #[test]
     fn own_object_can_be_taken_copied_and_deleted() {
         let f = ObjectFacts::from_flags(MINE, 0, MINE, &[MINE, MINE], false, false);
         assert!(f.take && f.take_copy && f.delete && f.unlink);
@@ -2354,5 +3397,87 @@ mod tests {
         let f = ObjectFacts::from_flags(0, flags::HANDLE_TOUCH | flags::TAKES_MONEY, MINE, &[MINE], true, false);
         assert!(f.touch && f.pay);
         assert!(f.stand && !f.sit && !f.take);
+    }
+
+    /// A world menu opened on an object or one of our attachments is over
+    /// once that object leaves the world; ground and avatar menus never are.
+    #[test]
+    fn a_menu_is_over_once_its_object_leaves_the_world() {
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        for event in crate::demo::events() {
+            world.apply(event);
+        }
+        let idx = world.objects.index_of_uuid(&crate::demo::action_id(118)).expect("demo object 118");
+        let (key, full_id) = world.objects.get(idx).map(|o| (o.key, o.full_id)).expect("demo object 118");
+        let menu = |target| ContextMenu {
+            pos: egui::Pos2::ZERO,
+            point: Vec3::ZERO,
+            target,
+            pie_path: Vec::new(),
+            pie_input_frame: None,
+        };
+        let object = menu(Target::Object {
+            key,
+            full_id,
+            offset: Vec3::ZERO,
+        });
+        let attachment = menu(Target::Attachment { key });
+        let ground = menu(Target::Ground);
+        let avatar = menu(Target::Avatar {
+            id: Uuid::from_u128(5),
+            own: false,
+            attachment: Some(full_id),
+        });
+        assert!(!object.object_gone(&world) && !attachment.object_gone(&world));
+        world.objects.remove(&key);
+        assert!(object.object_gone(&world), "the object's menu closes");
+        assert!(attachment.object_gone(&world), "the attachment's menu closes");
+        assert!(!ground.object_gone(&world) && !avatar.object_gone(&world));
+    }
+
+    /// `menu::hide_menus` run earlier in the frame (the build tools' Delete
+    /// key) closes the world menu, pie or list, in that frame only: a menu
+    /// opened in a later frame stays.
+    #[test]
+    fn hidden_menus_close_the_world_menu_in_that_frame_only() {
+        use crate::ui::widgets::elide_tests::Frames;
+        for use_pie in [true, false] {
+            let mut frames = Frames::new();
+            let theme = crate::theme::Theme::default();
+            theme.apply(&frames.ctx, 1.0);
+            let p = theme.palette();
+            let opened = || {
+                Some(ContextMenu {
+                    target: Target::Ground,
+                    pos: egui::pos2(300.0, 300.0),
+                    point: Vec3::ZERO,
+                    pie_path: Vec::new(),
+                    pie_input_frame: None,
+                })
+            };
+            let facts = Facts::default();
+            let mut prefs = Preferences::default();
+            let mut editor = Customization::default();
+            let mut menu = opened();
+            let mut frame = |menu: &mut Option<ContextMenu>, hide: bool| {
+                frames.run(Vec::new(), |ui| {
+                    if hide {
+                        menu::hide_menus(ui.ctx());
+                    }
+                    show(ui.ctx(), &p, menu, &facts, use_pie, &mut prefs, &mut editor);
+                });
+            };
+            for _ in 0..3 {
+                frame(&mut menu, false);
+            }
+            assert!(menu.is_some(), "pie={use_pie}: the menu is up");
+            frame(&mut menu, true);
+            assert!(menu.is_none(), "pie={use_pie}: hidden in the frame it is drawn");
+            menu = opened();
+            for _ in 0..3 {
+                frame(&mut menu, false);
+            }
+            assert!(menu.is_some(), "pie={use_pie}: a menu opened later stays");
+        }
     }
 }

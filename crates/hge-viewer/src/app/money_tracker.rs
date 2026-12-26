@@ -48,7 +48,7 @@ impl App {
             match action {
                 TrackerAction::Profile(id) => a.ctx_action = Some(ui::context::CtxAction::Profile(id)),
                 TrackerAction::GroupProfile(id) => self.group_profile_ui.open(&mut self.world, id),
-                TrackerAction::Pay { id, group } => self.pay_ui.open(id, group),
+                TrackerAction::Pay { id, group } => self.open_pay(id, group),
                 TrackerAction::AlwaysTrack(on) => {
                     self.settings.always_track_payments = on;
                     self.settings.save();
@@ -264,8 +264,7 @@ impl App {
             self.settings.payment_received_opens = rule;
             self.world.payments.open_received = rule;
             self.world.payment(&paid(1, DEMO_TESS, 20, "Payment"));
-            self.world
-                .payment(&paid(2, DEMO_FRIEND, 250, hge_i18n::tr!("demo-payment-boat")));
+            self.world.payment(&paid(2, DEMO_FRIEND, 250, hge_i18n::tr!("demo-payment-boat")));
             if self.world.social.has_session(&DEMO_FRIEND) {
                 self.chat_ui.open(DEMO_FRIEND);
             }
@@ -283,8 +282,7 @@ impl App {
             binary_bucket: Vec::new(),
             timestamp: 0,
         }));
-        self.world
-            .payment(&paid(3, DEMO_NOVA, 1500, hge_i18n::tr!("demo-payment-thanks")));
+        self.world.payment(&paid(3, DEMO_NOVA, 1500, hge_i18n::tr!("demo-payment-thanks")));
         self.world.payment(&paid(4, DEMO_NOVA, 75, "Payment"));
         if mode == "sent" {
             self.world

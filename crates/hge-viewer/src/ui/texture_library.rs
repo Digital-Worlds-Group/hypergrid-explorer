@@ -3,6 +3,7 @@
 
 pub(crate) mod catalogue;
 mod material_editor;
+pub(crate) use material_editor::{map_allowed, map_source};
 pub(crate) mod previews;
 pub(crate) mod texture_view;
 mod windows;
@@ -24,9 +25,9 @@ use crate::{
         inventory::{FetchState, Inventory, actions as rules},
     },
 };
-use hge_net::inventory::operations::{Mutation, Operation};
 use catalogue::{Catalogue, Entry, ResourceKind};
 use egui::{RichText, Vec2};
+use hge_net::inventory::operations::{Mutation, Operation};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -247,22 +248,17 @@ impl LibraryUi {
             } else {
                 hge_i18n::tr!("texture-library-bottom")
             };
-            let mut floater = Floater::new(
-                prefs.presentation.window(),
-                hge_i18n::tr!("texture-library-title"),
-                position,
-                size,
-            )
-            .compact_header()
-            .action(
-                if horizontal {
-                    "layout-sidebar-right-filled"
-                } else {
-                    "layout-bottombar-filled"
-                },
-                tip,
-                &mut flip,
-            );
+            let mut floater = Floater::new(prefs.presentation.window(), hge_i18n::tr!("texture-library-title"), position, size)
+                .compact_header()
+                .action(
+                    if horizontal {
+                        "layout-sidebar-right-filled"
+                    } else {
+                        "layout-bottombar-filled"
+                    },
+                    tip,
+                    &mut flip,
+                );
             floater.min_size = if horizontal {
                 Vec2::new(size.x.min(660.0), 130.0)
             } else {
@@ -300,7 +296,7 @@ impl LibraryUi {
                     .iter()
                     .position(|index| Some(self.catalogue.entries[*index].id) == self.selected);
                 if horizontal {
-                    widgets::search_scroll_to_column(ui, egui::ScrollArea::horizontal(), selected_index, 48.0)
+                    widgets::search_scroll_to_column(ui, crate::ui::scroll_area::ScrollArea::horizontal(), selected_index, 48.0)
                         .id_salt("library_strip")
                         .max_height(61.0)
                         .show_viewport(ui, |ui, viewport| {
@@ -338,7 +334,7 @@ impl LibraryUi {
                     let (mut list, foot) = widgets::above_footer(ui);
                     widgets::search_scroll_to_row(
                         &list,
-                        egui::ScrollArea::vertical(),
+                        crate::ui::scroll_area::ScrollArea::vertical(),
                         selected_index.map(|index| index / 2),
                         row_height,
                     )
@@ -558,7 +554,7 @@ impl LibraryUi {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if widgets::flat_button(ui, p, hge_i18n::tr!("texture-library-retry")).clicked() {
                     for id in &self.catalogue.failed {
-                        world.inventory.request(*id);
+                        world.inventory.retry(*id);
                     }
                     self.catalogue.invalidate();
                 }
@@ -604,9 +600,11 @@ impl LibraryUi {
                     this.scope = Scope::All;
                     ui.close();
                 }
-                egui::ScrollArea::vertical()
-                    .max_height(280.0)
-                    .show_rows(ui, 22.0, this.catalogue.folders.len(), |ui, rows| {
+                crate::ui::scroll_area::ScrollArea::vertical().max_height(280.0).show_rows(
+                    ui,
+                    22.0,
+                    this.catalogue.folders.len(),
+                    |ui, rows| {
                         for row in rows {
                             let folder = &this.catalogue.folders[row];
                             if super::menu::item(ui, p, "folder-filled", &folder.label) {
@@ -615,7 +613,8 @@ impl LibraryUi {
                                 ui.close();
                             }
                         }
-                    });
+                    },
+                );
             });
             response.on_hover_text(label);
             let manage = icon_button(ui, p, "folder-filled", hge_i18n::tr!("texture-library-manage"))

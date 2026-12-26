@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llagent.cpp, newview/llagent.h, llmessage/llregionflags.h,
+//   newview/llstartup.h, newview/llviewermessage.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! World › Set Home to Here: the `HomeLocation` capability and its UDP
 //! fallback, as LLAgent::setStartPosition / setStartPositionSuccess send and
 //! read them (indra/newview/llagent.cpp, originally LGPL 2.1), and the
@@ -10,8 +22,8 @@
 //! "Home position set." when it agrees.
 
 use crate::caps::{self, CapsError};
-use hge_llsd::{Llsd, llsd_map};
 use glam::Vec3;
+use hge_llsd::{Llsd, llsd_map};
 
 /// START_LOCATION_ID_HOME (EStartLocation, llstartup.h).
 pub const START_LOCATION_ID_HOME: u32 = 1;
@@ -85,12 +97,7 @@ fn log_failure(e: &CapsError) {
 
 /// FIRE-19894's fallback when the region has no capability (OpenSim):
 /// SetStartLocationRequest, the region's name left for the simulator.
-pub fn udp_request(
-    agent_id: uuid::Uuid,
-    session_id: uuid::Uuid,
-    position: Vec3,
-    look_at: Vec3,
-) -> hge_msg::msgs::SetStartLocationRequest {
+pub fn udp_request(agent_id: uuid::Uuid, session_id: uuid::Uuid, position: Vec3, look_at: Vec3) -> hge_msg::msgs::SetStartLocationRequest {
     let mut m = hge_msg::msgs::SetStartLocationRequest::default();
     m.agent_data.agent_id = agent_id;
     m.agent_data.session_id = session_id;
@@ -230,7 +237,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_capability_is_posted_and_its_answers_and_errors_read() {
-        let http = reqwest::Client::new();
+        let http = crate::test_http_client();
         let kept = llsd_map! {
             "success" => true,
             "HomeLocation" => llsd_map! { "LocationPos" => llsd_map! { "X" => 128, "Y" => 64, "Z" => 25 } },

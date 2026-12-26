@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llslurl.cpp, newview/llslurl.h, newview/llstartup.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The state of the link with the agent's region, as the user feels it: a
 //! discreet pill while the region has gone quiet for a few seconds (a blip,
 //! a lagging simulator, a laptop waking up), and the place to go back to when
@@ -13,8 +24,8 @@
 //! viewer is still waiting for the region, not frozen.
 
 use crate::theme::Palette;
-use hge_net::login::StartLocation;
 use egui::{Align2, Id, RichText, Vec2};
+use hge_net::login::StartLocation;
 
 /// Silence of the agent's region after which the pill shows (s).
 pub const STALL_AFTER: f32 = 5.0;

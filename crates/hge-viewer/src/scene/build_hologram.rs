@@ -13,8 +13,8 @@
 use super::Scene;
 use crate::build::Bounds;
 use crate::build::place::Landing;
-use hge_render::{DrawCmd, DrawLists, Renderer, flags, rez_mode};
 use glam::{Mat4, Vec3};
+use hge_render::{DrawCmd, DrawLists, Renderer, flags, rez_mode};
 use std::time::Instant;
 
 /// Faces drawn at most (a large linkset shows in part).

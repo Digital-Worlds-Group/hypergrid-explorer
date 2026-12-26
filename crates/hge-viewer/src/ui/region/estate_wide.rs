@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llestateinfomodel.cpp, newview/llestateinfomodel.h,
+//   newview/llfloaterregioninfo.cpp, newview/llpanelenvironment.cpp
+//     Copyright (C) 2010-2013, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Manage › Environment", "Experiences" and "Covenant" of the Region /
 //! Estate window: what holds for the whole region or estate, as the Legacy
 //! Viewer's Environment, Experiences and Covenant tabs change it
@@ -25,9 +37,9 @@ use crate::world::World;
 use crate::world::env_select::{SettingsCatalog, SettingsKind};
 use crate::world::estate::Role;
 use crate::world::land::EnvSummary;
+use egui::{RichText, Sense, Vec2};
 use hge_net::estate::{ESTATE_LAST_LINDEN, ESTATE_MAX_EXPERIENCE_IDS, estate_access as ea, estate_experience as xe};
 use hge_net::land::{DEFAULT_SKY_ALTITUDES, FoundExperience, LandCommand, REGION_PARCEL_ID, XP_PROPERTY_GRID, XP_PROPERTY_PRIVILEGED};
-use egui::{RichText, Sense, Vec2};
 use uuid::Uuid;
 
 /// Altitude slider range and step (sld_altitudes).
@@ -240,11 +252,7 @@ pub(super) fn environment(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &
     );
     if let Some((h, m, pct)) = summary.as_ref().filter(|e| e.has_day).and_then(|e| e.apparent_time(now())) {
         desc.push(' ');
-        desc.push_str(&hge_i18n::tr!(
-            "region-env-apparent",
-            time = format!("{h}:{m:02}"),
-            percent = pct
-        ));
+        desc.push_str(&hge_i18n::tr!("region-env-apparent", time = format!("{h}:{m:02}"), percent = pct));
     }
     srow(ui, p, &name, &desc, 200.0, |ui| {
         if v.manages() {
@@ -377,10 +385,7 @@ fn advanced(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, world: &mut World,
             altitudes: alts,
         });
     }
-    for (label, track) in [
-        (hge_i18n::tr!("ui-land-environment-ground"), 1),
-        (hge_i18n::tr!("common-water"), 0),
-    ] {
+    for (label, track) in [(hge_i18n::tr!("ui-land-environment-ground"), 1), (hge_i18n::tr!("common-water"), 0)] {
         line(ui, p);
         srow(ui, p, label, &name(track), 120.0, |ui| {
             if widgets::action_button_if(
@@ -723,30 +728,28 @@ fn show_dialog(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, wor
         ui.set_width(420.0);
         match &mut dialog {
             Dialog::Environment { track, filter, selected } => {
-                if super::interventions::head(
-                    ui,
-                    p,
-                    "sun-high-filled",
-                    hge_i18n::tr!("ui-land-picker-environment-title"),
-                    false,
-                ) {
+                if super::interventions::head(ui, p, "sun-high-filled", hge_i18n::tr!("ui-land-picker-environment-title"), false) {
                     answer = Some(false);
                 }
                 let loading = crate::world::env_select::scan_step(&mut world.inventory) > 0;
-                let order = crate::ui::inventory::view::picker_order(ui.ctx(), &world.inventory);
-                let catalog = SettingsCatalog::build(&world.inventory, |id| order.rank(id));
-                ui.horizontal(|ui| widgets::clearable_search_box(ui, p, filter, hge_i18n::tr!("common-search"), ui.available_width()));
+                let ranks = crate::ui::environment::list_ranks(ui.ctx(), &world.inventory);
+                let catalog = SettingsCatalog::build(&world.inventory, |id| ranks.rank(id));
+                ui.horizontal(|ui| {
+                    let width = ui.available_width() - 20.0 - ui.spacing().item_spacing.x;
+                    widgets::clearable_search_box(ui, p, filter, hge_i18n::tr!("common-search"), width);
+                    crate::ui::environment::order_toggle(ui, p);
+                });
                 ui.add_space(4.0);
                 let needle = filter.trim().to_lowercase();
                 let mut double = false;
-                egui::ScrollArea::vertical()
+                crate::ui::scroll_area::ScrollArea::vertical()
                     .id_salt("region_env_picker")
                     .max_height(240.0)
                     .min_scrolled_height(240.0)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let mut any = false;
-                        for (kind, c) in catalog.choices(settings_kinds(*track), |id| order.rank(id)) {
+                        for (kind, c) in catalog.choices(settings_kinds(*track), |id| ranks.rank(id)) {
                             let icon = match kind {
                                 SettingsKind::Day => "sunrise-filled",
                                 SettingsKind::Sky => "sun-filled",
@@ -771,7 +774,7 @@ fn show_dialog(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, wor
                             } else {
                                 hge_i18n::tr!("ui-land-picker-environment-none")
                             };
-                            ui.label(RichText::new(text).size(12.0).color(p.muted));
+                            crate::ui::widgets::dialog_text(ui, RichText::new(text).size(12.0).color(p.muted));
                         }
                     });
                 let ok = selected.is_some();
@@ -843,7 +846,7 @@ fn show_dialog(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, wor
                 let (there, default) = shown_ids(world, *list);
                 let results = world.land.experience_search.clone();
                 let mut double = false;
-                egui::ScrollArea::vertical()
+                crate::ui::scroll_area::ScrollArea::vertical()
                     .id_salt("region_xp_picker")
                     .max_height(220.0)
                     .min_scrolled_height(220.0)
@@ -948,7 +951,7 @@ fn show_dialog(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, wor
                 let order = crate::ui::inventory::view::picker_order(ctx, &world.inventory);
                 cards.sort_by_key(|(id, _)| order.rank(*id));
                 let mut double = false;
-                egui::ScrollArea::vertical()
+                crate::ui::scroll_area::ScrollArea::vertical()
                     .id_salt("region_cov_picker")
                     .max_height(240.0)
                     .min_scrolled_height(240.0)

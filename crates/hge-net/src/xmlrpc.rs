@@ -1,8 +1,8 @@
 //! Tiny XML-RPC codec mapping values to/from LLSD (used by login).
 
+use base64::Engine as _;
 use hge_llsd::xml::{self, Element};
 use hge_llsd::{Llsd, Map};
-use base64::Engine as _;
 
 fn write_value(v: &Llsd, out: &mut String) {
     out.push_str("<value>");
@@ -126,7 +126,13 @@ pub enum XmlRpcError {
 
 /// Parse a `methodResponse` and return its first parameter.
 pub fn parse_response(body: &[u8]) -> Result<Llsd, XmlRpcError> {
-    let root = xml::parse(body)?;
+    parse_response_with_max_tree(body, xml::MAX_TREE_BYTES)
+}
+
+/// [`parse_response`] for a reply whose parsed tree may take up to
+/// `max_tree_bytes` (the login reply, `http_body::LOGIN_TREE_BYTES`).
+pub fn parse_response_with_max_tree(body: &[u8], max_tree_bytes: usize) -> Result<Llsd, XmlRpcError> {
+    let root = xml::parse_with_max_tree(body, max_tree_bytes)?;
     if root.name != "methodResponse" {
         return Err(XmlRpcError::Malformed);
     }

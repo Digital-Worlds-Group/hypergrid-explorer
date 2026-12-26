@@ -217,13 +217,13 @@ impl Drop for Github {
 }
 
 fn client() -> Result<reqwest::Client, Failure> {
-    reqwest::Client::builder()
+    hge_proxy::http_client(|b| b
         .user_agent(hge_version::user_agent())
         .https_only(true)
         .retry(reqwest::retry::never())
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(20))
-        .build()
+        )
         .map_err(|_| Failure::Network)
 }
 

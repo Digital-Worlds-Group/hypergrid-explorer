@@ -111,14 +111,10 @@ impl Viewfinder {
     /// The presets, a row each: applied with a click, deleted with the bin.
     fn presets_list(&mut self, ui: &mut egui::Ui, p: &Palette, f: &Frame, out: &mut Vec<Out>) {
         if f.presets.is_empty() {
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("camera-presets-none"))
-                    .size(12.0)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("camera-presets-none")).size(12.0).color(p.muted));
             return;
         }
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("vf_presets_list")
             .max_height(6.0 * (ROW_H + 2.0))
             .auto_shrink([false, true])
@@ -245,7 +241,7 @@ impl Viewfinder {
         widgets::checkbox(ui, p, &mut form.include.looks, hge_i18n::tr!("camera-preset-looks"))
             .on_hover_text(hge_i18n::tr!("camera-preset-looks-tip"));
         widgets::checkbox(ui, p, &mut form.include.light, hge_i18n::tr!("camera-preset-light"))
-            .on_hover_text(hge_i18n::tr!("camera-preset-light-tip"));
+            .on_hover_text(hge_i18n::tr!("camera-preset-light-kept-tip"));
         ui.add_space(8.0);
 
         let name = form.name.trim().to_owned();

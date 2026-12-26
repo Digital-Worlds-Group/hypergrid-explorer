@@ -1,3 +1,17 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/particleeditor.cpp
+//     Copyright (C) 2011, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+//   newview/skins/default/xui/en/floater_particle_editor.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Build › Edit particles: the parameters of a particle system tuned on a
 //! selected prim, the live system they make and the LSL script that sets
 //! them. Port of ParticleEditor::onParameterChange, updateUI and
@@ -8,8 +22,8 @@
 //! `scene/particles.rs` (`ParticleManager::set_preview`); Inject in
 //! `app/particle_editor.rs`.
 
-use hge_prim::particles::{self as ps, PartSysData};
 use glam::{Vec2, Vec3};
+use hge_prim::particles::{self as ps, PartSysData};
 use uuid::Uuid;
 
 /// Name of the injected script's inventory item (PARTICLE_SCRIPT_NAME).

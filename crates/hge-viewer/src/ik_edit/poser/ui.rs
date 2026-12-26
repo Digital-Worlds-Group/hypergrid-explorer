@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloaterposer.cpp, newview/fsfloaterposer.h,
+//   newview/fsjointpose.h, newview/fsposeranimator.cpp
+//     Copyright (c) 2024 Angeldark Raymaker @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The poser window, as redesigned with the human on 2026-10-24: the subject
 //! strip, the tabs, the joints column (or the pose library in its place),
 //! the selected joint (with the settings laid over it) and the file footer.
@@ -29,6 +41,8 @@ impl Editor {
     pub(in crate::ik_edit) fn poser_ui(&mut self, ctx: &egui::Context, p: &Palette, world: &World, frame: &Frame) {
         if !ctx.input(|i| i.pointer.primary_down() || i.pointer.primary_released()) {
             self.poser.drag_checkpoint = false;
+            self.poser.gesture = None;
+            self.poser.move_shift = None;
         }
         let rig = &world.avatar_lib.rig;
         self.mirrors.initialize(rig);
@@ -55,8 +69,8 @@ impl Editor {
             // away while posing, as the Legacy Viewer's toggleVisualManipulators
             // button (FSFloaterPoser::onToggleVisualManipulators,
             // indra/newview/fsfloaterposer.cpp); the eye says what is on screen.
-            // The compact window has its own markers button in its last row.
-            let (markers_icon, markers_tip) = if self.poser.markers {
+            // The compact window has the same eye in its last row.
+            let (markers_icon, markers_tip) = if self.poser.armature_shown() {
                 ("eye-filled", hge_i18n::text("poser-markers-hide"))
             } else {
                 ("eye-off", hge_i18n::text("poser-markers"))
@@ -92,17 +106,14 @@ impl Editor {
             self.poser.options_open = false;
         }
         if markers {
-            self.poser.markers = !self.poser.markers;
+            self.poser.toggle_armature();
         }
         if let Some(history) = self.history_key(ctx) {
             undo |= history == EditHistory::Undo;
             redo |= history == EditHistory::Redo;
         }
-        if let Some(session) = self.poser.sessions.get_mut(&self.poser.subject)
-            && (undo || redo)
-        {
-            session.history(redo);
-            self.refresh = true;
+        if undo || redo {
+            self.step_history(rig, redo);
         }
         if let Some((document, pose, bvh, unlock)) = self.poser.storage.overwrite.clone() {
             widgets::Modal::new(egui::Id::unique("poser-overwrite-confirm")).show(ctx, |ui| {
@@ -262,15 +273,8 @@ impl Editor {
                     size,
                 )
                 .clicked();
-                close = widgets::action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::text("poser-close-anyway"),
-                    widgets::ActionKind::Danger,
-                    size,
-                )
-                .clicked();
+                close =
+                    widgets::action_button(ui, p, "x", hge_i18n::text("poser-close-anyway"), widgets::ActionKind::Danger, size).clicked();
             });
         });
         if minimize || close {
@@ -284,6 +288,7 @@ impl Editor {
             widgets::minimize_floater(ctx, window_id(self.compact_mode()));
         } else if close {
             self.close_poser();
+            widgets::closed_by_user(ctx, window_id(self.compact_mode()));
         } else if response.should_close() {
             self.poser.close_asked = false;
             self.poser.close_dont_ask = false;
@@ -378,7 +383,7 @@ impl Editor {
             });
             left.add_space(2.0);
             let height = left.available_height();
-            egui::ScrollArea::vertical()
+            crate::ui::scroll_area::ScrollArea::vertical()
                 .id_salt("poser-joints")
                 .max_height(height)
                 .auto_shrink([false, false])
@@ -391,7 +396,7 @@ impl Editor {
                 });
         }
         let mut right = pane(ui, "poser-joint-pane", joint);
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("poser-joint-controls")
             .max_height(joint.height())
             .auto_shrink([false, false])
@@ -491,6 +496,9 @@ impl Editor {
                 if menu::item(ui, p, "folder-filled", hge_i18n::text("poser-open-file")) {
                     self.poser.storage.job = Some(storage::Job::Load(None, LoadMode::All, self.poser.subject));
                 }
+                if menu::item(ui, p, "file-import", hge_i18n::text("poser-import-legacy")) {
+                    self.poser.storage.job = Some(storage::Job::ImportLegacyFolder(None));
+                }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if widgets::action_button_if(
@@ -552,6 +560,8 @@ impl Editor {
         }));
     }
     pub(super) fn import_pose(&mut self, rig: &Rig, frame: &Frame) {
+        // the pose on screen becomes the one the animation holds (#5275)
+        let shown = self.show_export(rig);
         let Some(session) = self.poser.sessions.get(&self.poser.subject) else {
             return;
         };
@@ -559,15 +569,14 @@ impl Editor {
             self.poser.storage.message = Some(hge_i18n::text("anim-edit-invalid").to_owned());
             return;
         };
-        let translations = (0..rig.len())
-            .filter(|b| authored.positions[*b].distance_squared(rig.local_pos[*b]) > 1e-10)
-            .collect();
         self.poser.storage.job = Some(storage::Job::Import(
             Arc::new(authored),
-            translations,
             self.poser.name.clone(),
             self.poser.priority,
         ));
+        if shown {
+            self.poser.storage.message = Some(hge_i18n::text("poser-export-shown").to_owned());
+        }
     }
     /// The library in the joints column's place: the window keeps its size.
     fn pose_library_ui(&mut self, ui: &mut egui::Ui, p: &Palette, world: &World) {
@@ -586,17 +595,20 @@ impl Editor {
                 if widgets::icon_button(ui, p, "refresh", hge_i18n::text("poser-library-refresh"), true) {
                     self.poser.storage.ready = false;
                 }
+                let idle = !self.poser.storage.busy;
+                if widgets::icon_button(ui, p, "file-import", hge_i18n::text("poser-import-legacy"), idle) {
+                    self.poser.storage.job = Some(storage::Job::ImportLegacyFolder(None));
+                }
             });
         });
         crate::ui::widgets::search_text_edit(ui, p, &mut self.poser.storage.filter, |edit| {
-            edit.hint_text(hge_i18n::tr!("poser-library-search"))
-                .desired_width(f32::INFINITY)
+            edit.hint_text(hge_i18n::tr!("poser-library-search")).desired_width(f32::INFINITY)
         });
         let filter = self.poser.storage.filter.clone();
         let scroll_to = std::mem::take(&mut self.poser.storage.scroll_to_selected) || widgets::search_cleared(ui);
         let height = (ui.available_height() - 40.0).max(30.0);
         let mut load = None;
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("poser-library")
             .max_height(height)
             .auto_shrink([false, false])
@@ -642,11 +654,7 @@ impl Editor {
         if let Some(path) = load {
             self.poser.storage.job = Some(storage::Job::Load(Some(path), LoadMode::All, self.poser.subject));
         }
-        ui.label(
-            egui::RichText::new(hge_i18n::text("poser-library-hint"))
-                .size(11.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::text("poser-library-hint")).size(11.5).color(p.muted));
     }
     /// The settings, grouped, over the joint panel (the gear of the title).
     fn pose_settings_ui(&mut self, ui: &mut egui::Ui, p: &Palette) {
@@ -667,8 +675,11 @@ impl Editor {
         widgets::switch_labeled(ui, p, &mut self.poser.dof, hge_i18n::tr!("poser-dof"));
         ui.add_space(6.0);
         bones::caption(ui, p, hge_i18n::text("poser-settings-handling"));
-        widgets::switch_labeled(ui, p, &mut self.poser.markers, hge_i18n::tr!("poser-markers"));
-        ui.add_enabled_ui(self.poser.markers, |ui| {
+        let mut shown = self.poser.armature_shown();
+        if widgets::switch_labeled(ui, p, &mut shown, hge_i18n::tr!("poser-markers")).changed() {
+            self.poser.toggle_armature();
+        }
+        ui.add_enabled_ui(shown, |ui| {
             widgets::switch_labeled(ui, p, &mut self.poser.markers_hover, hge_i18n::tr!("poser-markers-hover"));
             widgets::switch_labeled(ui, p, &mut self.poser.part_hints, hge_i18n::tr!("poser-part-hints"));
             widgets::switch_labeled(ui, p, &mut self.poser.avatar_hints, hge_i18n::tr!("poser-avatar-hints"));
@@ -698,10 +709,42 @@ impl Editor {
             ui.add(egui::DragValue::new(&mut self.poser.priority).range(0..=6));
         });
         ui.add_space(8.0);
-        ui.label(
-            egui::RichText::new(hge_i18n::text("poser-format-limits"))
-                .size(11.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::text("poser-format-limits")).size(11.5).color(p.muted));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::widgets::elide_tests::{Frames, painted};
+
+    /// "Close anyway" closes the poser as its button does: it opens inside
+    /// the next time.
+    #[test]
+    fn the_poser_closed_anyway_opens_inside_the_next_time() {
+        let mut frames = Frames::new();
+        let theme = crate::theme::Theme::default();
+        theme.apply(&frames.ctx, 1.0);
+        let p = theme.palette();
+        let ctx = frames.ctx.clone();
+        let mut editor = Editor::default();
+        editor.open_poser();
+        let window = egui::Id::unique(window_id(editor.compact_mode()));
+        crate::outside::want(&ctx, window, true);
+        editor.poser.edited_total = 2;
+        assert!(!editor.toggle_poser(&ctx));
+        let mut texts = Vec::new();
+        for _ in 0..4 {
+            texts = frames.run(Vec::new(), |ui| editor.close_confirm_ui(ui.ctx(), &p));
+        }
+        assert!(editor.open && crate::outside::wanted(&ctx, window));
+        let close = painted(&texts, hge_i18n::tr!("poser-close-anyway")).rect.center();
+        frames.click(close, |ui| {
+            if editor.open {
+                editor.close_confirm_ui(ui.ctx(), &p);
+            }
+        });
+        assert!(!editor.open);
+        assert!(!crate::outside::wanted(&ctx, window));
     }
 }

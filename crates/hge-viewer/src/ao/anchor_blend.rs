@@ -1,3 +1,21 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llcharacter/llpose.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/ao.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2011, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+//   newview/aoengine.cpp, newview/aoengine.h, newview/aoset.cpp
+//     Copyright (C) 2011, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Observer-side easing coverage for the native anchor. A P4 clip whose
 //! weight is below one still exposes the P3 ground-sit underneath it
 //! (LLJointStateBlender::blendJointStates, indra/llcharacter/llpose.cpp).
@@ -224,8 +242,8 @@ mod tests {
     /// production motion controller. No owner-side AO pose filtering is used.
     fn observer_minimum_pelvis(continuous: bool) -> f32 {
         use crate::scene::anim::{BoundAnim, Controller, PALETTE_JOINTS, Rig};
-        use hge_assets::{Animation, JointMotion, Skeleton, anim::PosKey};
         use glam::{Mat4, Vec3};
+        use hge_assets::{Animation, JointMotion, Skeleton, anim::PosKey};
         use std::{collections::HashMap, sync::Arc};
         let xml = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/character/avatar_skeleton.xml")).expect("skeleton");
         let rig = Rig::new(&Skeleton::parse(&xml).expect("parse skeleton"));

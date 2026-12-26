@@ -5,8 +5,8 @@
 use super::widgets::{self, ActionKind, action_button, action_button_if};
 use crate::theme::Palette;
 use crate::world::rlva_selftest::View;
-use hge_i18n::tr;
 use egui::{FontId, RichText, Vec2};
+use hge_i18n::tr;
 use std::time::{Duration, Instant};
 
 const COPIED_FOR: Duration = Duration::from_millis(1500);
@@ -44,7 +44,11 @@ pub fn confirm(ctx: &egui::Context, p: &Palette, phase2: &mut bool, rlva: bool) 
             tr!("rlva-selftest-confirm-rules"),
             tr!("rlva-selftest-confirm-end"),
         ] {
-            ui.add(egui::Label::new(RichText::new(text).size(12.5).color(p.ink)).wrap());
+            ui.add(
+                egui::Label::new(RichText::new(text).size(12.5).color(p.ink))
+                    .wrap()
+                    .selectable(true),
+            );
             ui.add_space(4.0);
         }
         ui.add_space(4.0);
@@ -129,7 +133,7 @@ pub fn window(ctx: &egui::Context, p: &Palette, st: &mut SelfTestUi, view: &View
             widgets::progress(ui, p, "rlva_selftest", fraction, ui.available_width(), &text, None);
             ui.label(RichText::new(&view.current).size(11.0).color(p.muted));
         }
-        egui::ScrollArea::both()
+        crate::ui::scroll_area::ScrollArea::both()
             .id_salt("rlva_selftest_report")
             .auto_shrink([false, false])
             .show(ui, |ui| match report {

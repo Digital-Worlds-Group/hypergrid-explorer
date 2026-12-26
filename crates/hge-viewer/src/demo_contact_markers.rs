@@ -7,8 +7,8 @@
 
 use super::HANDLE;
 use crate::world::contact_sets::{MarkerScope, MarkerShape, Visuals};
-use hge_net::NetEvent;
 use glam::Vec3;
+use hge_net::NetEvent;
 use uuid::Uuid;
 
 const fn id(n: u128) -> Uuid {

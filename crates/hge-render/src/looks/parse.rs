@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llimage/llimagefilter.cpp, llimage/llimagefilter.h
+//     Copyright (C) 2014, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The looks' files: the Legacy Viewer's filters
 //! (indra/newview/app_settings/filters/*.xml, unchanged in `legacy/`), an
 //! LLSD array of operations, each an array of its name and parameters. Read
@@ -83,8 +94,7 @@ const HGE: [(HgeSection, &str, &str); 36] = hge_files!(
 pub fn hge_looks() -> &'static [HgeLook] {
     static LOOKS: OnceLock<Vec<HgeLook>> = OnceLock::new();
     LOOKS.get_or_init(|| {
-        HGE
-            .iter()
+        HGE.iter()
             .filter_map(|&(section, id, xml)| match parse_look(xml.as_bytes()) {
                 Ok(ops) => Some(HgeLook {
                     id,

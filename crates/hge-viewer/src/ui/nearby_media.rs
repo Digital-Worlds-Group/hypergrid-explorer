@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llpanelnearbymedia.cpp, newview/llpanelnearbymedia.h,
+//   newview/llstatusbar.cpp, newview/llstatusbar.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The nearby media panel, under the top bar's media button: every media
 //! around with its tick, Start all / Stop all, a Show choice, and the
 //! controls of the selected one (play, pause, stop, volume, mute, zoom).
@@ -99,11 +111,18 @@ pub fn show(
     if st.selected.is_some_and(|k| !rows.iter().any(|r| r.key == k)) {
         st.selected = None;
     }
-    let anchor = egui::pos2(button.right() + 4.0, button.bottom() + 6.0);
-    let area = egui::Area::new(egui::Id::unique("nearby_media_panel"))
+    let id = egui::Id::unique("nearby_media_panel");
+    let wanted = ctx.memory(|memory| memory.area_rect(id)).map_or(250.0, |rect| rect.height());
+    let (anchor_y, above, _) = widgets::popup_vertical(ctx.content_rect(), button, wanted, 6.0);
+    let anchor = egui::pos2(button.right() + 4.0, anchor_y);
+    let area = egui::Area::new(id)
         .fade_in(false)
         .order(egui::Order::Foreground)
-        .pivot(egui::Align2::RIGHT_TOP)
+        .pivot(if above {
+            egui::Align2::RIGHT_BOTTOM
+        } else {
+            egui::Align2::RIGHT_TOP
+        })
         .fixed_pos(anchor)
         .show(ctx, |ui| {
             widgets::overlay(ui, p, egui::Margin::symmetric(10, 8), |ui| {
@@ -163,11 +182,7 @@ fn body(ui: &mut egui::Ui, p: &Palette, st: &mut NearbyMediaUi, rows: &[Row], zo
     // Show (show_combo), on its own line: its longest choices would run
     // into the buttons
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(hge_i18n::tr!("ui-nearby-media-show-label"))
-                .size(12.0)
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("ui-nearby-media-show-label")).size(12.0).color(p.muted));
         let resp = widgets::action_button(
             ui,
             p,
@@ -190,7 +205,7 @@ fn body(ui: &mut egui::Ui, p: &Palette, st: &mut NearbyMediaUi, rows: &[Row], zo
     if shown.is_empty() {
         ui.label(RichText::new(hge_i18n::tr!("ui-nearby-media-none")).size(12.0).color(p.muted));
     } else {
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .max_height(LIST_HEIGHT)
             .auto_shrink([false, true])
             .show(ui, |ui| {
@@ -241,13 +256,7 @@ fn list_row(ui: &mut egui::Ui, p: &Palette, st: &mut NearbyMediaUi, row: &Row, o
         st.selected = Some(row.key);
     }
     menu::context_menu(&resp, p, |ui| {
-        if menu::item_if(
-            ui,
-            p,
-            "copy-filled",
-            hge_i18n::tr!("ui-nearby-media-copy-url"),
-            !row.url.is_empty(),
-        ) {
+        if menu::item_if(ui, p, "copy-filled", hge_i18n::tr!("ui-nearby-media-copy-url"), !row.url.is_empty()) {
             out.push(Action::Copy(row.url.clone()));
         }
         if let Some(data) = copy_data(&row.url)
@@ -276,8 +285,7 @@ fn controls(ui: &mut egui::Ui, p: &Palette, row: Option<&Row>, zoomed: Option<Me
         } else if !playing && widgets::icon_button(ui, p, "player-play-filled", hge_i18n::tr!("ui-media-playback"), true) {
             out.push(Action::Play(row.key));
         }
-        if (row.on || row.time_based) && widgets::icon_button(ui, p, "player-stop-filled", hge_i18n::tr!("ui-nearby-media-stop"), row.on)
-        {
+        if (row.on || row.time_based) && widgets::icon_button(ui, p, "player-stop-filled", hge_i18n::tr!("ui-nearby-media-stop"), row.on) {
             out.push(Action::On(row.key, false));
         }
         let icon = super::audio::speaker_icon(row.volume, row.muted);

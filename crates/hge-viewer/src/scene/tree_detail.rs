@@ -1,3 +1,16 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llmath/llvolume.cpp, llmath/llvolumemgr.cpp, newview/llvograss.cpp,
+//   newview/llvograss.h, newview/llvotree.cpp, newview/llvotree.h,
+//   newview/llvovolume.cpp, newview/llvovolume.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The detail level of a Linden tree, and whether trees and grass are drawn
 //! at all: the Legacy Viewer's "Trees" slider (RenderTreeLODFactor).
 //!
@@ -16,8 +29,8 @@
 //! such a tree spans more than 30° at any factor of the slider, so the angle
 //! already gives it.
 
-use hge_prim::tree::TreeSpecies;
 use glam::Vec3;
+use hge_prim::tree::TreeSpecies;
 
 /// LLVOTree::sMAX_NUM_TREE_LOD_LEVELS: trunk levels 0 (finest) to 3; 4 is
 /// not drawn.

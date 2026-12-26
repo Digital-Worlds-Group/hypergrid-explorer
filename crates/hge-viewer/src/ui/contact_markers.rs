@@ -81,7 +81,7 @@ fn sightings(world: &World, region: u64, now: Instant) -> Vec<Sighting> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for (idx, o) in world.objects.avatars() {
-        if o.full_id.is_nil() || o.full_id == world.agent_id {
+        if o.full_id.is_nil() || o.full_id == world.agent_id || world.is_local_copy(&o.full_id) {
             continue;
         }
         let Some(marker) = marked(world, &o.full_id) else { continue };
@@ -241,6 +241,18 @@ fn chest(world: &World, scene: &Scene, id: &Uuid, now: Instant, root: Vec3, tag_
         Some(((position, ..), bone)) => root + bone - position,
         None => root.lerp(tag_anchor, CHEST),
     }
+}
+
+/// Where the middle of a resident's chest is on the screen, and how far from
+/// the eye; None out of view.
+pub fn chest_on_screen(world: &World, scene: &Scene, id: &Uuid, proj: &Projector, eye: Vec3) -> Option<(Pos2, f32)> {
+    let root = crate::ui::context::avatar_position(world, id)?;
+    let at = scene
+        .stance(world, id, Instant::now())
+        .map_or_else(|| root.lerp(scene.name_tag_anchor(id, root), CHEST), |s| s.chest);
+    let (point, _) = proj.project(at)?;
+    let room = Rect::from_min_size(Pos2::ZERO, egui::vec2(proj.width, proj.height) / proj.ppp);
+    room.contains(point).then(|| (point, at.distance(eye)))
 }
 
 #[allow(clippy::too_many_arguments)]

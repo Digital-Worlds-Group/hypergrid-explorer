@@ -85,7 +85,7 @@ impl App {
     /// (getRezzedStatus() >= 2), ours included, with their complexity and
     /// whether we draw them as silhouettes. (Animated objects are no avatars
     /// here.)
-    fn seen_avatars(&self) -> Vec<SeenAvatar> {
+    pub(super) fn seen_avatars(&self) -> Vec<SeenAvatar> {
         self.world
             .objects
             .avatars()
@@ -130,10 +130,7 @@ impl App {
         match action {
             Action::Show(n) => {
                 // FIRE-19958: the complexity with its digits grouped
-                let title = hge_i18n::tr!(
-                    "avatar-complexity-notice",
-                    complexity = hge_i18n::integer(i64::from(n.complexity))
-                );
+                let title = hge_i18n::tr!("avatar-complexity-notice", complexity = hge_i18n::integer(i64::from(n.complexity)));
                 let body = n.over_limit.map(|o| o.text().to_owned()).unwrap_or_default();
                 notices.replace_complexity(Some((title, body)), n.seconds);
             }

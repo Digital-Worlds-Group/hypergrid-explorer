@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloaternearbychat.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2012, Zi Ree @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! HGE_DEMO_MUTED_CHAT=hge|compact|bubbles|legacy|lines[:hidden|collapsed|greyed]:
 //! the demo's blocked resident (Violet Wolf, on the demo block list) talks
 //! in nearby chat among Nova's lines, three lines in a row then one more,
@@ -13,8 +25,8 @@
 //! The spam box's line is never shown.
 
 use crate::settings::{BlockedChat, ChatStyle};
-use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use uuid::Uuid;
 
 /// The Conversations window's style (None: the lines above the chat bar),

@@ -54,7 +54,7 @@ runs:
         fi
         # the same list as the code-changed action
         docs='^(docs/|assets/|[^/]*\.md$|LICENSE$|\.github/(pull_request_template\.md|release\.yml|dependabot\.yml)$)'
-        if ! echo "$files" | grep -qvE "$docs"; then
+        if ! grep -qvE "$docs" <<< "$files"; then
           answer false "documentation only"
           exit 0
         fi
@@ -63,7 +63,7 @@ runs:
           exit 0
         fi
         common='^(Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.cargo/|crates/[^/]+/(Cargo\.toml|build\.rs)$|\.github/actions/)'
-        if hit=$(echo "$files" | grep -E "$common|$own" | head -n 1) && [ -n "$hit" ]; then
+        if hit=$(grep -m 1 -E "$common|$own" <<< "$files") && [ -n "$hit" ]; then
           answer true "$hit"
           exit 0
         fi

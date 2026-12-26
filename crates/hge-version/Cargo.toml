@@ -7,7 +7,7 @@ repository.workspace = true
 publish.workspace = true
 # No native library: `links` only lets the build script hand the resolved
 # version to the build scripts of the crates that depend on this one
-# (DEP_HGE_VERSION_*), for the Windows resources of hge-viewer.exe.
+# (DEP_HGE_VERSION_*), for the Windows resources of HyperGridExplorer.exe.
 links = "hge-version"
 
 [build-dependencies]

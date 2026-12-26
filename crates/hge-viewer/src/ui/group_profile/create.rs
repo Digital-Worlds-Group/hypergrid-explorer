@@ -1,3 +1,17 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llagent.cpp, newview/llagent.h, newview/llagentbenefits.cpp,
+//   newview/llagentbenefits.h, newview/llgroupactions.cpp,
+//   newview/llgroupactions.h, newview/llgroupmgr.cpp, newview/llgroupmgr.h,
+//   newview/llpanelgroupcreate.cpp, newview/llpanelgroupcreate.h
+//     Copyright (C) 2010-2019, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Create a group" (LLPanelGroupCreate, indra/newview/llpanelgroupcreate.cpp
 //! and panel_group_creation_sidetray.xml; LLGroupActions::createGroup,
 //! LLGroupMgr::sendCreateGroupRequest / processCreateGroupReply,
@@ -33,9 +47,9 @@ use crate::ui::texture_picker::TexturePicker;
 use crate::ui::widgets::{self, ActionKind, DialogButton, Floater};
 use crate::world::World;
 use crate::world::names::NameScope;
+use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use hge_llsd::Llsd;
 use hge_net::groups::{GroupInfo, name};
-use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -343,12 +357,7 @@ impl GroupCreateUi {
                 floater.show(ctx, c.p, &mut open, |ui| self.classic(ui, c, &mut actions));
             } else {
                 let size = Vec2::new(820.0, 720.0);
-                let mut floater = Floater::new(
-                    WINDOW,
-                    hge_i18n::tr!("ui-group-create-title"),
-                    screen.center() - size * 0.5,
-                    size,
-                );
+                let mut floater = Floater::new(WINDOW, hge_i18n::tr!("ui-group-create-title"), screen.center() - size * 0.5, size);
                 floater.min_size = Vec2::new(560.0, 460.0);
                 floater.show(ctx, c.p, &mut open, |ui| self.hge(ui, c, &mut actions));
             }
@@ -513,7 +522,7 @@ impl GroupCreateUi {
         let wide = ui.available_width() >= 620.0;
         let draft = &mut self.draft;
         let mut change = false;
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("group_create_body")
             .auto_shrink([false, false])
             .show(ui, |ui| {
@@ -565,15 +574,9 @@ impl GroupCreateUi {
         match self.draft.rating {
             Some(moderate) => {
                 let (rating, text) = if moderate {
-                    (
-                        hge_i18n::tr!("common-moderate"),
-                        hge_i18n::tr!("ui-group-profile-moderate-content"),
-                    )
+                    (hge_i18n::tr!("common-moderate"), hge_i18n::tr!("ui-group-profile-moderate-content"))
                 } else {
-                    (
-                        hge_i18n::tr!("common-general"),
-                        hge_i18n::tr!("ui-group-profile-general-content"),
-                    )
+                    (hge_i18n::tr!("common-general"), hge_i18n::tr!("ui-group-profile-general-content"))
                 };
                 view::badge_with(ui, p, text, neutral.0, neutral.1, 13.0, |ui, r| {
                     widgets::paint_maturity_badge(ui.painter(), p, rating, r, widgets::inner_radius(ui.visuals()));
@@ -642,7 +645,7 @@ impl GroupCreateUi {
             self.name_edit(ui, None, w);
         });
         ui.add_space(4.0);
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("group_create_classic")
             .auto_shrink([false, false])
             .show(ui, |ui| {
@@ -665,7 +668,8 @@ impl GroupCreateUi {
                     }
                     self.texture.drop_target(ui, pic.rect, false, enabled);
                     ui.add_enabled_ui(enabled, |ui| {
-                        ui.add(
+                        crate::ui::widgets::text_edit(
+                            ui,
                             egui::TextEdit::multiline(&mut self.draft.info.charter)
                                 .hint_text(hge_i18n::tr!("ui-group-create-charter-hint"))
                                 .desired_rows(6)
@@ -750,9 +754,7 @@ impl GroupCreateUi {
                     {
                         self.press(c.world, actions);
                     }
-                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 24.0))
-                        .clicked()
-                    {
+                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 24.0)).clicked() {
                         self.open = false;
                     }
                 });
@@ -841,7 +843,7 @@ impl GroupCreateUi {
             ui.set_width(380.0);
             ui.label(egui::RichText::new(title).size(15.0).strong().color(p.ink));
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(&text).size(12.5).color(p.muted));
+            crate::ui::widgets::dialog_text(ui, egui::RichText::new(&text).size(12.5).color(p.muted));
             ui.add_space(12.0);
             clicked = widgets::dialog_buttons(ui, p, &buttons, 28.0);
         });
@@ -869,7 +871,7 @@ fn levels_list(ui: &mut egui::Ui, p: &Palette, world: &World, classic: bool) {
     let levels = world.login.as_ref().map(|l| levels_of(&l.raw)).unwrap_or_default();
     if levels.is_empty() {
         let text = hge_i18n::tr!("ui-group-create-fee-line", cost = hge_i18n::integer(i64::from(fee(world))));
-        ui.label(egui::RichText::new(text).size(12.5).color(p.ink));
+        crate::ui::widgets::dialog_text(ui, egui::RichText::new(text).size(12.5).color(p.ink));
         return;
     }
     for l in levels {

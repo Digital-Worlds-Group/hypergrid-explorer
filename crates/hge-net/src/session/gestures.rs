@@ -1,9 +1,20 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llgesturemgr.cpp, newview/llgesturemgr.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! LLGestureMgr activation and sound protocol (Firestorm, LGPL 2.1).
 //! Asset loading and parsing stay on the network/worker runtimes.
 use super::{Session, emit};
 use crate::types::NetEvent;
-use hge_msg::msgs::{ActivateGestures, DeactivateGestures, SoundTrigger, activate_gestures, deactivate_gestures};
 use glam::Vec3;
+use hge_msg::msgs::{ActivateGestures, DeactivateGestures, SoundTrigger, activate_gestures, deactivate_gestures};
 use uuid::Uuid;
 
 impl Session<'_> {
@@ -22,9 +33,12 @@ impl Session<'_> {
         let http = self.sh.caps_http.clone();
         let events = self.sh.events.clone();
         tokio::spawn(async move {
-            let result = match crate::inventory::operations::preview(&http, &cap, "gesture_id", asset).await {
+            let result = match crate::inventory::operations::preview_retried(&http, &cap, "gesture_id", asset).await {
                 Ok(data) => tokio::task::spawn_blocking(move || {
-                    hge_assets::gesture::Gesture::decode(&data).map_err(|_| hge_i18n::tr!("gesture-invalid").to_owned())
+                    hge_assets::gesture::Gesture::decode(&data).map_err(|error| {
+                        log::warn!("gesture asset {asset}: {error}");
+                        hge_i18n::tr!("gesture-invalid").to_owned()
+                    })
                 })
                 .await
                 .unwrap_or_else(|_| Err(hge_i18n::tr!("gesture-invalid").into())),

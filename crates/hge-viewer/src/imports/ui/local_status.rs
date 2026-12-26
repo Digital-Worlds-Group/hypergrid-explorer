@@ -118,14 +118,7 @@ pub fn show(ctx: &egui::Context, p: &Palette, state: &mut State, status: &Appear
                     action = Some(Action::Remove);
                     state.confirm = false;
                 }
-                let cancel = widgets::action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::tr!("common-cancel"),
-                    ActionKind::Flat,
-                    egui::vec2(0.0, 28.0),
-                );
+                let cancel = widgets::action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, egui::vec2(0.0, 28.0));
                 ctx.data_mut(|d| d.insert_temp(egui::Id::unique("local_appearance_cancel_rect"), cancel.rect));
                 if cancel.clicked() {
                     state.confirm = false;

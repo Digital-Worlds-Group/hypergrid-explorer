@@ -1,0 +1,13 @@
+[package]
+name = "hge-j2k"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hge-bc7 = { path = "../hge-bc7" }
+
+[lints]
+workspace = true

@@ -58,12 +58,12 @@ use super::{DEMO_NOVA, HANDLE, floor_at, prim, shape};
 use crate::scene::Scene;
 use crate::scene::jobs::{AlphaKind, Jobs};
 use crate::scene::textures::{TexSource, TextureStreamer, texture_result};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
 use hge_render::Renderer;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

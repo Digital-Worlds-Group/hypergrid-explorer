@@ -1,3 +1,20 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/lfsimfeaturehandler.cpp, newview/lfsimfeaturehandler.h
+//     Copyright (C) 2013 Liru Færs
+//     originally LGPL 2.1 or later
+//   newview/llfloaterdestinations.cpp, newview/llfloaterdestinations.h,
+//   newview/llmediactrl.cpp, newview/llmediactrl.h, newview/llviewermedia.cpp,
+//   newview/llviewermedia.h, newview/llweb.cpp, newview/llweb.h
+//     Copyright (C) 2010-2011, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Armin Weatherwax (FS:AW, OpenSim guide URL)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The Destination Guide window, like LLFloaterDestinations (indra/newview/
 //! llfloaterdestinations.cpp and skins/default/xui/en/floater_destinations.xml,
 //! originally LGPL 2.1) opened by the toolbar's `destinations` command
@@ -137,8 +154,13 @@ impl DestinationsUi {
         open && self.web.focused && self.web.running()
     }
 
-    pub fn focused_web(&mut self, open: bool) -> Option<&mut hge_media::MediaPlugin> {
-        self.web_has_focus(open).then(|| self.web.plugin_mut()).flatten()
+    /// The window's page, for its volume (`App::sync_web_volume`).
+    pub fn web_pages(&mut self) -> impl Iterator<Item = &mut WebView> {
+        std::iter::once(&mut self.web)
+    }
+
+    pub fn focused_web(&mut self, open: bool) -> Option<&mut WebView> {
+        (self.web_has_focus(open) && self.web.running()).then_some(&mut self.web)
     }
 
     /// The system id of the guide's browser process, while one runs.
@@ -217,19 +239,14 @@ impl DestinationsUi {
         let height = last.map_or(first.y, |s| s.y);
         let wide = if synced { *saved } else { measured.unwrap_or(*saved) };
         let (mut widen, mut reduce) = (false, false);
-        let mut floater = Floater::new(
-            WINDOW,
-            hge_i18n::tr!("toolbar-command-destinations"),
-            default.min,
-            default.size(),
-        );
+        let mut floater = Floater::new(WINDOW, hge_i18n::tr!("toolbar-command-destinations"), default.min, default.size());
         floater.min_size = hge::MIN_SIZE;
         // the mockup's panes reach the window's edges
         floater.flush_body = true;
         floater = if wide {
-            floater.action("arrows-minimize", hge_i18n::tr!("common-compact-view"), &mut reduce)
+            floater.size_action("arrows-minimize", hge_i18n::tr!("common-compact-view"), &mut reduce)
         } else {
-            floater.action("arrow-autofit-width-filled", hge_i18n::tr!("inventory-widen"), &mut widen)
+            floater.size_action("arrow-autofit-width-filled", hge_i18n::tr!("inventory-widen"), &mut widen)
         };
         let mut action = None;
         floater.show(ctx, p, open, |ui| {
@@ -273,12 +290,7 @@ impl DestinationsUi {
             widgets::size_floater(ctx, WINDOW, size);
         }
         let default = Rect::from_min_size((work.center() - size * 0.5).round(), size);
-        let mut floater = Floater::new(
-            WINDOW,
-            hge_i18n::tr!("toolbar-command-destinations"),
-            default.min,
-            default.size(),
-        );
+        let mut floater = Floater::new(WINDOW, hge_i18n::tr!("toolbar-command-destinations"), default.min, default.size());
         floater.min_size = MIN_SIZE;
         floater.show(ctx, p, open, |ui| self.contents(ui, p, env));
         if (!*open || widgets::floater_minimized(ctx, WINDOW)) && self.web.focused {
@@ -299,11 +311,7 @@ impl DestinationsUi {
             }
             ui.add_space(24.0);
             ui.vertical_centered(|ui| {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("destinations-unavailable"))
-                        .size(12.5)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("destinations-unavailable")).size(12.5).color(p.muted));
             });
             return;
         };

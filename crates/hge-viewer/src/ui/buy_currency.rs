@@ -1,3 +1,16 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llconfirmationmanager.cpp, newview/llconfirmationmanager.h,
+//   newview/llcurrencyuimanager.cpp, newview/llcurrencyuimanager.h,
+//   newview/llfloaterbuycurrency.cpp, newview/llfloaterbuycurrency.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Buy L$", opened by the balance of the top bar. Port of
 //! LLFloaterBuyCurrencyUI, of the estimate / purchase cycle of
 //! LLCurrencyUIManager and of LLFloaterAddPaymentMethod (Firestorm
@@ -17,9 +30,9 @@
 use super::widgets::{self, Floater, Modal, flat_button_sized, primary_button_sized};
 use crate::theme::Palette;
 use crate::world::World;
+use egui::{RichText, Vec2};
 use hge_net::NetCommand;
 use hge_net::currency::{CurrencyError, CurrencyQuote, Password};
-use egui::{RichText, Vec2};
 use std::time::{Duration, Instant};
 
 /// Pause in typing before an estimate is asked (CURRENCY_ESTIMATE_FREQUENCY).
@@ -137,7 +150,7 @@ fn row(ui: &mut egui::Ui, p: &Palette, label: &str, value: impl FnOnce(&mut egui
 }
 
 fn wrapped(ui: &mut egui::Ui, text: RichText) {
-    ui.add(egui::Label::new(text).wrap());
+    ui.add(egui::Label::new(text).wrap().selectable(true));
 }
 
 impl BuyCurrencyUi {
@@ -359,10 +372,7 @@ impl BuyCurrencyUi {
                     ui.add_space(4.0);
                 }
                 Stage::Unavailable => {
-                    wrapped(
-                        ui,
-                        RichText::new(hge_i18n::tr!("currency-unavailable-on-this-grid")).color(p.ink),
-                    );
+                    wrapped(ui, RichText::new(hge_i18n::tr!("currency-unavailable-on-this-grid")).color(p.ink));
                     ui.add_space(10.0);
                     let size = Vec2::new((WIDTH - ui.spacing().item_spacing.x) / 2.0, BUTTON_HEIGHT);
                     ui.horizontal(|ui| {
@@ -377,6 +387,7 @@ impl BuyCurrencyUi {
         self.confirm_dialog(ctx, p, &mut out);
         // canClose: not while the purchase is with the helper
         if (!open || close) && !self.buying() {
+            widgets::closed_by_user(ctx, "buy_currency");
             *self = BuyCurrencyUi::default();
         }
         out
@@ -414,11 +425,7 @@ impl BuyCurrencyUi {
                 egui::Layout::right_to_left(egui::Align::Center),
                 |ui| {
                     if buying {
-                        ui.label(
-                            RichText::new(hge_i18n::tr!("currency-contacting-lindex"))
-                                .size(12.0)
-                                .color(p.muted),
-                        );
+                        ui.label(RichText::new(hge_i18n::tr!("currency-contacting-lindex")).size(12.0).color(p.muted));
                         ui.add(egui::Spinner::new().size(12.0).color(p.violet));
                     } else if let Some(cost) = self.estimate_text() {
                         ui.label(
@@ -471,9 +478,7 @@ impl BuyCurrencyUi {
         let size = Vec2::new((ui.available_width() - ui.spacing().item_spacing.x) / 2.0, BUTTON_HEIGHT);
         ui.horizontal(|ui| {
             let buy = ui
-                .add_enabled_ui(self.can_buy(), |ui| {
-                    primary_button_sized(ui, p, hge_i18n::tr!("common-buy"), size)
-                })
+                .add_enabled_ui(self.can_buy(), |ui| primary_button_sized(ui, p, hge_i18n::tr!("common-buy"), size))
                 .inner;
             if buy.clicked() {
                 out.extend(self.buy());
@@ -500,9 +505,7 @@ impl BuyCurrencyUi {
                 ui.add_space(4.0);
                 wrapped(
                     ui,
-                    RichText::new(hge_i18n::tr!("currency-add-payment-steps"))
-                        .size(12.0)
-                        .color(p.muted),
+                    RichText::new(hge_i18n::tr!("currency-add-payment-steps")).size(12.0).color(p.muted),
                 );
             });
         });
@@ -535,7 +538,7 @@ impl BuyCurrencyUi {
                 widgets::glyph(ui, "coin-filled", p.violet_light, 20.0);
                 ui.label(RichText::new(hge_i18n::tr!("currency-title")).size(17.0).strong().color(p.ink));
             });
-            ui.label(RichText::new(hge_i18n::tr!("currency-confirm-intro")).color(p.ink));
+            crate::ui::widgets::dialog_text(ui, RichText::new(hge_i18n::tr!("currency-confirm-intro")).color(p.ink));
             wrapped(
                 ui,
                 RichText::new(hge_i18n::tr!(

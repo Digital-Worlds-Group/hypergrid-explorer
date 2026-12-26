@@ -131,7 +131,7 @@ pub mod pipette {
     /// drawn for a few frames (its window was closed) no longer holds it.
     pub fn owner(ctx: &egui::Context) -> Option<egui::Id> {
         let (owner, seen) = load(ctx).armed?;
-        (ctx.cumulative_frame_nr() <= seen + 2).then_some(owner)
+        (ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT) <= seen + 2).then_some(owner)
     }
 
     pub fn armed(ctx: &egui::Context) -> bool {
@@ -145,7 +145,7 @@ pub mod pipette {
             shared.cursor = None;
             shared.sample = None;
         }
-        shared.armed = Some((owner, ctx.cumulative_frame_nr()));
+        shared.armed = Some((owner, ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT)));
         store(ctx, shared);
     }
 
@@ -561,6 +561,15 @@ pub fn color_button(ui: &mut egui::Ui, p: &Palette, id_salt: impl egui::AsIdSalt
     resp
 }
 
+/// Forget the state of a picker its caller shows in a menu, once that menu
+/// is closed: opened again, it starts from the color of then ("original
+/// color"), which may be another item's. Not while its eyedropper samples.
+pub fn forget(ctx: &egui::Context, id: egui::Id) {
+    if pipette::owner(ctx) != Some(id) {
+        ctx.data_mut(|d| d.remove::<ColorPickState>(id));
+    }
+}
+
 /// Forget the state of a closed picker, and its eyedropper with it.
 fn close(ctx: &egui::Context, id: egui::Id) {
     if pipette::owner(ctx) == Some(id) {
@@ -573,7 +582,8 @@ fn close(ctx: &egui::Context, id: egui::Id) {
 /// frame 300.
 fn demo_opens(ctx: &egui::Context) -> bool {
     static DEMO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*DEMO.get_or_init(|| std::env::var_os("HGE_DEMO_COLORPICK").is_some()) || ctx.cumulative_frame_nr() != 300 {
+    if !*DEMO.get_or_init(|| std::env::var_os("HGE_DEMO_COLORPICK").is_some()) || ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT) != 300
+    {
         return false;
     }
     let done = egui::Id::unique("hge_color_pick_demo");

@@ -1,7 +1,7 @@
-//! HGE_DEMO_ABOUT=info|licences|libraries[:end]: Help › About HGE
-//! Viewer opens on its Info tab (the demo region's simulator, the computer
-//! read in the background), its Licences tab or its Libraries tab; `:end`
-//! scrolls the tab to its end.
+//! HGE_DEMO_ABOUT=info|credits|licences|libraries[:end]: Help › About
+//! HyperGrid Explorer opens on its Info tab (the demo region's simulator, the
+//! computer read in the background), its Credits tab, its Licences tab or its
+//! Libraries tab; `:end` scrolls the tab to its end.
 
 use crate::ui::about::Tab;
 
@@ -13,6 +13,7 @@ pub fn tab() -> Option<(Tab, bool)> {
         None => (mode, false),
     };
     let tab = match tab.as_str() {
+        "credits" => Tab::Credits,
         "licences" | "licenses" => Tab::Licences,
         "libraries" => Tab::Libraries,
         _ => Tab::Info,

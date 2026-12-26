@@ -19,14 +19,21 @@
 //! real send boundary (`World::rlva_send_boundary`) is what is tested.
 use super::World;
 use super::rlva::Boundary;
+use glam::Vec3;
 use hge_net::build::BuildCmd;
 use hge_net::{ChatMessage, ChatSourceType, ChatType, NetCommand, NetEvent, RegionHandle};
-use glam::Vec3;
 use std::collections::{HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 mod cases;
+mod cases_cam;
+mod cases_chat;
+mod cases_core;
+mod cases_int;
+mod cases_inv;
+mod cases_move;
+mod cases_privacy;
 mod cases_world;
 mod factory;
 mod guard;
@@ -47,7 +54,7 @@ pub const RELAY_SOURCE: &str = include_str!("bridge/selftest_relay.lsl");
 /// it is kept out of the chat.
 const HELLO: &str = "<hge-selftest>";
 /// The attachment points the test wears its objects on: rarely used ones.
-/// Hind Right Foot (controller), Hind Left Foot (object A), Tail Tip
+/// Right Hind Foot (controller), Left Hind Foot (object A), Tail Tip
 /// (object B and the forced-wear cases).
 pub const POINT_CONTROLLER: u8 = 55;
 pub const POINT_A: u8 = 54;

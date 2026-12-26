@@ -1,10 +1,22 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llfloaterland.cpp, newview/llfloaterland.h,
+//   newview/llviewermessage.cpp, newview/llviewermessage.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Rules" (LLPanelLandCovenant::refresh, process_covenant_reply).
 
 use super::{View, dim, row, text};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_net::region_flags as rf;
 use egui::RichText;
+use hge_net::region_flags as rf;
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, v: &View, world: &mut World) {
     let covenant = world.land.covenant.clone().filter(|c| c.handle == v.handle);
@@ -28,7 +40,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, v: &View, world: &mut World) 
         .inner_margin(egui::Margin::same(6))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            egui::ScrollArea::vertical()
+            crate::ui::scroll_area::ScrollArea::vertical()
                 .id_salt("covenant_text")
                 .max_height(190.0)
                 .min_scrolled_height(190.0)

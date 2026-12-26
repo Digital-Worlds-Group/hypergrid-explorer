@@ -1,8 +1,8 @@
 //! Contributed QAvimator swimming pack retained for local/demo poses.
 //! AO inventory assets, rather than this pack, provide shared swimming poses.
 use super::Style;
-use hge_assets::anim::Animation;
 use glam::Quat;
+use hge_assets::anim::Animation;
 
 pub const WATER_CLIPS: [(&str, &str); 3] = [
     ("surface-idle.bvh", "HGE Swim Surface Idle"),
@@ -49,8 +49,8 @@ const SOURCES: [&[u8]; 6] = [
 /// inputs; a broken bundled asset is an internal invariant, covered by tests.
 pub fn pack() -> &'static [Animation; 6] {
     PACK.get_or_init(|| {
-        let skeleton = hge_assets::Skeleton::parse(include_bytes!("../../assets/character/avatar_skeleton.xml"))
-            .expect("validated bundled skeleton");
+        let skeleton =
+            hge_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml()).expect("validated bundled skeleton");
         let mut animations = SOURCES.map(|bytes| from_bvh(bytes, &skeleton).expect("validated bundled swimming BVH"));
         // The contributed backwards stroke points its head behind the avatar.
         // Turn the whole pose so backstroke travels head-first like the others.

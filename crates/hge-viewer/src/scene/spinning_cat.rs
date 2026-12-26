@@ -10,10 +10,10 @@
 //! circle on the ground is drawn here, from rings, paw prints and a swirl.
 
 use crate::oiia::show::{self, Frame};
-use hge_render::types::flags;
-use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, MipLevel, Renderer, ShadowCaster, Vertex, build_mips};
 use crossbeam_channel::{Receiver, TryRecvError};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::types::flags;
+use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, MipLevel, Renderer, ShadowCaster, Vertex, build_mips};
 
 const MODEL: &[u8] = include_bytes!("../../../../assets/models/spinning-cat.glb");
 /// Metres per unit of the model (centimetres).
@@ -241,6 +241,21 @@ impl SpinningCat {
         self.cmds.clear();
     }
 
+    /// The renderer could not stage the texels of these slots: when one is
+    /// the cat's, it is loaded again at the next update, and both of its
+    /// slots leave `lost`.
+    pub fn texture_lost(&mut self, lost: &mut Vec<u32>, renderer: &mut Renderer) {
+        let State::Ready(gpu) = &self.state else {
+            return;
+        };
+        let mine = [gpu.fur, gpu.ink];
+        if !mine.iter().any(|s| lost.contains(s)) {
+            return;
+        }
+        lost.retain(|s| !mine.contains(s));
+        self.clear(renderer);
+    }
+
     /// The draws of this frame; `None` ends the show and frees it.
     pub fn update(&mut self, renderer: &mut Renderer, stage: Option<&Stage>) {
         self.cats.clear();
@@ -332,12 +347,7 @@ impl SpinningCat {
                 emissive: [CAT_LIGHT + cat.glow, CAT_LIGHT + 0.6 * cat.glow, CAT_LIGHT + cat.glow, cat.glow],
                 // The model's material: not metallic, rough like fur.
                 params: [0.0, 0.0, 0.85, 0.5],
-                tex: [
-                    gpu.fur,
-                    hge_render::textures::FLAT_NORMAL,
-                    hge_render::textures::WHITE,
-                    gpu.fur,
-                ],
+                tex: [gpu.fur, hge_render::textures::FLAT_NORMAL, hge_render::textures::WHITE, gpu.fur],
                 // The emissive map as the colour map: scale 1, no offset.
                 spec_color: [1.0, 1.0, 0.0, 0.0],
                 flags: [flags::PBR | flags::DOUBLE_SIDED, 0, 0, 0],
@@ -414,6 +424,7 @@ impl SpinningCat {
                 center: *center,
                 radius: *radius,
                 alpha: false,
+                two_sided: true,
             });
             if self.glowing {
                 lists.glow.push(*cmd);

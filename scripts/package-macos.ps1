@@ -6,7 +6,7 @@
     Contents/Resources. The macOS job of the release runs it (PowerShell 7);
     signing and notarization come after, in the workflow.
 .EXAMPLE
-    ./scripts/package-macos.ps1 -Exe target/release/hge-viewer -Out "HyperGrid Explorer.app"
+    ./scripts/package-macos.ps1 -Exe target/release/HyperGridExplorer -Out "HyperGrid Explorer.app"
 #>
 param(
     [Parameter(Mandatory)][string]$Exe,

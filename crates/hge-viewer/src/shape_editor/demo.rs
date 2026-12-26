@@ -1,8 +1,8 @@
 //! Offline mesh-head fixture through the ordinary asset/skin/BOM path.
 
 use crate::{scene::avatar::AvatarLibrary, world::World};
-use hge_assets::import_mesh::{self as codec, encode};
 use glam::{Mat4, Quat, Vec3};
+use hge_assets::import_mesh::{self as codec, encode};
 use std::sync::Arc;
 use uuid::Uuid;
 

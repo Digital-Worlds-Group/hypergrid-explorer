@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloateravataralign.cpp, newview/fsfloateravataralign.h
+//     Copyright (C) 2026, Ayane Lyla
+//     Authors: chanayane@firestorm
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The Compass window (toolbar `avatar_align`, Me › Avatar alignment): the
 //! Legacy Viewer's FSFloaterAvatarAlign and FSFloaterAvatarAlignMini
 //! (indra/newview/fsfloateravataralign.cpp, floater_avatar_align.xml and
@@ -117,10 +129,7 @@ fn full_body(ui: &mut egui::Ui, p: &Palette, yaw: f32) -> Option<Action> {
             });
         }
         let nearest = ui
-            .add_sized(
-                vec2(width, row),
-                egui::Button::new(hge_i18n::tr!("avatar-align-nearest-cardinal")),
-            )
+            .add_sized(vec2(width, row), egui::Button::new(hge_i18n::tr!("avatar-align-nearest-cardinal")))
             .on_hover_text(hge_i18n::tr!("avatar-align-nearest-cardinal-tip"));
         if nearest.clicked() {
             action = Some(Action::NearestCardinal);

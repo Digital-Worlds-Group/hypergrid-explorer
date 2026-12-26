@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llinventoryfunctions.cpp, llmessage/lltemplatemessagebuilder.cpp,
+//   llmessage/lltemplatemessagebuilder.h, newview/llviewerinventory.cpp
+//     Copyright (C) 2010-2026, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! copy_inventory_item and copy_inventory_category_content callbacks
 //! (Firestorm indra/newview/llviewerinventory.cpp, llinventoryfunctions.cpp,
 //! originally LGPL 2.1). Folder creation alone never completes a folder copy.
@@ -22,7 +34,9 @@ struct Batch {
     reply: Reply,
     callbacks: Vec<u32>,
     received: Vec<InvItem>,
-    started: Instant,
+    /// When the copies were sent, then when the last one was confirmed: a
+    /// large folder takes the server longer than `TIMEOUT` in all.
+    progressed: Instant,
 }
 
 pub(super) struct Completion {
@@ -53,7 +67,7 @@ impl Pending {
                 reply,
                 callbacks,
                 received: Vec::new(),
-                started: Instant::now(),
+                progressed: Instant::now(),
             },
         );
         for (callback, copy) in copies {
@@ -68,6 +82,7 @@ impl Pending {
             return self.complete(request, Some(hge_i18n::tr!("inventory-copy-unconfirmed").into()));
         }
         batch.received.push(item.clone());
+        batch.progressed = Instant::now();
         if batch.received.len() == batch.callbacks.len() {
             self.complete(request, None)
         } else {
@@ -112,7 +127,7 @@ impl Pending {
         let expired: Vec<_> = self
             .batches
             .iter()
-            .filter(|(_, batch)| now.duration_since(batch.started) >= TIMEOUT)
+            .filter(|(_, batch)| now.duration_since(batch.progressed) >= TIMEOUT)
             .map(|(request, _)| *request)
             .collect();
         expired
@@ -236,6 +251,7 @@ impl Session<'_> {
             emit(
                 self.sh,
                 NetEvent::InventoryUpdated {
+                    bulk: false,
                     folders: Vec::new(),
                     items,
                 },
@@ -282,6 +298,17 @@ mod tests {
             parent: id(100),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_long_copy_is_given_up_only_once_nothing_more_arrives() {
+        let mut pending = Pending::default();
+        pending.begin(id(1), reply(), vec![(41, copy(3)), (42, copy(4))]);
+        let long_ago = Instant::now().checked_sub(TIMEOUT).expect("uptime");
+        pending.batches.get_mut(&id(1)).expect("batch").progressed = long_ago;
+        assert!(pending.accept(42, &copied(104)).is_none());
+        assert!(pending.expire(Instant::now()).is_empty(), "a copy has just arrived");
+        assert_eq!(pending.expire(Instant::now() + TIMEOUT).len(), 1);
     }
 
     #[test]

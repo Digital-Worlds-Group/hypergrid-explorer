@@ -6,9 +6,9 @@
 //! with the cushion at 800 and came back at 900 without them, as the
 //! simulator does not send again what it wears.
 
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::ObjectUpdate;
-use glam::{Quat, Vec3};
 
 pub fn on() -> bool {
     std::env::var("HGE_DEMO_SEAT_KILL").is_ok_and(|v| v.trim() == "1")

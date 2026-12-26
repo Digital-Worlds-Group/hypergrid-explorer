@@ -269,6 +269,7 @@ impl Attribution {
 const GROUPS: &[(&str, RowId)] = &[
     ("hge-pages", RowId::TexPages),
     ("hge-texcache", RowId::TexCache),
+    ("hge-meshpack", RowId::MeshCache),
     ("hge-trash", RowId::Scene),
     ("hge-audio-out", RowId::AudioMixer),
     ("hge-audio-stream", RowId::AudioStream),
@@ -297,14 +298,7 @@ const GROUPS: &[(&str, RowId)] = &[
 ];
 
 /// Groups shared out by what they ran ([`attribute`]).
-const SHARED: [&str; 6] = [
-    "main",
-    "hge-render",
-    "hge-render-finish",
-    "hge-worker",
-    "hge-jobs",
-    "hge-net",
-];
+const SHARED: [&str; 6] = ["main", "hge-render", "hge-render-finish", "hge-worker", "hge-jobs", "hge-net"];
 
 /// The main thread's steps (ms per frame), each to the part it works for.
 fn main_steps(f: &Averages) -> Vec<(RowId, f64)> {
@@ -489,9 +483,8 @@ pub fn attribute(inp: &Inputs) -> Attribution {
     // network: UDP, then HTTP by kind (kb/s)
     let mut net_weights = vec![(RowId::WorldIn, inp.udp_kbps[0]), (RowId::WorldOut, inp.udp_kbps[1])];
     if let Some(p) = inp.probes {
-        let secs = f64::from(p.secs.max(1e-3));
         for (kind, period) in hge_net::probe::HTTP_KINDS.iter().zip(&p.http.kinds) {
-            net_weights.push((http_row(*kind), period.bytes as f64 * 8.0 / 1000.0 / secs));
+            net_weights.push((http_row(*kind), period.received_kbps(p.secs)));
         }
     }
     for &(row, kbps) in &net_weights {
@@ -764,6 +757,22 @@ mod tests {
         let a = attribute(&Inputs { disk, ..Inputs::default() });
         assert_eq!(a.get(RowId::MeshCache).get(Column::Disk), Some(150.0));
         assert_eq!(a.get(RowId::Services).get(Column::Disk), Some(8.0));
+    }
+
+    #[test]
+    fn the_time_of_the_packs_threads_goes_to_their_caches() {
+        let cpu = CpuSnapshot {
+            cores: 4,
+            process: 10.0,
+            groups: vec![group("hge-texcache", 8.0), group("hge-meshpack", 24.0)],
+            ..CpuSnapshot::default()
+        };
+        let a = attribute(&Inputs {
+            cpu: Some(&cpu),
+            ..Inputs::default()
+        });
+        let time = |row: RowId| a.get(row).get(Column::Cpu);
+        assert_eq!([RowId::TexCache, RowId::MeshCache].map(time), [Some(2.0), Some(6.0)]);
     }
 
     #[test]

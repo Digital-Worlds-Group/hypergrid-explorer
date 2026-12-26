@@ -1,3 +1,25 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloaterplacedetails.cpp, newview/fsfloaterplacedetails.h
+//     Copyright (c) 2012 Ansariel Hiller @ Second Life
+//     originally LGPL 2.1 only
+//   newview/lllandmarkactions.cpp, newview/lllandmarkactions.h,
+//   newview/llpanellandmarkinfo.cpp, newview/llpanellandmarkinfo.h,
+//   newview/llpanelplaceinfo.cpp, newview/llpanelplaceinfo.h,
+//   newview/llpanelplaceprofile.cpp, newview/llpanelplaceprofile.h,
+//   newview/llpanelplaces.cpp, newview/llpanelplaces.h, newview/llslurl.cpp,
+//   newview/llslurl.h, newview/lltexturectrl.cpp, newview/lltexturectrl.h,
+//   llui/lltrans.cpp, llui/lltrans.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Ansariel Hiller (FS:Ansariel, place traffic and area) and
+//     Kitty Barnett (RLVa:KB, @showloc hidden region)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Place profiles, drawn in the Places window (`places.rs`) or in the
 //! standalone "Place Details" windows of FSFloaterPlaceDetails
 //! (FSUseStandalonePlaceDetailsFloater). Two panels, as in Firestorm
@@ -21,10 +43,10 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::place_details::{Place, PlaceError, Source, Stage};
 use crate::world::worldmap::WorldMap;
-use hge_net::ParcelSummary;
-use hge_net::land::RemoteParcelError;
 use egui::{RichText, Vec2};
 use glam::DVec3;
+use hge_net::ParcelSummary;
+use hge_net::land::RemoteParcelError;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -214,7 +236,9 @@ fn slurl_of(place: &Place, world: &World) -> Option<String> {
             .sim_at_global(global.x, global.y)
             .map_or_else(|| place.region_hint().to_owned(), |(_, s)| s.name.clone()),
     };
-    (!region.is_empty() && !world.rlva_private_region(&region)).then(|| crate::slurl::make(&region, place.region_pos))
+    // a connected region is "(Hidden region)" under @showloc (`slurl::make`,
+    // LLSLURL::getSLURLString), copied all the same
+    (!region.is_empty()).then(|| crate::slurl::make(&region, place.region_pos))
 }
 
 /// RLVa leaves the place's Teleport allowed (LLPanelPlaces::updateVerbs,
@@ -222,8 +246,8 @@ fn slurl_of(place: &Place, world: &World) -> Option<String> {
 /// any other place).
 pub fn teleport_allowed(place: &Place, world: &World) -> bool {
     match &place.source {
-        Source::Landmark { .. } => world.rlva_can_teleport_landmark(),
-        _ => place.global.is_none_or(|g| world.rlva_can_teleport_global(g)),
+        Source::Landmark { .. } => world.rlva_landmark_button_enabled(),
+        _ => world.rlva_can_teleport_location(),
     }
 }
 
@@ -292,7 +316,7 @@ impl PlaceDetailsUi {
                 window_buttons(ui, p, world, place, hge, &mut actions);
                 ui.add_space(6.0);
                 ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                    egui::ScrollArea::vertical()
+                    crate::ui::scroll_area::ScrollArea::vertical()
                         .id_salt(("place-window", place.serial))
                         .auto_shrink([false, false])
                         .show(ui, |ui| profile_body(ui, c, place));
@@ -352,13 +376,9 @@ fn window_buttons(ui: &mut egui::Ui, p: &Palette, world: &World, place: &Place, 
             .response
             .on_disabled_hover_text(super::menu::not_yet());
         }
-        widgets::icon_menu(
-            ui,
-            p,
-            "menu-2-filled",
-            hge_i18n::tr!("ui-place-details-show-more-options"),
-            |ui| overflow_menu(ui, p, world, place),
-        );
+        widgets::icon_menu(ui, p, "menu-2-filled", hge_i18n::tr!("ui-place-details-show-more-options"), |ui| {
+            overflow_menu(ui, p, world, place)
+        });
     });
 }
 
@@ -556,7 +576,7 @@ fn description(ui: &mut egui::Ui, c: &mut Ctx, place: &Place, data: &Shown, heig
         .inner_margin(egui::Margin::symmetric(5, 3))
         .show(ui, |ui| {
             ui.set_width(width - 10.0);
-            egui::ScrollArea::vertical()
+            crate::ui::scroll_area::ScrollArea::vertical()
                 .id_salt(("place-desc", place.serial))
                 .min_scrolled_height(height - 6.0)
                 .max_height(height - 6.0)
@@ -684,14 +704,7 @@ fn landmark_info(ui: &mut egui::Ui, c: &mut Ctx, place: &Place, item: Uuid, data
     ui.horizontal(|ui| {
         // "Owner:" in Firestorm; named apart from the landmark's owner below,
         // on one line (wider than the label column)
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("ui-place-details-landowner"))
-                    .size(12.0)
-                    .color(p.ink),
-            )
-            .extend(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("ui-place-details-landowner")).size(12.0).color(p.ink)).extend());
         match data {
             Shown::Parcel(d) => who(ui, c, d.owner, d.flags & 0x4 != 0),
             Shown::Loading => {
@@ -905,8 +918,7 @@ mod tests {
         );
         assert_eq!(e(RemoteParcelError::Failed), e(RemoteParcelError::NoParcel));
         assert!(
-            error_text(PlaceError::UnknownRegion, false)
-                == hge_i18n::tr!("ui-place-details-could-not-find-the-region-s-location-it-may")
+            error_text(PlaceError::UnknownRegion, false) == hge_i18n::tr!("ui-place-details-could-not-find-the-region-s-location-it-may")
         );
         assert!(
             error_text(PlaceError::LandmarkUnavailable, true)
@@ -915,6 +927,32 @@ mod tests {
         assert!(
             error_text(PlaceError::Remote(RemoteParcelError::Status(499)), true)
                 == hge_i18n::tr!("ui-place-details-place-information-is-unavailable-because-access-is-restricted-check")
+        );
+    }
+
+    /// LLLandmarkActions::getSLURLfromPosGlobal then getSLURLString: under
+    /// RLVa @showloc a place of the region the agent is in copies as
+    /// "(Hidden region)", it is no longer refused.
+    #[test]
+    fn showloc_copies_a_place_here_as_the_hidden_slurl() {
+        use crate::world::landmarks::Landmarks;
+        use crate::world::place_details::PlaceDetails;
+        let world = crate::world::rlva_location_tests::showloc_world();
+        let here = world.region_name();
+        crate::slurl::set_hidden_regions(world.rlva_slurl_hidden_regions());
+        let mut details = PlaceDetails::default();
+        let link = Source::Link {
+            region: here,
+            pos: Vec3::new(10.0, 20.0, 30.0),
+        };
+        details.open_panel(link, &WorldMap::default(), &mut Landmarks::default(), std::time::Instant::now());
+        let mut place = details.panel.expect("the place's profile");
+        place.global = world.agent_global();
+        let slurl = slurl_of(&place, &world);
+        crate::slurl::set_hidden_regions(None);
+        assert_eq!(
+            slurl.as_deref(),
+            Some(format!("http://maps.secondlife.com/secondlife/{}", hge_i18n::tr!("rlva-hidden-region")).as_str())
         );
     }
 }

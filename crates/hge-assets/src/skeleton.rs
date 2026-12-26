@@ -1,3 +1,16 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llappearance/llavatarappearance.cpp, llappearance/llavatarappearance.h,
+//   llcharacter/lljoint.cpp, llcharacter/lljoint.h, llmath/llquaternion.cpp,
+//   llmath/xform.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Avatar skeleton definition (`character/avatar_skeleton.xml`).
 //!
 //! Ported from the Second Life / Firestorm viewer sources (originally LGPL 2.1):
@@ -20,8 +33,8 @@
 //! (LL's quaternion product is reversed relative to Hamilton order; the
 //! quaternions here are standard glam ones).
 
-use hge_llsd::xml::{self, Element};
 use glam::{Mat4, Quat, Vec3};
+use hge_llsd::xml::{self, Element};
 
 use crate::AssetError;
 

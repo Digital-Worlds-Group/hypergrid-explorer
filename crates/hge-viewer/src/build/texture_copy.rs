@@ -1,3 +1,25 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fspanelface.cpp, newview/fspanelface.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2024, Zi Ree@Second Life
+//     originally LGPL 2.1 only
+//   newview/llmaterialeditor.cpp, newview/llmaterialeditor.h,
+//   newview/llpanelface.cpp, newview/llpanelface.h, newview/llpanelvolume.cpp,
+//   newview/llpanelvolume.h, llinventory/llpermissions.cpp,
+//   llinventory/llpermissions.h, newview/llselectmgr.cpp,
+//   newview/llselectmgr.h, newview/lltexturectrl.cpp,
+//   newview/lltooldraganddrop.cpp, newview/lltooldraganddrop.h,
+//   newview/llviewerinventory.cpp, newview/llviewerinventory.h,
+//   newview/llviewerobject.cpp, newview/llviewerobject.h
+//     Copyright (C) 2010-2026, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! One texture copy rule for faces, sculpt, projector and material slots:
 //! which texture or material ids a copy may carry from one prim to another,
 //! and how an item with limited rights follows the id into the target's
@@ -221,6 +243,127 @@ impl BuildTool {
     }
 }
 
+/// The rights a material saved from the selected faces may give: the masks
+/// of the inventory item it comes from as the agent would hold them as its
+/// new owner, or every right for the blank material; the creation defaults
+/// for materials narrow them before the upload
+/// (`permissions_out.accumulate(floater_perm)`, `material_save_masks`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MaterialSave {
+    pub next_owner: u32,
+    pub group: u32,
+    pub everyone: u32,
+}
+
+/// The rights a saved material's item is given: those of its source
+/// narrowed by the creation defaults for materials (LLPermissions::accumulate
+/// then fix, indra/llinventory/llpermissions.cpp: everyone never modifies),
+/// and a next owner with any right may always move it, as the simulator keeps
+/// it on the new item (fixFairUse).
+pub fn material_save_masks(
+    rights: hge_net::inventory::upload::Permissions,
+    defaults: hge_net::inventory::upload::Permissions,
+) -> hge_net::inventory::upload::Permissions {
+    use hge_net::build::perm;
+    let next_owner = rights.next_owner & defaults.next_owner;
+    hge_net::inventory::upload::Permissions {
+        next_owner: if next_owner == 0 { 0 } else { next_owner | perm::MOVE },
+        group: rights.group & defaults.group,
+        everyone: rights.everyone & defaults.everyone & !perm::MODIFY,
+    }
+}
+
+impl BuildTool {
+    /// The object's half of can_use_objects_material (PERM_COPY and
+    /// PERM_MODIFY, indra/newview/llmaterialeditor.cpp): one the agent may
+    /// modify (LLSelectedTEGetMatData, mIsOverride), whose contents are not
+    /// on their way, no pathfinding object outside the agent's region
+    /// (isPermanentEnforced), whose root gives copy and modify. Asked to
+    /// save its faces' materials as items; a file asks more
+    /// ([`BuildTool::object_exports_materials`]).
+    pub fn object_gives_materials(&self, world: &World, idx: usize) -> bool {
+        let both = OBJECT_COPY | OBJECT_MODIFY;
+        self.can_modify(world, idx)
+            && world
+                .objects
+                .get(idx)
+                .is_some_and(|o| self.contents.objects.get(&o.full_id).is_none_or(|inv| !inv.loading))
+            && !super::linking::permanent(world, idx)
+            && world
+                .objects
+                .get(crate::build::root_of(world, idx))
+                .is_some_and(|root| root.update_flags & both == both)
+    }
+
+    /// The object's half of LLMaterialEditor::canClipboardObjectsMaterial
+    /// (PERM_COPY, PERM_MODIFY and PERM_TRANSFER): asked to write its faces'
+    /// materials to an exported file (app/object_export.rs), which leaves
+    /// the grid's rights behind as a copied material does.
+    pub fn object_exports_materials(&self, world: &World, idx: usize) -> bool {
+        self.object_gives_materials(world, idx)
+            && world
+                .objects
+                .get(crate::build::root_of(world, idx))
+                .is_some_and(|root| root.update_flags & OBJECT_TRANSFER != 0)
+    }
+
+    /// LLMaterialEditor::canSaveObjectsMaterial (can_use_objects_material
+    /// with PERM_COPY and PERM_MODIFY, ItemSource::AGENT,
+    /// indra/newview/llmaterialeditor.cpp): the first face with a material,
+    /// on an object that gives it (`object_gives_materials`); and, unless it is the blank material, an item of that asset in the
+    /// agent's inventory (Trash and Library included) with copy and modify.
+    /// None when it may not be saved. Stricter than the Legacy Viewer: the
+    /// group rights of an item do not count (`agent_mask`).
+    pub fn material_save_allowed(&self, world: &World, faces: &[(usize, u8)]) -> Option<MaterialSave> {
+        let (idx, material) = faces
+            .iter()
+            .filter(|&&(idx, _)| self.can_modify(world, idx))
+            .find_map(|&(idx, face)| BuildTool::gltf_asset(world, idx, face).map(|m| (idx, m)))?;
+        if !self.object_gives_materials(world, idx) {
+            return None;
+        }
+        if material == crate::scene::meshes::BLANK_MATERIAL {
+            return Some(MaterialSave {
+                next_owner: rules::FULL | hge_net::build::perm::MOVE,
+                group: rules::FULL | hge_net::build::perm::MOVE,
+                everyone: rules::FULL | hge_net::build::perm::MOVE,
+            });
+        }
+        let need = rules::COPY | rules::MODIFY;
+        world
+            .inventory
+            .items
+            .values()
+            .filter(|i| i.asset_type == AT_MATERIAL && i.asset_id == material && rules::agent_mask(i, world.agent_id) & need == need)
+            .min_by_key(|i| i.id)
+            .map(|i| new_owner_masks(i, world.agent_id))
+    }
+}
+
+/// An item's rights once the agent owns what is made from it:
+/// LLPermissions::setOwnerAndGroup(null, agent, null, atomic) then fix
+/// (indra/llinventory/llpermissions.cpp). Another owner's item (a Library
+/// one, a group's) gives its next owner's rights as the base, with transfer
+/// when it may not be copied; the masks then stay within base and owner, and
+/// a base without transfer shares no copy.
+fn new_owner_masks(item: &hge_net::inventory::InvItem, agent: uuid::Uuid) -> MaterialSave {
+    let owned = !item.group_owned && item.owner == agent;
+    let base = if owned {
+        item.base_mask
+    } else if item.next_owner_mask & rules::COPY == 0 {
+        item.next_owner_mask | rules::TRANSFER
+    } else {
+        item.next_owner_mask
+    };
+    let owner = item.owner_mask & base;
+    let shared = if base & rules::TRANSFER == 0 { !rules::COPY } else { u32::MAX };
+    MaterialSave {
+        next_owner: item.next_owner_mask & base,
+        group: item.group_mask & owner & shared,
+        everyone: item.everyone_mask & owner & !rules::MODIFY & shared,
+    }
+}
+
 /// Why an item could not follow its id into a target's contents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Retain {
@@ -269,6 +412,8 @@ impl BuildTool {
         });
         if let Some(inv) = self.contents.objects.get_mut(&object) {
             inv.items.push(task);
+            // the Contents list shows it now, not when the listing comes back
+            inv.generation = inv.generation.wrapping_add(1);
         }
         self.request_contents(world, idx, true);
     }

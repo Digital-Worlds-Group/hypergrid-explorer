@@ -11,8 +11,8 @@
 
 use super::{DEMO_LOUP, DEMO_NOVA};
 use crate::settings::{HoverTipForm, HoverTips};
-use hge_net::{ParcelInfo, parcel_flags as pf};
 use glam::Vec3;
+use hge_net::{ParcelInfo, parcel_flags as pf};
 use std::sync::{Arc, OnceLock};
 use uuid::Uuid;
 

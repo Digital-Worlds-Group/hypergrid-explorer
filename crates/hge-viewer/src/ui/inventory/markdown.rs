@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llpreviewnotecard.cpp, newview/llpreviewnotecard.h,
+//   newview/llviewertexteditor.cpp, newview/llviewertexteditor.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! An optional CommonMark view of the source draft. Never used for uploads.
 //! Classic follows LLPreviewNotecard / LLViewerTextEditor (Firestorm, LGPL 2.1);
 //! Markdown and the source editor with live preview are HGE additions.
@@ -130,10 +142,10 @@ pub(super) fn editor(
             let command = formatting::toolbar(ui, p, id, can_format);
             let toolbar_height = ui.cursor().top() - top;
             ui.columns(2, |columns| {
-                for (column, label) in columns.iter_mut().zip([
-                    hge_i18n::tr!("notecard-source-heading"),
-                    hge_i18n::tr!("notecard-preview-heading"),
-                ]) {
+                for (column, label) in columns
+                    .iter_mut()
+                    .zip([hge_i18n::tr!("notecard-source-heading"), hge_i18n::tr!("notecard-preview-heading")])
+                {
                     column.add(egui::Label::new(egui::RichText::new(label).color(p.muted)).truncate());
                 }
                 let height = (size.y - toolbar_height - ui_heading_height(&columns[0])).max(24.0);
@@ -180,7 +192,7 @@ fn scroll(
     size: egui::Vec2,
     show: impl FnOnce(&mut egui::Ui, egui::Vec2) -> super::embedded::EditorResult,
 ) -> super::embedded::EditorResult {
-    let out = egui::ScrollArea::both()
+    let out = crate::ui::scroll_area::ScrollArea::both()
         .id_salt(id.with("scroll"))
         .max_height(size.y)
         .auto_shrink([false, false])

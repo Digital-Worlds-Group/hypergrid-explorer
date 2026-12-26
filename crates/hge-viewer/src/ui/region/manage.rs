@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llfloaterregioninfo.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Manage" of the Region / Estate window: the settings of Firestorm's
 //! Estate, Region and Terrain tabs grouped by intent, a sentence each
 //! (LLPanelEstateInfo, LLPanelRegionGeneralInfo, LLPanelRegionTerrainInfo in
@@ -18,8 +29,8 @@ use crate::ui::sheet::{self, RowText, editable, line, srow, srow_ext, why};
 use crate::ui::widgets;
 use crate::world::World;
 use crate::world::estate::Role;
-use hge_net::estate::{ESTATE_LAST_LINDEN, RegionDebug, RegionRules, TerrainSettings, estate_flags as ef, land_stat};
 use egui::{RichText, Sense, Vec2};
+use hge_net::estate::{ESTATE_LAST_LINDEN, RegionDebug, RegionRules, TerrainSettings, estate_flags as ef, land_stat};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -335,10 +346,7 @@ pub(super) fn access(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &View,
     let can = v.manages() && server.is_some();
     let mut now = server.map(|a| s.manage.access.shown(&a)).unwrap_or_default();
     let before = now;
-    let options = [
-        (hge_i18n::tr!("common-everyone"), true),
-        (hge_i18n::tr!("region-lists-only"), true),
-    ];
+    let options = [(hge_i18n::tr!("common-everyone"), true), (hge_i18n::tr!("region-lists-only"), true)];
     title(ui, p, Section::Access, |ui| {
         if v.manages() {
             editable(ui, can, |ui| {
@@ -635,7 +643,7 @@ pub(super) fn scripts(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &View
             let size = Vec2::new(0.0, 28.0);
             let label = hge_i18n::tr!("region-scripts-open");
             if widgets::action_button_if(ui, p, "gauge-filled", label, widgets::ActionKind::Flat, size, can && !waiting).clicked() {
-                top_objects::open(s, v, world, report);
+                top_objects::open(ui.ctx(), s, v, world, report);
             }
         });
     }
@@ -766,11 +774,7 @@ pub(super) fn terrain(
     }
     for (n, (corner, name)) in corners().into_iter().enumerate() {
         line(ui, p);
-        let desc = if n == 0 {
-            hge_i18n::tr!("region-terrain-heights-desc")
-        } else {
-            ""
-        };
+        let desc = if n == 0 { hge_i18n::tr!("region-terrain-heights-desc") } else { "" };
         srow(ui, p, name, desc, 170.0, |ui| {
             // right to left: high, then low
             number(ui, &mut now.height_range[corner], -500.0..=500.0, 0.5, 1, "", 76.0, can);

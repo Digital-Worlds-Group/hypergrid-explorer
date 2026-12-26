@@ -1,3 +1,55 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/app_settings/shaders/class1/deferred/CASF.glsl
+//     Copyright (C) 2024, Linden Research, Inc.
+//     Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved
+//     originally LGPL 2.1 only, with parts under the MIT licence
+//   newview/app_settings/shaders/class1/interface/glowcombineF.glsl,
+//   newview/app_settings/shaders/class1/effects/glowExtractF.glsl,
+//   newview/app_settings/shaders/class1/deferred/postDeferredGammaCorrect.glsl,
+//   newview/app_settings/shaders/class1/deferred/postDeferredTonemap.glsl,
+//   newview/app_settings/shaders/class1/deferred/tonemapUtilF.glsl
+//     Copyright (C) 2007-2024, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   Khronos PBR Neutral tone mapper (KhronosGroup/ToneMapping), as
+//   tonemapUtilF.glsl ships it
+//     by The Khronos Group
+//     Apache-2.0
+//   ACES.hlsl of BakingLab (TheRealMJP/BakingLab), fit by Stephen Hill
+//     Copyright (c) 2016 MJP
+//     MIT
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
+// The sharpening follows the no-scaling path of AMD FidelityFX CAS
+// (https://github.com/GPUOpen-Effects/FidelityFX-CAS) as Firestorm ships it in
+// CASF.glsl, MIT License:
+//
+// Copyright (c) 2017-2019 Advanced Micro Devices, Inc. All rights reserved.
+// Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+// Copyright (c) 2014 Michal Drobot (for concepts used in "FLOAT APPROXIMATIONS").
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
 // Tonemapping (Khronos PBR Neutral or ACES), optional FXAA, output encoding.
 
 @group(0) @binding(0) var hdr: texture_2d<f32>;
@@ -30,13 +82,24 @@ struct PostParams {
     // 2: the live view, over a checkerboard, 3: the live view, over the
     // key color
     cutout: f32,
-    _pad: f32,
+    // one step of a color channel of the target (1 / 255 for 8 bits), 0
+    // where it has none to hide (`dithered`)
+    dither: f32,
     // the part of the photo this frame draws, in fractions of the photo
     // (left, top, width, height; 0, 0, 1, 1 outside a tiled photo): the
     // glow's 512 x 512 texels are the whole photo's, as in one pass
     photo_part: vec4<f32>,
     // the key color of a cut-out live view (FrameParams::cutout_key), linear
     cutout_key: vec4<f32>,
+    // the wave in the air around who a gift reaches (gift_light.rs `ripple`):
+    // its middle (uv), how far it is and how wide (heights of the image)
+    ripple: vec4<f32>,
+    // how much it bends the view (heights; 0: no wave), the image's width
+    // over its height, seconds since it left, what is left of it (0 to 1)
+    ripple_look: vec4<f32>,
+    // x: the pixels between the sharpening's taps, 1, or as many as a photo
+    // is drawn times its size before it is reduced (FrameParams::photo_reduced)
+    sharpen_step: vec4<f32>,
 };
 @group(0) @binding(2) var<uniform> post: PostParams;
 // Blurred glow (512x512, display space), see glow.wgsl.
@@ -232,8 +295,13 @@ fn cas_tap(uv: vec2<f32>, o: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
     return linear_to_srgb(tap_linear(uv + o * texel));
 }
 
+// A photo drawn at twice its size is reduced afterwards, each of its pixels
+// the mean of four: the taps are then two pixels apart, on the neighbours of
+// the reduced photo. The mean of what this gives is the sharpening of the
+// mean. One pixel apart, it sharpened what the reduction then averaged away,
+// and the photo came out softer than its viewfinder.
 fn cas(uv: vec2<f32>) -> vec3<f32> {
-    let texel = 1.0 / vec2<f32>(textureDimensions(hdr));
+    let texel = max(post.sharpen_step.x, 1.0) / vec2<f32>(textureDimensions(hdr));
     let a = cas_tap(uv, vec2<f32>(-1.0, -1.0), texel);
     let b = cas_tap(uv, vec2<f32>(0.0, -1.0), texel);
     let c = cas_tap(uv, vec2<f32>(1.0, -1.0), texel);
@@ -258,6 +326,49 @@ fn cas(uv: vec2<f32>) -> vec3<f32> {
     let w = amp * peak;
     let rcp_w = 1.0 / (vec3<f32>(1.0) + 4.0 * w);
     return clamp((b * w + d * w + f * w + h * w + e) * rcp_w, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+// Interleaved gradient noise (Jimenez 2014), 0 to 1, the same at a pixel on
+// every frame.
+fn post_noise(at: vec2<f32>) -> f32 {
+    return fract(52.9829189 * fract(dot(at, vec2<f32>(0.06711056, 0.00583715))));
+}
+
+// `c` (display-encoded) with a noise of one step of the target each way
+// added before the target rounds it: a slow gradient, which spans a handful
+// of the 8-bit steps over hundreds of pixels (the floor in the shade under
+// a parked vehicle, a sky at dusk), then shows as an even grain one step
+// deep in place of bands, whose edges crawled as the indirect light under
+// them wavered by a fraction of a step (2026-12-03, grid report: "noise"
+// in the shade that grew as the camera moved). The noise's spread is a
+// triangle (`triangular`; Lottes 2016 "Fix your banding"), so the
+// rounding's error neither shifts the mean nor changes with the level: half
+// a step at every level, where an even spread leaves none on a level the
+// target holds and half a step between two, bands of grain along a
+// gradient. Each channel reads the pattern in a frame of its own (`at`, its
+// axes swapped, its diagonals), three patterns that owe each other nothing:
+// one moved over itself is the same noise with a constant added, which two
+// channels would then share. It is still, so a still image stays still. It
+// fades within a step of black and of white, which stay exact. The Legacy
+// Viewer writes its 8 bits without it and shows the bands.
+fn dithered(c: vec3<f32>, at: vec2<f32>) -> vec3<f32> {
+    if (post.dither <= 0.0) {
+        return c;
+    }
+    let noise = vec3<f32>(
+        triangular(post_noise(at)),
+        triangular(post_noise(at.yx)),
+        triangular(post_noise(vec2<f32>(at.x + at.y, at.x - at.y))),
+    );
+    let room = clamp(min(c, vec3<f32>(1.0) - c) / post.dither, vec3<f32>(0.0), vec3<f32>(1.0));
+    return clamp(c + noise * post.dither * room, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+// An even noise `u` (0 to 1) as one from -1 to 1 whose spread is a
+// triangle, the sum of two independent even noises' without a second one.
+fn triangular(u: f32) -> f32 {
+    let r = 2.0 * u - 1.0;
+    return sign(r) * (1.0 - sqrt(max(1.0 - abs(r), 0.0)));
 }
 
 // glowExtractF.glsl (RenderGlowMinLuminance 9999: only the glow amount
@@ -316,8 +427,35 @@ fn fs_bloom_prefilter(in: Out) -> @location(0) vec4<f32> {
     return vec4<f32>(acc.rgb / max(acc.a, 1e-5), 1.0);
 }
 
+// Where the view is read for the place `uv`, and how much of the wave's
+// crest is there: a soft swell of the air, uneven all around, that leaves a
+// little haze behind it.
+fn rippled(uv: vec2<f32>) -> vec3<f32> {
+    let look = post.ripple_look;
+    if (look.x <= 0.0) {
+        return vec3<f32>(uv, 0.0);
+    }
+    let from_middle = (uv - post.ripple.xy) * vec2<f32>(look.y, 1.0);
+    let far = max(length(from_middle), 1e-4);
+    let way = from_middle / far;
+    let uneven = sin(way.x * 3.1 + way.y * 2.3 + look.z * 1.9) * 0.55
+        + sin(way.x * 5.7 - way.y * 4.9 - look.z * 2.7 + 1.0) * 0.3;
+    let wide = post.ripple.w;
+    let x = (far - post.ripple.z - uneven * wide * 0.45) / wide;
+    let crest = exp(-x * x);
+    // the haze: the air it went through, still moving
+    let inside = (1.0 - smoothstep(-1.6, 0.2, x)) * 0.16;
+    let q = from_middle * (2.6 / wide);
+    let haze = vec2<f32>(sin(q.y * 2.1 + look.z * 5.0 + sin(q.x * 1.3)), cos(q.x * 1.9 - look.z * 4.3 + sin(q.y * 1.6)));
+    let bend = (way * (x * crest * 2.3 * (0.8 + 0.3 * uneven)) + haze * inside) * look.x;
+    return vec3<f32>(clamp(uv - bend / vec2<f32>(look.y, 1.0), vec2<f32>(0.0), vec2<f32>(1.0)), crest * look.w);
+}
+
 @fragment
-fn fs_post(in: Out) -> @location(0) vec4<f32> {
+fn fs_post(screen: Out) -> @location(0) vec4<f32> {
+    var in = screen;
+    let wave = rippled(in.uv);
+    in.uv = wave.xy;
     var m: vec3<f32>;
     if (post.fxaa > 0.5) {
         m = fxaa(in.uv);
@@ -332,6 +470,8 @@ fn fs_post(in: Out) -> @location(0) vec4<f32> {
         let g = textureSampleLevel(glow_tex, hdr_sampler, post.photo_part.xy + in.uv * post.photo_part.zw, 0.0).rgb;
         m = srgb_to_linear_post(min(linear_to_srgb(m) + g, vec3<f32>(1.0)));
     }
+    // (the light it carries, barely there)
+    m += (vec3<f32>(1.0) - m) * m * wave.z * 0.16;
     if (post.debug_glow > 0.5) {
         // red: glow x 10 (0.1 saturates), green: glow x 2, blue: dimmed scene
         let a = textureSampleLevel(hdr, hdr_sampler, in.uv, 0.0).a;
@@ -352,9 +492,100 @@ fn fs_post(in: Out) -> @location(0) vec4<f32> {
     } else if (post.cutout > 0.5) {
         alpha = cutout_cover(in.uv);
     }
+    // (the debug view is read by its numbers: no noise on it)
+    let steps = select(post.dither, 0.0, post.debug_glow > 0.5);
     if (post.output_srgb < 0.5) {
         // target is not an sRGB format: encode manually
         m = linear_to_srgb(m);
+        if (steps > 0.0) {
+            m = dithered(m, in.clip.xy);
+        }
+    } else if (steps > 0.0) {
+        // (the target encodes: its steps are the encoded color's)
+        m = srgb_to_linear_post(dithered(linear_to_srgb(m), in.clip.xy));
     }
     return vec4<f32>(m, alpha);
+}
+
+// ---- HGE's sun and moon shafts (sun_shafts.rs): the sky around the
+// light, blurred toward it across the image (Mitchell, GPU Gems 3 ch. 13).
+struct ShaftsParams {
+    // xy the light's place on the image (uv, may lie off it), z the gain of
+    // the composite, w this blur pass's span of the logarithm of the
+    // offset's scale
+    sun: vec4<f32>,
+    // x width / height, y the sky's radius around the light that feeds the
+    // shafts (in heights of the image), z the brightest a sky pixel counts
+    // (exposed), w the sky's light under which it feeds none (exposed)
+    shape: vec4<f32>,
+    // x how far the shafts reach from the light (in heights of the image),
+    // y the share laid over an object in front of the sky
+    reach: vec4<f32>,
+};
+@group(2) @binding(0) var shafts_depth: texture_depth_2d;
+@group(2) @binding(1) var shafts_src: texture_2d<f32>;
+@group(2) @binding(2) var<uniform> shafts: ShaftsParams;
+
+// Taps of each blur pass (sun_shafts.rs TAPS).
+const SHAFT_TAPS: u32 = 8u;
+
+// The sky near the light, half resolution, exposed: the empty pixels of the
+// depth (reverse Z: 0), fading with the distance to the light; whatever
+// stands in front of it is black, and cuts the shafts.
+@fragment
+fn fs_shafts_mask(in: Out) -> @location(0) vec4<f32> {
+    let size = vec2<f32>(textureDimensions(shafts_depth));
+    // the darkest of the four full pixels: an edge belongs to what is in
+    // front (the depth is not antialiased)
+    let p = vec2<i32>(in.uv * size - 0.5);
+    let hi = vec2<i32>(size) - 1;
+    var d = 0.0;
+    for (var i = 0; i < 4; i++) {
+        let q = clamp(p + vec2<i32>(i & 1, i >> 1u), vec2<i32>(0), hi);
+        d = max(d, textureLoad(shafts_depth, q, 0));
+    }
+    if (d > 0.0) {
+        return vec4<f32>(0.0, 0.0, 0.0, 1.0);
+    }
+    let sky = min(textureSampleLevel(hdr, hdr_sampler, in.uv, 0.0).rgb * exposure(), vec3<f32>(shafts.shape.z));
+    // the glow around the light, not the whole sky: what passes the
+    // threshold, in the sky's own colour
+    let lit = max(sky.r, max(sky.g, sky.b));
+    let c = sky * (max(lit - shafts.shape.w, 0.0) / max(lit, 1e-5));
+    let off = (in.uv - shafts.sun.xy) * vec2<f32>(shafts.shape.x, 1.0);
+    let near = clamp(1.0 - length(off) / shafts.shape.y, 0.0, 1.0);
+    return vec4<f32>(max(c, vec3<f32>(0.0)) * near * near, 1.0);
+}
+
+// The mean of SHAFT_TAPS taps from the pixel toward the light, its offset
+// from the light scaled evenly in its logarithm over this pass's span (the
+// passes together: 512 even steps, no ghost of a bright gap between the
+// first pass's taps); nothing off the image (its edge would streak).
+@fragment
+fn fs_shafts_blur(in: Out) -> @location(0) vec4<f32> {
+    let offset = in.uv - shafts.sun.xy;
+    var sum = vec3<f32>(0.0);
+    for (var i = 0u; i < SHAFT_TAPS; i++) {
+        let uv = shafts.sun.xy + offset * exp(-shafts.sun.w * f32(i) / f32(SHAFT_TAPS));
+        let inside = all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0));
+        let s = textureSampleLevel(shafts_src, hdr_sampler, uv, 0.0).rgb;
+        sum += select(vec3<f32>(0.0), s, inside);
+    }
+    return vec4<f32>(sum / f32(SHAFT_TAPS), 1.0);
+}
+
+// The image with the shafts added (back in scene units), its alpha (the
+// glow's amount) kept.
+@fragment
+fn fs_shafts_composite(in: Out) -> @location(0) vec4<f32> {
+    let px = textureLoad(hdr, vec2<i32>(in.clip.xy), 0);
+    let s = textureSampleLevel(shafts_src, hdr_sampler, in.uv, 0.0).rgb;
+    // fading away from the light: no veil over the far side of the image
+    let off = (in.uv - shafts.sun.xy) * vec2<f32>(shafts.shape.x, 1.0);
+    let near = clamp(1.0 - length(off) / shafts.reach.x, 0.0, 1.0);
+    // fainter over what stands in front of the sky (the spill over its edge)
+    let dims = vec2<f32>(textureDimensions(shafts_depth));
+    let q = clamp(vec2<i32>(in.uv * dims), vec2<i32>(0), vec2<i32>(dims) - 1);
+    let over = select(1.0, shafts.reach.y, textureLoad(shafts_depth, q, 0) > 0.0);
+    return vec4<f32>(px.rgb + s * (shafts.sun.z * near * near * over / max(exposure(), 1e-6)), px.a);
 }

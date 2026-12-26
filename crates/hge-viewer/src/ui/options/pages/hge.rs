@@ -20,12 +20,18 @@ pub enum Look {
     Legacy,
 }
 
-/// Every choice of the page set to one look (the colored sky ambient
-/// included), and HGE's water with it;
+/// Every choice of the page set to one look;
 /// the avatar plates' own settings and the filing of received items are
 /// left as they are, and so is a gaze on the point under the cursor: the
 /// HGE look does not choose to show others what the cursor is over.
+/// Nor does it turn on the Instant movement, HGE's water or the colored
+/// sky ambient, still experimental: only their own rows do; the Legacy look
+/// turns them off.
 pub fn set_all(s: &mut Settings, look: Look) {
+    s.choose(|s| write_all(s, look));
+}
+
+fn write_all(s: &mut Settings, look: Look) {
     let hge = look == Look::Hge;
     s.chat_style = if hge { ChatStyle::Hge } else { ChatStyle::Legacy };
     s.classic_name_tags = !hge;
@@ -34,20 +40,12 @@ pub fn set_all(s: &mut Settings, look: Look) {
     if !hge {
         s.lookat.aim = Aim::Direction;
     }
-    s.notifications_style = if hge {
-        NotificationsStyle::Hge
-    } else {
-        NotificationsStyle::Legacy
-    };
+    s.notifications_style = if hge { NotificationsStyle::Hge } else { NotificationsStyle::Legacy };
     s.world_map_style = if hge { WorldMapStyle::Hge } else { WorldMapStyle::Legacy };
     s.classic_bars = !hge;
     s.classic_people = !hge;
     s.classic_profiles = !hge;
-    s.photo_window = if hge {
-        PhotoWindowStyle::Hge
-    } else {
-        PhotoWindowStyle::Legacy
-    };
+    s.photo_window = if hge { PhotoWindowStyle::Hge } else { PhotoWindowStyle::Legacy };
     s.classic_about_land = !hge;
     s.classic_search = !hge;
     s.classic_region_estate = !hge;
@@ -55,22 +53,24 @@ pub fn set_all(s: &mut Settings, look: Look) {
     s.classic_outfit_gallery = !hge;
     s.build.legacy_window = !hge;
     s.classic_places = !hge;
-    s.destinations_style = if hge {
-        DestinationsStyle::Hge
-    } else {
-        DestinationsStyle::Legacy
-    };
+    s.destinations_style = if hge { DestinationsStyle::Hge } else { DestinationsStyle::Legacy };
     s.classic_pay_window = !hge;
     s.legacy_money_tracker = !hge;
     s.classic_controls = !hge;
     s.classic_restart_alert = !hge;
     s.classic_chat_lines = !hge;
+    // Preferences › Chat's usernames: Firestorm's chat headers name them
+    // (FSChatHistoryHeader, fschathistory.cpp), the HGE look leaves the
+    // display name alone (the human's decision of 2026-12-03)
+    s.chat_show_usernames = !hge;
     s.classic_rez_effect = !hge;
     s.classic_hover_tips = !hge;
-    s.predict_own_motion = hge;
-    s.water_effects.enabled = hge;
+    if !hge {
+        s.predict_own_motion = false;
+        s.water_effects.enabled = false;
+        s.colored_sky_ambient = false;
+    }
     s.synchronize_animations = hge;
-    s.colored_sky_ambient = hge;
 }
 
 /// The hge gradient at `t` (0 at its start, 1 at its end): the brand's
@@ -337,6 +337,8 @@ pub fn page(cx: &mut Cx, tab: usize) {
                 tr!("ui-options-hge-pay-classic"),
                 &field!(classic_pay_window),
             );
+            // the HGE window's contactless terminal is on the Just for
+            // fun page (`fun.rs`)
             look(
                 cx,
                 tr!("money-tracker-title"),
@@ -353,6 +355,25 @@ pub fn page(cx: &mut Cx, tab: usize) {
                 tr!("ui-options-hge-controls-classic"),
                 &field!(classic_controls),
             );
+            // the compact camera is both styles' (the Classic style's small
+            // camera window, the Legacy Viewer's FSUseSmallCameraFloater);
+            // the compact Movement tab is HGE's: greyed in the Classic
+            // style, whose movement window is small already
+            let classic_controls = cx.s.classic_controls;
+            cx.subs(false, |cx| {
+                cx.toggle(
+                    tr!("ui-options-hge-controls-compact"),
+                    tr!("ui-options-hge-controls-compact-help"),
+                    &field!(compact_controls),
+                );
+                cx.greyed(classic_controls);
+                cx.toggle(
+                    tr!("ui-options-hge-controls-compact-movement"),
+                    tr!("ui-options-hge-controls-compact-movement-help"),
+                    &field!(compact_movement_controls),
+                );
+                cx.greyed(false);
+            });
         }),
         1 => {
             cx.group(tr!("ui-options-hge-in-the-world"), |cx| {
@@ -404,6 +425,18 @@ pub fn page(cx: &mut Cx, tab: usize) {
                     tr!("ui-options-colored-sky-ambient-help"),
                     &field!(colored_sky_ambient),
                     &[(true, hge, true), (false, tr!("ui-options-hge-classic"), false)],
+                );
+                // the Legacy Viewer's flat layer until tried on modest GPUs;
+                // the two buttons leave it alone
+                let help = warned(tr!("ui-options-hge-clouds-help"), tr!("ui-options-hge-clouds-experimental"));
+                cx.wide().experimental().choice(
+                    tr!("ui-options-hge-clouds"),
+                    &help,
+                    &field!(volumetric_clouds),
+                    &[
+                        (true, tr!("ui-options-hge-clouds-volumetric"), true),
+                        (false, tr!("ui-options-hge-clouds-flat"), false),
+                    ],
                 );
             });
             cx.group(tr!("common-interface"), |cx| {
@@ -461,18 +494,6 @@ pub fn page(cx: &mut Cx, tab: usize) {
                     tr!("ui-options-hge-use-bridge-help"),
                     &field!(use_bridge),
                 );
-                use crate::world::portals::Sources;
-                cx.combo(
-                    tr!("ui-options-hge-portal-sources"),
-                    tr!("ui-options-hge-portal-sources-help"),
-                    &field!(portal_sources),
-                    &[
-                        (Sources::Friends, tr!("ui-options-hge-portal-sources-friends")),
-                        (Sources::FriendsAndGroups, tr!("ui-options-hge-portal-sources-groups")),
-                        (Sources::Everyone, tr!("ui-options-hge-portal-sources-everyone")),
-                        (Sources::Nobody, tr!("ui-options-hge-portal-sources-nobody")),
-                    ],
-                );
             });
             cx.group(tr!("ui-options-hge-gaze"), |cx| {
                 cx.wide().choice(
@@ -488,10 +509,7 @@ pub fn page(cx: &mut Cx, tab: usize) {
             // the Legacy Viewer's until the human has tried it on the grid,
             // marked experimental meanwhile
             cx.group(tr!("ui-options-hge-movement"), |cx| {
-                let help = warned(
-                    tr!("ui-options-hge-own-motion-help"),
-                    tr!("ui-options-hge-own-motion-experimental"),
-                );
+                let help = warned(tr!("ui-options-hge-own-motion-help"), tr!("ui-options-hge-own-motion-experimental"));
                 cx.wide().experimental().choice(
                     tr!("ui-options-hge-own-motion"),
                     &help,
@@ -536,13 +554,41 @@ mod tests {
     }
 
     #[test]
-    fn the_two_buttons_set_the_colored_sky_ambient_too() {
+    fn the_hge_button_never_turns_on_the_experimental_rendering() {
         let mut s = Settings::default();
-        assert!(!s.colored_sky_ambient, "off by default");
         set_all(&mut s, Look::Hge);
-        assert!(s.colored_sky_ambient);
+        assert!(!s.water_effects.enabled, "only its own row turns HGE's water on");
+        assert!(!s.colored_sky_ambient, "only its own row turns the colored ambient on");
+        s.water_effects.enabled = true;
+        s.colored_sky_ambient = true;
+        set_all(&mut s, Look::Hge);
+        assert!(s.water_effects.enabled, "a water chosen on its own row stays");
+        assert!(s.colored_sky_ambient, "a colored ambient chosen on its own row stays");
         set_all(&mut s, Look::Legacy);
+        assert!(!s.water_effects.enabled);
         assert!(!s.colored_sky_ambient);
+    }
+
+    #[test]
+    fn the_two_buttons_leave_the_volumetric_clouds_as_set() {
+        let mut s = Settings::default();
+        assert!(!s.volumetric_clouds, "the Legacy Viewer's layer by default");
+        set_all(&mut s, Look::Hge);
+        assert!(!s.volumetric_clouds, "never switched on by the HGE button");
+        s.volumetric_clouds = true;
+        set_all(&mut s, Look::Legacy);
+        assert!(s.volumetric_clouds, "nor off by the Legacy one");
+        set_all(&mut s, Look::Hge);
+        assert!(s.volumetric_clouds);
+    }
+
+    #[test]
+    fn the_looks_set_the_chat_usernames() {
+        let mut s = Settings::default();
+        set_all(&mut s, Look::Legacy);
+        assert!(s.chat_show_usernames, "Firestorm's chat headers name the username");
+        set_all(&mut s, Look::Hge);
+        assert!(!s.chat_show_usernames, "the HGE look shows the display name alone");
     }
 
     #[test]
@@ -614,10 +660,7 @@ mod tests {
         assert!(!fresh.classic_about_land, "the HGE About Land is the default");
         assert!(!s.classic_search && !fresh.classic_search, "the HGE Search is the default");
         assert!(!s.classic_region_estate && !fresh.classic_region_estate);
-        assert!(
-            !s.classic_inventory && !fresh.classic_inventory,
-            "the HGE inventory is the default"
-        );
+        assert!(!s.classic_inventory && !fresh.classic_inventory, "the HGE inventory is the default");
         assert!(!s.classic_places && !fresh.classic_places, "HGE's Places is the default");
         assert_eq!(s.destinations_style, DestinationsStyle::Hge);
         assert_eq!(
@@ -637,10 +680,13 @@ mod tests {
         assert!(!s.classic_chat_lines && !fresh.classic_chat_lines, "the cards are the default");
         assert!(!s.classic_rez_effect && !fresh.classic_rez_effect, "the rez effect is the default");
         assert!(!s.classic_hover_tips && !fresh.classic_hover_tips, "HGE's tips are the default");
-        assert!(s.predict_own_motion, "HGE's movement");
+        assert!(!s.predict_own_motion, "the experimental movement is never a bulk choice");
         assert!(!fresh.predict_own_motion, "the Legacy movement until tried on the grid");
+        s.predict_own_motion = true;
+        set_all(&mut s, Look::Hge);
+        assert!(s.predict_own_motion, "a movement chosen on its own row stays");
         assert!(s.synchronize_animations, "the HGE bulk choice enables receipt clocks");
-        assert!(s.water_effects.enabled, "the explicit HGE bulk choice enables water effects");
+        assert!(!s.water_effects.enabled, "the experimental water is never a bulk choice");
         assert!(!fresh.water_effects.enabled, "enhanced water is disabled by default");
         assert!(!fresh.synchronize_animations, "Legacy animation timing is the default");
         assert!(s.plates_friends_only_full);
