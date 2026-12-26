@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloaterposer.cpp, newview/fsfloaterposer.h,
+//   newview/fsjointpose.h, newview/fsposeranimator.cpp
+//     Copyright (c) 2024 Angeldark Raymaker @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The poser's compact window, the default one (the title bar's button
 //! switches to the full window of `ui.rs`, and the choice is remembered):
 //! the subject (its picture opens the subject menu: you, your animesh and
@@ -255,6 +267,18 @@ impl Editor {
                 );
             }
             menu::separator(ui, p);
+            menu::section(ui, p, hge_i18n::text("poser-options-markers"));
+            // greyed while the eye hides them, as in the full window's settings
+            let shown = self.poser.armature_shown();
+            menu::toggle_if(
+                ui,
+                p,
+                "hand-click",
+                hge_i18n::text("poser-markers-hover"),
+                &mut self.poser.markers_hover,
+                shown,
+            );
+            menu::separator(ui, p);
             menu::section(ui, p, hge_i18n::text("poser-options-handles"));
             if menu::toggle(
                 ui,
@@ -289,19 +313,19 @@ impl Editor {
         let session = self.poser.sessions.get(&self.poser.subject);
         let enabled = session.is_some_and(|s| s.enabled);
         let count = session.map_or(0, |s| (0..rig.len()).filter(|b| s.edited(*b)).count());
-        let initials_of = |id: Uuid| subjects::subject_short_name(world, id);
+        let subject_initials = subjects::subject_short_name(world, &self.poser.subject_names, self.poser.subject);
         let mut others: Vec<(Uuid, String)> = self
             .poseable_others(world)
             .into_iter()
-            .map(|id| (id, subjects::subject_short_name(world, id)))
+            .map(|id| (id, subjects::subject_short_name(world, &self.poser.subject_names, id)))
             .collect();
         // you first, then by name
         others.sort_by(|a, b| (a.0 != world.agent_id, &a.1).cmp(&(b.0 != world.agent_id, &b.1)));
         // you are "You"; a resident by their display name alone
         let name = if self.poser.subject == world.agent_id {
-            subjects::subject_name(world, self.poser.subject)
+            subjects::subject_name(world, &self.poser.subject_names, self.poser.subject)
         } else {
-            subjects::subject_short_name(world, self.poser.subject)
+            subjects::subject_short_name(world, &self.poser.subject_names, self.poser.subject)
         };
         let now = ui.input(|i| i.time);
         // a profile picture is a resident's: an animesh (an object) has none,
@@ -334,7 +358,7 @@ impl Editor {
             let (rect, response) = ui.allocate_exact_size(egui::vec2(HEAD_DISC + 4.0 + nudge, HEAD_DISC + 4.0), Sense::click());
             let disc = egui::Rect::from_center_size(rect.center() + egui::vec2(nudge * 0.5, 0.0), egui::Vec2::splat(HEAD_DISC));
             let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&response));
-            widgets::avatar_disc(ui, p, disc, subject_pic.as_ref(), &initials_of(self.poser.subject), !enabled);
+            widgets::avatar_disc(ui, p, disc, subject_pic.as_ref(), &subject_initials, !enabled);
             let ring = if open || response.hovered() {
                 Some(p.ink.gamma_multiply(0.55))
             } else if enabled {
@@ -417,7 +441,7 @@ impl Editor {
                     if slot < pile.shown {
                         let (id, other) = &others[slot];
                         let posed = self.poser.sessions.get(id).is_some_and(|s| s.enabled);
-                        widgets::avatar_disc(ui, p, rect, other_pics[slot].as_ref(), &initials_of(*id), !posed);
+                        widgets::avatar_disc(ui, p, rect, other_pics[slot].as_ref(), other, !posed);
                         if response.hovered() {
                             ui.painter()
                                 .circle_stroke(rect.center(), OTHER_DISC * 0.5 + 1.0, Stroke::new(1.5, p.ink.gamma_multiply(0.7)));
@@ -564,8 +588,10 @@ impl Editor {
                 } else {
                     "poser-other-inner"
                 })
-            } else {
+            } else if self.poser.armature_shown() {
                 hge_i18n::text("poser-pick-joint")
+            } else {
+                hge_i18n::text("poser-pick-joint-hidden")
             };
             widgets::paint_elided(
                 ui,
@@ -698,43 +724,52 @@ impl Editor {
                 ) {
                     self.poser.gizmo = i == 0;
                 }
-                let values = [
-                    (hge_i18n::text("poser-values-total"), hge_i18n::text("poser-tip-values-total")),
-                    (
-                        hge_i18n::text("poser-values-change"),
-                        hge_i18n::text("poser-tip-values-change"),
-                    ),
-                ];
-                if let Some(i) = widgets::labelled_choice(
-                    ui,
-                    p,
-                    "values",
-                    hge_i18n::text("poser-values"),
-                    usize::from(self.poser.delta),
-                    &values,
-                ) {
-                    self.poser.delta = i == 1;
+                // Rotation and Position always show the change
+                // (`data::reference`); a size holds nothing of the animation
+                if self.poser.transform == 2 {
+                    let values = [
+                        (
+                            hge_i18n::text("poser-values-total"),
+                            hge_i18n::text("poser-tip-values-total-scale"),
+                        ),
+                        (
+                            hge_i18n::text("poser-values-change"),
+                            hge_i18n::text("poser-tip-values-change-scale"),
+                        ),
+                    ];
+                    if let Some(i) = widgets::labelled_choice(
+                        ui,
+                        p,
+                        "values",
+                        hge_i18n::text("poser-values"),
+                        usize::from(self.poser.delta),
+                        &values,
+                    ) {
+                        self.poser.delta = i == 1;
+                    }
                 }
                 ui.add_space(4.0);
                 // read after the header: Change counts another way
                 let Some(mut value) = self.joint_value(rig, frame, bone) else {
                     return;
                 };
-                let base_point = self
-                    .poser
-                    .sessions
-                    .get(&self.poser.subject)
-                    .filter(|_| self.poser.transform == 1)
-                    .map(|s| s.base.matrices(rig, frame.model)[bone].w_axis.truncate());
-                if self.axis_sliders(ui, p, &mut value, base_point) {
+                if self.axis_sliders(ui, p, &mut value, &rig.canonical_names[bone]) {
                     self.apply_joint_value(rig, frame, bone, value);
+                }
+                // the full window's Position switch: the joint alone, or its
+                // chain bending to follow (FSFloaterPoser's position mode)
+                if self.poser.transform == 1 {
+                    ui.add_space(4.0);
+                    widgets::switch_labeled(ui, p, &mut self.poser.move_joint_only, hge_i18n::tr!("poser-move-joint-only"))
+                        .on_hover_text(hge_i18n::text("poser-move-joint-only-hint"));
                 }
             });
     }
 
     /// Three clusters, one kind of control each, as Apple's toolbars group
-    /// theirs: picking on the left (switches: markers Always or On hover,
-    /// Ctrl + click body parts, the other avatars' hints), going back in the middle
+    /// theirs: picking on the left (switches: the eye that hides the whole
+    /// armature, as the full window's, then the two Ctrl + click choices,
+    /// which wait while it is hidden), going back in the middle
     /// (actions: undo, redo, reset), the files on the right (Save as a small
     /// form, Load the pose library, the upload). Under them Start / Stop
     /// alone across the window, the one main action, as a sheet's bottom
@@ -748,29 +783,26 @@ impl Editor {
             let gap = ((ui.available_width() - 3.0 * cluster_w) * 0.5).max(0.0);
             // picking: joints, Ctrl + click body parts, switching avatar
             widgets::button_track(ui, p, 3, BUTTON, |ui| {
-                let hover = self.poser.markers && self.poser.markers_hover;
-                // turned off in the full window (its eye): say so, a click
-                // brings them back
-                let (icon, tag) = if !self.poser.markers {
-                    ("eye-off", ("poser-tip-joints-off", "poser-tip-joints-off-detail"))
-                } else if hover {
-                    ("hand-click", ("poser-tip-joints-hover", "poser-tip-joints-hover-detail"))
+                // the full window's eye (`poser_ui`): the bones, the joints
+                // and the handles go in one click, to judge the pose or a
+                // photo without them; the hover choice is in the gear's menu
+                let shown = self.poser.armature_shown();
+                let (icon, tip) = if shown {
+                    ("eye-filled", hge_i18n::text("poser-markers-hide"))
                 } else {
-                    ("eye-filled", ("poser-tip-joints-always", "poser-tip-joints-always-detail"))
+                    ("eye-off", hge_i18n::text("poser-markers"))
                 };
-                if square(ui, p, icon, (hge_i18n::text(tag.0), hge_i18n::text(tag.1)), hover, true).clicked() {
-                    // hidden markers come back: the compact window poses with them
-                    self.poser.markers_hover = self.poser.markers && !self.poser.markers_hover;
-                    self.poser.markers = true;
+                if square(ui, p, icon, (tip, ""), shown, true).clicked() {
+                    self.poser.toggle_armature();
                 }
                 let on = self.poser.part_hints;
                 let tag = (hge_i18n::text("poser-tip-parts"), hge_i18n::text("poser-tip-parts-detail"));
-                if square(ui, p, "click-filled", tag, on, true).clicked() {
+                if square(ui, p, "click-filled", tag, on, shown).clicked() {
                     self.poser.part_hints = !on;
                 }
                 let hints = self.poser.avatar_hints;
                 let tag = (hge_i18n::text("poser-tip-switch"), hge_i18n::text("poser-tip-switch-detail"));
-                if square(ui, p, "users", tag, hints, true).clicked() {
+                if square(ui, p, "users", tag, hints, shown).clicked() {
                     self.poser.avatar_hints = !hints;
                 }
             });
@@ -791,11 +823,8 @@ impl Editor {
                 if square(ui, p, "arrow-forward-up", (hge_i18n::text("poser-redo"), ""), false, can_redo).clicked() {
                     history = Some(true);
                 }
-                if let Some(redo) = history
-                    && let Some(session) = self.poser.sessions.get_mut(&self.poser.subject)
-                {
-                    session.history(redo);
-                    self.refresh = true;
+                if let Some(redo) = history {
+                    self.step_history(rig, redo);
                 }
                 let whole = ui.input(|i| i.modifiers.shift);
                 let title = if whole {
@@ -982,7 +1011,7 @@ impl Editor {
                     );
                 });
             } else {
-                egui::ScrollArea::vertical()
+                crate::ui::scroll_area::ScrollArea::vertical()
                     .id_salt("poser-compact-library")
                     .max_height(280.0)
                     .show(ui, |ui| {
@@ -1023,6 +1052,10 @@ impl Editor {
             if menu::item(ui, p, "folder-filled", hge_i18n::text("poser-open-file")) {
                 load = Some(None);
             }
+            if menu::item(ui, p, "file-import", hge_i18n::text("poser-import-legacy")) {
+                self.poser.storage.job = Some(storage::Job::ImportLegacyFolder(None));
+                ui.close();
+            }
             if let Some(path) = load {
                 // another file loads whole, as the full window's Open file
                 let mode = if path.is_some() { self.poser.load_mode } else { LoadMode::All };
@@ -1032,3 +1065,6 @@ impl Editor {
         });
     }
 }
+
+#[cfg(test)]
+mod eye_tests;

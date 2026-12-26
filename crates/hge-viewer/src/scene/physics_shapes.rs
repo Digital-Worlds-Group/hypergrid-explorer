@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llphysicsshapebuilderutil.cpp, newview/llphysicsshapebuilderutil.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Selected collision geometry, following `renderOnePhysicsShape` and
 //! `LLPhysicsShapeBuilderUtil::determinePhysicsShape` (indra/newview,
 //! originally LGPL 2.1). Decode/triangulate on rayon, then draw on the GPU;
@@ -45,7 +56,7 @@ pub fn selection(tool: &crate::build::BuildTool, world: &World, settings: &crate
         .into_iter()
         .filter_map(|idx| {
             let object = world.objects.get(idx)?;
-            let kind = tool.physics.get(&object.key.local_id)?.shape_type;
+            let kind = tool.physics.get(&object.full_id)?.shape_type;
             (matches!(kind, 0 | 2)
                 && object.pcode == LL_PCODE_VOLUME
                 && object.extra.flexible.is_none()
@@ -414,6 +425,7 @@ mod tests {
             header,
             bytes: super::super::mesh_bytes::MeshBytes::whole(Arc::new(bytes)),
             skin: None,
+            skin_bad: false,
         }
     }
 
@@ -447,12 +459,13 @@ mod tests {
         tool.open_build(Tool::Edit);
         tool.click_select(&mut world, &settings, Some(idx), false);
         for id in [99620, 99621] {
-            tool.physics.insert(id, hge_net::build::PhysicsParams::default());
+            tool.physics
+                .insert(crate::demo::action_id(id), hge_net::build::PhysicsParams::default());
         }
         assert!(selection(&tool, &world, &settings).is_empty());
         settings.show_physics_shape = true;
         assert_eq!(selection(&tool, &world, &settings).len(), 2);
-        tool.physics.get_mut(&99621).unwrap().shape_type = 1;
+        tool.physics.get_mut(&crate::demo::action_id(99621)).unwrap().shape_type = 1;
         assert_eq!(selection(&tool, &world, &settings), [(idx, 0)]);
         tool.set_edit_linked(&mut world, &mut settings, true);
         assert_eq!(selection(&tool, &world, &settings), [(idx, 0)]);

@@ -118,7 +118,7 @@ fn row_threads(r: RowId) -> &'static [&'static str] {
     match r {
         RowId::Render => &["hge-render", "hge-render-finish", "hge-worker"],
         RowId::Textures => &["hge-jobs", "hge-pages", "hge-texcache", "hge-net"],
-        RowId::Meshes => &["hge-jobs", "hge-net"],
+        RowId::Meshes => &["hge-jobs", "hge-meshpack", "hge-net"],
         RowId::Avatars => &["main", "hge-worker"],
         RowId::Scene => &["main", "hge-worker", "hge-trash"],
         RowId::World => &["hge-net", "main"],
@@ -323,7 +323,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, m: &mut Monitor, s: &Snapshot
             ui.interact(r, ui.scope_id().with(("monitor-col-hint", i)), Sense::hover())
                 .on_hover_text(column_hint(*c));
         }
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("monitor-subsystems")
             .auto_shrink([false, false])
             .show(ui, |ui| {

@@ -1,11 +1,34 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   [Firestorm] newview/llfloaterenvironmentadjust.cpp,
+//   newview/llfloaterenvironmentadjust.h,
+//   newview/llpanelsnapshotinventory.cpp, newview/llpanelsnapshotpostcard.cpp
+//     Copyright (C) 2011, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Firestorm] newview/skins/default/xui/en/floater_snapshot.xml,
+//   newview/skins/default/xui/en/panel_snapshot_local.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+//     with changes by Beq Janus (FS:Beq, optional timestamps in names) and
+//     Liny Odell (FS:LO, folder kept between sessions)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The photo window, anchored on the right of the world (Firestorm's
 //! snapshot floater, floater_snapshot.xml / panel_snapshot_local.xml, laid
 //! out for photographers: preview with its guide, proportions and sizes in
 //! one click, file, what the image holds, focal length, latest photos), and
 //! the full-frame view: the interface gone but a small command strip, the
 //! world outside the photo's proportions darkened, a composition guide.
+//! The window also takes 360° panoramas (the format chip after the
+//! proportions): its settings follow, and its preview is the last panorama,
+//! in the panorama viewer (`ui/panorama.rs`).
 
 use super::widgets::{self, ActionKind, Floater};
+use crate::snapshot::capture_360::Quality;
 use crate::snapshot::inventory::TextureSize;
 use crate::snapshot::profile::ProfileSize;
 use crate::snapshot::{Aspect, FileFormat, Guide, Resolution, Settings};
@@ -21,12 +44,18 @@ pub const CLASSIC_WINDOW: &str = "photo_classic";
 /// thumbnail_placeholder, 420 x 420).
 const CLASSIC_PREVIEW: f32 = 420.0;
 const WIDTH: f32 = 340.0;
+/// The height an error may take under the shutter before it scrolls: four
+/// lines, so that many unreadable files imported at once never push the
+/// gallery out of the window.
+const ERROR_MAX_HEIGHT: f32 = 64.0;
 /// Focal lengths of the slider and its presets (mm, full frame).
 pub(crate) const FOCAL_RANGE: std::ops::RangeInclusive<f32> = 10.0..=135.0;
 const FOCAL_PRESETS: [f32; 5] = [24.0, 35.0, 50.0, 85.0, 135.0];
 
 #[derive(Default)]
 pub struct SnapshotUi {
+    /// The settings scroll to the depth of field once (the demo's).
+    pub reveal_dof: bool,
     /// The full-frame view instead of the interface.
     pub full_frame: bool,
     /// The photo is taken and shown still until saved or released.
@@ -44,12 +73,63 @@ pub struct SnapshotUi {
     /// The quick light, for the photo only (never saved), set in the
     /// viewfinder's light panel (`light_only`).
     pub light: crate::snapshot::light::PhotoLight,
+    /// The studio lights placed around the subject (never saved but in a
+    /// camera preset; they last until the logout).
+    pub placed: crate::snapshot::placed_lights::PlacedLights,
+    /// The choice of a studio spot's texture.
+    pub placed_texture: super::viewfinder::placed_lights::TexturePick,
     /// The free camera's switch and flight (never saved).
     pub free: crate::camera::free::FreeSettings,
     /// The looks editor's state (`ui::looks_editor`).
     pub looks: super::looks_editor::LooksUi,
     /// The user's 3D tables, by file name (`snapshot::luts`).
     pub lut_names: Vec<String>,
+    /// The slot of each look's catalogue picture (`snapshot::look_thumbs`).
+    pub thumbs: std::collections::HashMap<String, usize>,
+    /// The 360° format: the shutter takes a panorama. Not kept between
+    /// sessions, like the destination: Ctrl+` and the reel keep taking
+    /// ordinary photos.
+    pub pano: bool,
+    /// The destination before the 360° format took the disk (the profile and
+    /// the postcard have no panorama).
+    pano_restore: Option<Destination>,
+    /// The viewer of the last panorama, and the capture it was made for.
+    pano_view: Option<super::panorama::PanoView>,
+    pano_serial: u64,
+}
+
+impl SnapshotUi {
+    /// The size of the panorama the shutter will take: the quality's for the
+    /// disk, the texture's for the inventory.
+    pub fn pano_output(&self, s: &Settings) -> (u32, u32) {
+        match self.destination {
+            Destination::Inventory => crate::snapshot::capture_360::INVENTORY_OUTPUT,
+            _ => s.capture_360.quality.output(),
+        }
+    }
+
+    /// The 360° format on or off. Turning it on leaves the profile and the
+    /// postcard (they take no panorama) for the disk, and lets the frozen
+    /// photo go (it has no panorama): true when it was held, for the caller
+    /// to release it (`Action::Freeze(false)`). Turning it off gives the
+    /// destination back.
+    pub fn set_pano(&mut self, on: bool) -> bool {
+        if on == self.pano {
+            return false;
+        }
+        self.pano = on;
+        let mut released = false;
+        if on {
+            released = std::mem::take(&mut self.freeze);
+            if matches!(self.destination, Destination::Profile | Destination::Email) {
+                self.pano_restore = Some(self.destination);
+                self.destination = Destination::Disk;
+            }
+        } else if let Some(destination) = self.pano_restore.take() {
+            self.destination = destination;
+        }
+        released
+    }
 }
 
 /// Where a photo goes (Firestorm's snapshot panels; the profile feed
@@ -133,16 +213,24 @@ pub struct View<'a> {
     pub busy: Option<(f32, String)>,
     /// Last outcome: (text, is an error).
     pub message: Option<&'a (String, bool)>,
+    /// Which message it is (each one counted, the same text again included).
+    pub message_seq: u64,
     pub last_saved: Option<&'a Path>,
     pub gallery: &'a [(PathBuf, Option<egui::TextureHandle>)],
     /// The session's photos, shown instead of the folder's once there is
     /// one (None in the Legacy style).
     pub reel: Option<crate::ui::photo_reel::ReelView<'a>>,
-    pub folder: PathBuf,
+    /// The photos' folder, as shown.
+    pub folder: &'a str,
     /// The destination is the inventory.
     pub inventory: Option<InventoryView>,
     /// The message tells of a photo saved to the inventory ("Show").
     pub item_saved: bool,
+    /// The message is a notice (a refused dialog, an import), not a result:
+    /// no button of an earlier result beside it.
+    pub notice: bool,
+    /// That notice is a refused click: what to do is said in it.
+    pub refusal: bool,
     /// The destination is the profile feed.
     pub profile: Option<ProfileView>,
     /// The message tells of a post to the profile feed ("View").
@@ -151,14 +239,56 @@ pub struct View<'a> {
     pub email: Option<EmailView>,
     /// Preferences' exposure, under the photo's own.
     pub exposure: f32,
+    /// Preferences' shadow quality and ambient occlusion, under the
+    /// photo's own (`snapshot::light`).
+    pub shadow_quality: u8,
+    pub ambient_occlusion: u8,
+    /// The photo quality's boost is on: its levels are the most the photo
+    /// can choose (`snapshot::light::photo_level`).
+    pub quality_boost: bool,
     /// HDR and Emissive is on: without it no exposure applies, the row is
     /// greyed.
     pub hdr: bool,
+    /// Preferences' shadow softness and intensity, under the photo's own.
+    pub shadows: ShadowView,
+    /// Preferences' largest blur and quality, under the photo's own.
+    pub lens: LensView,
     pub env: EnvView<'a>,
     /// The key that brings the free camera back (Escape by default).
     pub back_key: Option<crate::keybinds::Binding>,
+    /// RLVa holds the view (`Rlva::camera_view_held`): the free camera
+    /// switch is greyed.
+    pub free_refused: bool,
     /// The photo quality is lowered to stay within the video memory.
     pub quality_reduced: bool,
+    /// The last 360° panorama made, for the 360° format's preview.
+    pub pano: Option<PanoShown>,
+}
+
+/// The panorama the 360° format shows.
+pub struct PanoShown {
+    pub image: std::sync::Arc<hge_render::preview::Image>,
+    /// Radians: where the viewer opens.
+    pub yaw: f32,
+    /// Which capture it is: a new one starts the viewer afresh.
+    pub serial: u64,
+}
+
+/// What the Light section shows of the sun's shadows: Preferences' values,
+/// and whether the soft shadows are on (the softness acts only then).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowView {
+    pub softness: f32,
+    pub intensity: f32,
+    pub soft: bool,
+}
+
+/// What the depth of field's rows show of Preferences' lens until the photo
+/// has its own (`PhotoDof::max_coc`, `quality`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LensView {
+    pub max_coc: f32,
+    pub quality: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -171,6 +301,8 @@ pub enum Action {
     OpenPhoto(PathBuf),
     /// Freeze frame switched (on: take it now).
     Freeze(bool),
+    /// "Turn to camera": the body turns once to face the camera.
+    TurnToCamera,
     /// A setting that changes the photo changed: the preview follows.
     Changed,
     /// The settings changed (saved, the preview unchanged).
@@ -243,6 +375,13 @@ impl SnapshotUi {
         if full {
             self.full_frame = true;
         }
+        // the enlarged panorama, over the whole window
+        if let (Some(pano), Some(shown)) = (&mut self.pano_view, &view.pano)
+            && self.pano
+            && *open
+        {
+            pano.show_full(ctx, p, egui::Id::unique("photo_panorama"), &shown.image);
+        }
         if !*open {
             self.full_frame = false;
             if self.freeze {
@@ -266,15 +405,17 @@ impl SnapshotUi {
     ) {
         ui.set_width(WIDTH - 24.0);
         ui.spacing_mut().item_spacing.y = 6.0;
-        if preview(ui, p, s, view) {
+        if self.pano {
+            self.pano_preview(ui, p, view);
+        } else if preview(ui, p, s, view) {
             out.push(Action::Refresh);
         }
 
         let before = s.clone();
         // the settings scroll between the preview and the shutter, which
         // stay in sight on a short screen
-        let room = (ui.ctx().content_rect().height() - 470.0).max(150.0);
-        egui::ScrollArea::vertical()
+        let room = (ui.ctx().content_rect().height() - 490.0).max(150.0);
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("photo_settings")
             .max_height(room)
             .show(ui, |ui| self.settings(ui, p, s, fov, default_fov, view, out));
@@ -302,7 +443,11 @@ impl SnapshotUi {
         ui.spacing_mut().item_spacing.y = 6.0;
         let before = s.clone();
         let freeze = self.freeze;
-        egui::ScrollArea::vertical()
+        // (the viewfinder is the preview of a photo; a panorama is shown here)
+        if self.pano {
+            self.pano_preview(ui, p, view);
+        }
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("photo_drawer")
             .max_height(room)
             .show(ui, |ui| self.settings(ui, p, s, fov, default_fov, view, out));
@@ -318,9 +463,46 @@ impl SnapshotUi {
     pub fn light_only(&mut self, ui: &mut egui::Ui, p: &Palette, view: &View, out: &mut Vec<Action>) {
         ui.spacing_mut().item_spacing.y = 6.0;
         let before = self.light;
-        light_rows(ui, p, &mut self.light, view.exposure, view.hdr, &view.env, out);
+        light_rows(
+            ui,
+            p,
+            &mut self.light,
+            (view.exposure, view.hdr, view.shadows),
+            &view.env,
+            Some(view),
+            out,
+        );
         if self.light != before && !out.contains(&Action::Changed) {
             out.push(Action::Changed);
+        }
+    }
+
+    /// The 360° format's preview: the last panorama in the panorama viewer
+    /// (2:1, the room's width), or a line telling to press the shutter.
+    fn pano_preview(&mut self, ui: &mut egui::Ui, p: &Palette, view: &View) {
+        let width = ui.available_width();
+        let size = Vec2::new(width, (width / 2.0).min(300.0));
+        match &view.pano {
+            Some(shown) => {
+                if self.pano_serial != shown.serial || self.pano_view.is_none() {
+                    self.pano_serial = shown.serial;
+                    self.pano_view = Some(super::panorama::PanoView::new(shown.yaw));
+                }
+                if let Some(pano) = &mut self.pano_view {
+                    pano.show(ui, p, egui::Id::unique("photo_panorama_view"), &shown.image, size);
+                }
+            }
+            None => {
+                let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+                ui.painter().rect_filled(rect, ui.visuals().window_corner_radius, p.field);
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    hge_i18n::tr!("photo-360-placeholder"),
+                    egui::FontId::proportional(12.0),
+                    p.muted,
+                );
+            }
         }
     }
 
@@ -404,13 +586,30 @@ impl SnapshotUi {
         });
         if let Some((fraction, what)) = &view.busy {
             widgets::progress(ui, p, "photo_progress", *fraction, ui.available_width(), what, None);
-        } else if let Some((text, error)) = view.message {
+        }
+        // under the progress too, a notice is said: a click refused meanwhile
+        // (a LUT import, its file dialog already open) is never silent. The
+        // outcome of an earlier photo waits for the end of the progress.
+        let message = view.message.filter(|_| !busy || view.notice);
+        if let Some((text, error)) = message.filter(|(_, error)| *error || view.refusal) {
+            // an error or a refusal has no button beside it: its reason
+            // wraps, never cut, and scrolls past a few lines (from its top:
+            // each message said, the same text again included, has its own
+            // place)
+            let color = if *error { p.danger } else { p.warn };
+            crate::ui::scroll_area::ScrollArea::vertical()
+                .id_salt(("photo_error", view.message_seq))
+                .max_height(ERROR_MAX_HEIGHT)
+                .show(ui, |ui| {
+                    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(color)).wrap())
+                });
+        } else if let Some((text, _)) = message {
             // the button on the right, the text cut before it (a long file
             // name never widens the window)
             let line = Vec2::new(ui.available_width(), 26.0);
             ui.allocate_ui_with_layout(line, egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let button = match () {
-                    _ if *error => None,
+                    _ if view.notice => None,
                     _ if view.item_saved => Some((hge_i18n::tr!("photo-show-in-inventory"), Action::ShowItem)),
                     _ if view.profile_posted => Some((hge_i18n::tr!("photo-profile-show"), Action::ShowProfile)),
                     _ => view
@@ -422,9 +621,8 @@ impl SnapshotUi {
                 {
                     out.push(action);
                 }
-                let color = if *error { p.danger } else { p.success };
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(color)).truncate());
+                    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(p.success)).truncate());
                 });
             });
         }
@@ -470,12 +668,14 @@ impl SnapshotUi {
             );
         }
         ui.label(RichText::new(hge_i18n::tr!("photo-email-message")).color(p.ink));
-        let mut message = egui::TextEdit::multiline(&mut form.message)
-            .hint_text(hge_i18n::tr!("photo-email-default-message"))
-            .char_limit(POSTCARD_MESSAGE_MAX)
-            .desired_rows(3)
-            .desired_width(f32::INFINITY)
-            .show(ui);
+        let mut message = crate::ui::widgets::text_edit_output(
+            ui,
+            egui::TextEdit::multiline(&mut form.message)
+                .hint_text(hge_i18n::tr!("photo-email-default-message"))
+                .char_limit(POSTCARD_MESSAGE_MAX)
+                .desired_rows(3)
+                .desired_width(f32::INFINITY),
+        );
         // spell checked, as panel_postcard_message.xml
         crate::ui::spelling::field(ui, p, &mut message, &mut form.message, false);
         row(ui, p, hge_i18n::tr!("photo-jpeg-quality"), None, |ui| {
@@ -517,7 +717,7 @@ impl SnapshotUi {
                 {
                     out.push(Action::Refresh);
                 }
-                egui::ScrollArea::vertical()
+                crate::ui::scroll_area::ScrollArea::vertical()
                     .id_salt("photo_settings_classic")
                     .max_height(CLASSIC_PREVIEW + 40.0)
                     .show(ui, |ui| self.settings(ui, p, s, fov, default_fov, view, out));
@@ -527,7 +727,9 @@ impl SnapshotUi {
             ui.vertical(|ui| {
                 ui.set_width(CLASSIC_PREVIEW);
                 ui.spacing_mut().item_spacing.y = 6.0;
-                if preview(ui, p, s, view) {
+                if self.pano {
+                    self.pano_preview(ui, p, view);
+                } else if preview(ui, p, s, view) {
                     out.push(Action::Refresh);
                 }
             });
@@ -552,23 +754,38 @@ impl SnapshotUi {
             ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
             for a in Aspect::ALL {
                 let label = a.short().unwrap_or(hge_i18n::tr!("photo-aspect-window"));
-                if chip(ui, p, label, None, s.aspect == a, true).clicked() {
+                // (a proportion chosen leaves the 360° format)
+                if chip(ui, p, label, None, s.aspect == a && !self.pano, true).clicked() {
                     s.set_aspect(a, view.window);
+                    if self.pano {
+                        self.set_pano(false);
+                        out.push(Action::Changed);
+                    }
                 }
             }
+            if chip(ui, p, hge_i18n::tr!("photo-format-360"), None, self.pano, true).clicked() {
+                if self.set_pano(!self.pano) {
+                    out.push(Action::Freeze(false));
+                }
+                out.push(Action::Changed);
+            }
         });
-
         section(ui, p, "dimensions", hge_i18n::tr!("photo-section-resolution"));
         match (&view.email, &view.inventory, &view.profile) {
             (Some(mail), _, _) => long_sides(ui, p, &mut s.postcard_size, mail.size),
             (None, _, Some(prof)) => long_sides(ui, p, &mut s.profile_size, prof.size),
+            (None, Some(_), None) if self.pano => {
+                let (w, h) = crate::snapshot::capture_360::INVENTORY_OUTPUT;
+                ui.label(RichText::new(hge_i18n::tr!("photo-360-inventory-size", width = w, height = h)).color(p.ink));
+            }
             (None, Some(inv), None) => texture_sizes(ui, p, s, inv),
+            (None, None, None) if self.pano => pano_qualities(ui, p, s),
             (None, None, None) => resolutions(ui, p, s, view),
         }
         // the photo quality lowered for the video memory (the switch is
         // further down, often out of sight): with how the photo is drawn
         if view.quality_reduced && s.quality {
-            ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("photo-quality-reduced")).size(11.5).color(p.warn)).wrap());
+            ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("photo-quality-capped")).size(11.5).color(p.warn)).wrap());
         }
 
         section(ui, p, "send-filled", hge_i18n::tr!("photo-section-destination"));
@@ -578,7 +795,10 @@ impl SnapshotUi {
             Destination::Profile => 2,
             Destination::Email => 3,
         };
-        if widgets::segmented(
+        // (a panorama goes to the disk or the inventory: the profile and the
+        // postcard are dimmed, with their reason)
+        let off = self.pano.then(|| hge_i18n::tr!("photo-not-in-360"));
+        if widgets::segmented_with_disabled(
             ui,
             p,
             &mut dest,
@@ -588,6 +808,7 @@ impl SnapshotUi {
                 (hge_i18n::tr!("photo-destination-profile"), true),
                 (hge_i18n::tr!("photo-destination-email"), true),
             ],
+            &[None, None, off, off],
         ) {
             self.destination = match dest {
                 1 => Destination::Inventory,
@@ -606,12 +827,14 @@ impl SnapshotUi {
                     ui.label(RichText::new(hge_i18n::tr!("photo-profile-not-ready")).color(p.muted));
                 }
                 ui.label(RichText::new(hge_i18n::tr!("photo-profile-caption")).color(p.ink));
-                let mut caption = egui::TextEdit::multiline(&mut self.caption)
-                    .hint_text(hge_i18n::tr!("photo-profile-caption-hint"))
-                    .char_limit(crate::snapshot::profile::MAX_CAPTION)
-                    .desired_rows(2)
-                    .desired_width(f32::INFINITY)
-                    .show(ui);
+                let mut caption = crate::ui::widgets::text_edit_output(
+                    ui,
+                    egui::TextEdit::multiline(&mut self.caption)
+                        .hint_text(hge_i18n::tr!("photo-profile-caption-hint"))
+                        .char_limit(crate::snapshot::profile::MAX_CAPTION)
+                        .desired_rows(2)
+                        .desired_width(f32::INFINITY),
+                );
                 // spell checked, as panel_snapshot_profile.xml
                 crate::ui::spelling::field(ui, p, &mut caption, &mut self.caption, false);
                 row(ui, p, hge_i18n::tr!("photo-profile-location"), None, |ui| {
@@ -625,6 +848,15 @@ impl SnapshotUi {
                     (true, None) => hge_i18n::tr!("photo-upload-cost-unknown").to_string(),
                 };
                 ui.label(RichText::new(cost).color(p.ink));
+            }
+            (None, None, None) if self.pano => {
+                // (the Legacy Viewer's 360° picture: a JPEG at quality 95 with its
+                // panorama XMP block)
+                row(ui, p, hge_i18n::tr!("photo-file-format"), None, |ui| {
+                    ui.label(RichText::new(hge_i18n::tr!("photo-360-format")).color(p.ink));
+                });
+                // (the 360° image takes its own name: the region and the time)
+                file_rows(ui, p, s, view, false, out);
             }
             (None, None, None) => {
                 row(ui, p, hge_i18n::tr!("photo-file-format"), None, |ui| {
@@ -640,75 +872,90 @@ impl SnapshotUi {
                         ui.add(egui::Slider::new(&mut s.jpeg_quality, 1..=100));
                     });
                 }
+                file_rows(ui, p, s, view, true, out);
             }
         }
 
         section(ui, p, "adjustments-horizontal-filled", hge_i18n::tr!("photo-section-in-image"));
-        let interface_possible = crate::snapshot::same_proportions(view.photo, view.window);
-        row(
-            ui,
-            p,
-            hge_i18n::tr!("photo-interface"),
-            (!interface_possible).then(|| hge_i18n::tr!("photo-interface-hint")),
-            |ui| {
-                let mut on = s.interface && interface_possible;
-                ui.add_enabled_ui(interface_possible, |ui| {
-                    if widgets::switch(ui, p, &mut on).changed() {
-                        s.interface = on;
-                    }
-                });
-            },
-        );
-        row(ui, p, hge_i18n::tr!("photo-huds"), None, |ui| {
-            widgets::switch(ui, p, &mut s.huds);
+        let pano = self.pano;
+        if pano {
+            row(ui, p, hge_i18n::tr!("capture-360-hide-avatars"), None, |ui| {
+                widgets::switch(ui, p, &mut s.capture_360.hide_avatars);
+            });
+            ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("photo-not-in-360")).size(11.0).color(p.muted)).wrap());
+        }
+        ui.add_enabled_ui(!pano, |ui| {
+            let interface_possible = crate::snapshot::same_proportions(view.photo, view.window);
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-interface"),
+                (!interface_possible && !pano).then(|| hge_i18n::tr!("photo-interface-hint")),
+                |ui| {
+                    let mut on = s.interface && interface_possible && !pano;
+                    ui.add_enabled_ui(interface_possible, |ui| {
+                        if widgets::switch(ui, p, &mut on).changed() {
+                            s.interface = on;
+                        }
+                    });
+                },
+            );
+            row(ui, p, hge_i18n::tr!("photo-huds"), None, |ui| {
+                widgets::switch(ui, p, &mut s.huds);
+            });
         });
-        row(
-            ui,
-            p,
-            hge_i18n::tr!("photo-quality"),
-            Some(hge_i18n::tr!("photo-quality-hint")),
-            |ui| {
-                widgets::switch(ui, p, &mut s.quality);
-            },
-        );
-        row(
-            ui,
-            p,
-            hge_i18n::tr!("photo-freeze"),
-            Some(hge_i18n::tr!("photo-freeze-hint")),
-            |ui| {
-                let mut on = self.freeze;
-                if widgets::switch(ui, p, &mut on).changed() {
-                    self.freeze = on;
-                    out.push(Action::Freeze(on));
-                }
-            },
-        );
-        row(
-            ui,
-            p,
-            hge_i18n::tr!("photo-freeze-world"),
-            Some(hge_i18n::tr!("photo-freeze-world-hint")),
-            |ui| {
-                widgets::switch(ui, p, &mut self.freeze_world);
-            },
-        );
-        row(
-            ui,
-            p,
-            hge_i18n::tr!("photo-auto-refresh"),
-            Some(hge_i18n::tr!("photo-auto-refresh-hint")),
-            |ui| {
-                widgets::switch(ui, p, &mut s.auto_refresh);
-            },
-        );
+        ui.add_enabled_ui(!pano, |ui| {
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-quality"),
+                Some(hge_i18n::tr!("photo-quality-hint")),
+                |ui| {
+                    widgets::switch(ui, p, &mut s.quality);
+                },
+            );
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-freeze"),
+                Some(hge_i18n::tr!("photo-freeze-hint")),
+                |ui| {
+                    let mut on = self.freeze;
+                    if widgets::switch(ui, p, &mut on).changed() {
+                        self.freeze = on;
+                        out.push(Action::Freeze(on));
+                    }
+                },
+            );
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-freeze-world"),
+                Some(hge_i18n::tr!("photo-freeze-world-hint")),
+                |ui| {
+                    widgets::switch(ui, p, &mut self.freeze_world);
+                },
+            );
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-auto-refresh"),
+                Some(hge_i18n::tr!("photo-auto-refresh-hint")),
+                |ui| {
+                    widgets::switch(ui, p, &mut s.auto_refresh);
+                },
+            );
+        });
 
         section(ui, p, "camera-filled", hge_i18n::tr!("photo-section-camera"));
-        if focal(ui, p, fov, default_fov) {
-            out.push(Action::Saved);
-        }
+        // (a 360° picture is six faces of 90°)
+        ui.add_enabled_ui(!self.pano, |ui| {
+            if focal(ui, p, fov, default_fov) {
+                out.push(Action::Saved);
+            }
+        });
         row(ui, p, hge_i18n::tr!("photo-free-camera"), None, |ui| {
-            widgets::switch(ui, p, &mut self.free.on);
+            ui.add_enabled_ui(!view.free_refused, |ui| widgets::switch(ui, p, &mut self.free.on));
         });
         free_camera_hint(ui, p, view.back_key.as_ref());
         if widgets::action_button(
@@ -724,49 +971,76 @@ impl SnapshotUi {
         {
             out.push(Action::Controls);
         }
+        row(
+            ui,
+            p,
+            hge_i18n::tr!("photo-look-at-camera"),
+            Some(hge_i18n::tr!("photo-look-at-camera-hint")),
+            |ui| {
+                widgets::switch(ui, p, &mut s.look_at_camera);
+            },
+        );
+        row(
+            ui,
+            p,
+            hge_i18n::tr!("photo-look-others"),
+            Some(hge_i18n::tr!("photo-look-others-hint")),
+            |ui| {
+                widgets::switch(ui, p, &mut s.look_at_camera_others);
+            },
+        );
+        ui.add_enabled_ui(s.look_at_camera || s.look_at_camera_others, |ui| {
+            row(
+                ui,
+                p,
+                hge_i18n::tr!("photo-look-intensity"),
+                Some(hge_i18n::tr!("photo-look-intensity-hint")),
+                |ui| {
+                    ui.spacing_mut().slider_width = 130.0;
+                    ui.add(egui::Slider::new(&mut s.look_intensity, 0..=100).suffix(" %"));
+                },
+            );
+        });
+        if widgets::action_button(
+            ui,
+            p,
+            "camera-selfie",
+            hge_i18n::tr!("photo-turn-to-camera"),
+            ActionKind::Flat,
+            Vec2::new(0.0, 26.0),
+        )
+        .on_hover_text(hge_i18n::tr!("photo-turn-to-camera-tip"))
+        .clicked()
+        {
+            out.push(Action::TurnToCamera);
+        }
+        row(ui, p, hge_i18n::tr!("photo-sound"), None, |ui| {
+            widgets::switch(ui, p, &mut s.sound);
+        });
 
+        let dof = ui.cursor();
         section(ui, p, "focus-centered", hge_i18n::tr!("photo-section-dof"));
-        dof_rows(ui, p, &mut s.dof);
+        ui.add_enabled_ui(!self.pano, |ui| dof_rows(ui, p, &mut s.dof, view.lens));
+        if std::mem::take(&mut self.reveal_dof) {
+            ui.scroll_to_rect(dof.with_max_y(ui.cursor().top()), Some(egui::Align::Center));
+        }
         // (the photo's light: the viewfinder dock's sun button, `light_only`)
 
         let filter = ui.cursor();
         section(ui, p, "color-filter", hge_i18n::tr!("photo-looks"));
+        let thumb = |id: &str| self.thumbs.get(id).copied();
         let opts = super::looks_editor::Options {
             list_height: 220.0,
+            height: None,
             compare: false,
             luts: &self.lut_names,
+            pano: self.pano,
+            thumb: &thumb,
         };
-        self.looks.show(ui, p, s, opts, out);
+        self.looks.show(ui, p, super::looks_editor::Stack::photo(s), opts, out);
         if std::mem::take(&mut self.looks.reveal) {
             ui.scroll_to_rect(filter.with_max_y(ui.cursor().top()), Some(egui::Align::Center));
         }
-
-        ui.add_space(2.0);
-        widgets::collapsing(ui, p, "photo_file", hge_i18n::tr!("photo-section-file"), false, |ui| {
-            row(ui, p, hge_i18n::tr!("photo-base-name"), None, |ui| {
-                ui.add(egui::TextEdit::singleline(&mut s.base_name).desired_width(150.0));
-            });
-            row(ui, p, hge_i18n::tr!("photo-timestamp"), None, |ui| {
-                widgets::switch(ui, p, &mut s.timestamp_names);
-            });
-            row(
-                ui,
-                p,
-                hge_i18n::tr!("photo-folder"),
-                Some(&view.folder.display().to_string()),
-                |ui| {
-                    if widgets::flat_button(ui, p, hge_i18n::tr!("photo-folder-change")).clicked() {
-                        out.push(Action::ChooseFolder);
-                    }
-                },
-            );
-            row(ui, p, hge_i18n::tr!("photo-remember-folder"), None, |ui| {
-                widgets::switch(ui, p, &mut s.remember_folder);
-            });
-            row(ui, p, hge_i18n::tr!("photo-sound"), None, |ui| {
-                widgets::switch(ui, p, &mut s.sound);
-            });
-        });
     }
 
     /// The warning before "Photo quality" is first turned on: it raises
@@ -784,7 +1058,7 @@ impl SnapshotUi {
                     .color(p.ink),
             );
             ui.add_space(8.0);
-            ui.label(hge_i18n::tr!("photo-quality-warning-text"));
+            crate::ui::widgets::dialog_text(ui, hge_i18n::tr!("photo-quality-warning-text"));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let ok = hge_i18n::tr!("photo-quality-warning-ok");
@@ -815,7 +1089,7 @@ impl SnapshotUi {
                 ui.set_width(350.0);
                 ui.label(RichText::new(hge_i18n::tr!("photo-confirm-title")).size(17.0).color(p.ink));
                 ui.add_space(8.0);
-                ui.label(hge_i18n::tr!("photo-confirm-text", cost = cost));
+                crate::ui::widgets::dialog_text(ui, hge_i18n::tr!("photo-confirm-text", cost = cost));
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     let ok = hge_i18n::tr!("photo-confirm-ok", cost = cost);
@@ -967,6 +1241,31 @@ impl SnapshotUi {
     }
 }
 
+/// The 360° panorama's qualities: the side of the six faces, and the
+/// panorama they make (four faces across).
+fn pano_qualities(ui: &mut egui::Ui, p: &Palette, s: &mut Settings) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
+        for q in Quality::ALL {
+            let sub = q.output().0.to_string();
+            if chip(
+                ui,
+                p,
+                hge_i18n::text(q.label_key()),
+                Some(&sub),
+                s.capture_360.quality == q,
+                true,
+            )
+            .clicked()
+            {
+                s.capture_360.quality = q;
+            }
+        }
+    });
+    let (w, h) = s.capture_360.quality.output();
+    ui.label(RichText::new(hge_i18n::tr!("photo-360-output", width = w, height = h)).color(p.ink));
+}
+
 /// The disk's sizes: presets, the window's, or typed, with how the photo
 /// is drawn.
 fn resolutions(ui: &mut egui::Ui, p: &Palette, s: &mut Settings, view: &View) {
@@ -1014,10 +1313,83 @@ fn resolutions(ui: &mut egui::Ui, p: &Palette, s: &mut Settings, view: &View) {
     });
 }
 
-/// The window's depth of field (the mockup's card): on, aperture, focus by
-/// click, pointer or a distance set by hand. It drives the view's effect
-/// while the window is open; Preferences › Graphics keeps its own.
-fn dof_rows(ui: &mut egui::Ui, p: &Palette, d: &mut crate::dof::PhotoDof) {
+/// The photo's aperture on a slider, the same here and in Phototools: by
+/// hundredths under f/1, where a tenth is half a stop.
+pub(crate) fn aperture_slider(f: &mut f32) -> egui::Slider<'_> {
+    let decimals = if *f < 1.0 { 2 } else { 1 };
+    egui::Slider::new(f, crate::dof::PHOTO_F_NUMBER)
+        .logarithmic(true)
+        .prefix("f/")
+        .fixed_decimals(decimals)
+        .clamping(egui::SliderClamping::Edits)
+        .custom_parser(hge_i18n::parse_number)
+}
+
+/// The photo's largest blur (pixels at the window's height) on a slider.
+pub(crate) fn largest_blur_slider(px: &mut f32) -> egui::Slider<'_> {
+    egui::Slider::new(px, crate::dof::MAX_COC)
+        .suffix(" px")
+        .fixed_decimals(1)
+        .clamping(egui::SliderClamping::Edits)
+        .custom_parser(hge_i18n::parse_number)
+}
+
+/// The quality of the photo's blur on a slider.
+pub(crate) fn blur_quality_slider(quality: &mut f32) -> egui::Slider<'_> {
+    egui::Slider::new(quality, crate::dof::QUALITY)
+        .fixed_decimals(2)
+        .clamping(egui::SliderClamping::Edits)
+        .custom_parser(hge_i18n::parse_number)
+}
+
+/// A value that is the photo's own once moved (`own`), Preferences'
+/// (`base`) until then: its slider, and the button that gives Preferences'
+/// back.
+pub(crate) fn own_slider(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    own: &mut Option<f32>,
+    base: f32,
+    reset: &str,
+    slider: impl for<'a> FnOnce(&'a mut f32) -> egui::Slider<'a>,
+) {
+    // (shown, Preferences' value must not turn into the photo's own)
+    let mut value = own.unwrap_or(base);
+    if ui.add(slider(&mut value)).changed() {
+        *own = Some(value);
+    }
+    if widgets::icon_button(ui, p, "restore", reset, own.is_some()) {
+        *own = None;
+    }
+}
+
+/// A row of the lens: its label (`tip` on hover), then its slider, as wide
+/// as the rest of the line allows with `after` points kept for what
+/// follows it: the wider it is, the finer the aperture turns.
+fn lens_row(ui: &mut egui::Ui, p: &Palette, label: &str, tip: &str, after: f32, control: impl FnOnce(&mut egui::Ui)) {
+    ui.horizontal(|ui| {
+        let label_w = ui.available_width() * 0.32;
+        let left = ui.cursor().left();
+        let text = widgets::elided_label(ui, RichText::new(label).color(p.ink), label_w);
+        let shown = ui.add(text);
+        if !tip.is_empty() {
+            shown.on_hover_text(tip);
+        }
+        ui.add_space((left + label_w - ui.cursor().left()).max(0.0));
+        // (the value's box, as wide on every row, then what follows)
+        ui.spacing_mut().interact_size.x = 70.0;
+        ui.spacing_mut().slider_width = (ui.available_width() - 82.0 - after).max(60.0);
+        control(ui);
+    });
+}
+
+/// The window's depth of field (the mockup's card): on, aperture, largest
+/// blur and quality, focus by click, pointer or a distance set by hand. It
+/// drives the view's effect while the window is open; Preferences ›
+/// Graphics keeps its own. The largest blur (CameraMaxCoF, "Circle of
+/// Confusion" in Black Dragon) and the quality (CameraDoFResScale) are
+/// Preferences' (`base`) until moved here.
+fn dof_rows(ui: &mut egui::Ui, p: &Palette, d: &mut crate::dof::PhotoDof, base: LensView) {
     use crate::dof::PhotoFocus;
     row(
         ui,
@@ -1029,20 +1401,27 @@ fn dof_rows(ui: &mut egui::Ui, p: &Palette, d: &mut crate::dof::PhotoDof) {
         },
     );
     ui.add_enabled_ui(d.enabled, |ui| {
-        row(ui, p, hge_i18n::tr!("photo-dof-aperture"), None, |ui| {
-            // the slider, then its value, like the focal length's
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.spacing_mut().slider_width = (ui.available_width() - 72.0).max(60.0);
-                ui.add(
-                    egui::Slider::new(&mut d.f_number, 1.0..=22.0)
-                        .logarithmic(true)
-                        .prefix("f/")
-                        .fixed_decimals(1)
-                        .clamping(egui::SliderClamping::Edits)
-                        .custom_parser(hge_i18n::parse_number),
-                );
-            });
+        lens_row(ui, p, hge_i18n::tr!("photo-dof-aperture"), "", 0.0, |ui| {
+            ui.add(aperture_slider(&mut d.f_number));
         });
+        const RESET_W: f32 = 30.0;
+        let reset = hge_i18n::tr!("photo-light-shadow-reset");
+        lens_row(
+            ui,
+            p,
+            hge_i18n::tr!("ui-options-dof-max-blur"),
+            hge_i18n::tr!("ui-options-dof-max-blur-help"),
+            RESET_W,
+            |ui| own_slider(ui, p, &mut d.max_coc, base.max_coc, reset, largest_blur_slider),
+        );
+        lens_row(
+            ui,
+            p,
+            hge_i18n::tr!("ui-options-dof-quality"),
+            hge_i18n::tr!("ui-options-dof-quality-help"),
+            RESET_W,
+            |ui| own_slider(ui, p, &mut d.quality, base.quality, reset, blur_quality_slider),
+        );
         row(ui, p, hge_i18n::tr!("photo-dof-focus"), None, |ui| {
             let modes = [PhotoFocus::Click, PhotoFocus::Pointer, PhotoFocus::Manual];
             let mut i = modes.iter().position(|m| *m == d.focus).unwrap_or(0);
@@ -1056,41 +1435,82 @@ fn dof_rows(ui: &mut egui::Ui, p: &Palette, d: &mut crate::dof::PhotoDof) {
             }
         });
         if d.focus == PhotoFocus::Manual {
-            row(ui, p, hge_i18n::tr!("photo-dof-distance"), None, |ui| {
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.spacing_mut().slider_width = (ui.available_width() - 72.0).max(60.0);
-                    ui.add(
-                        egui::Slider::new(&mut d.distance, 0.3..=200.0)
-                            .logarithmic(true)
-                            .suffix(" m")
-                            .fixed_decimals(1)
-                            .clamping(egui::SliderClamping::Edits)
-                            .custom_parser(hge_i18n::parse_number),
-                    );
-                });
+            lens_row(ui, p, hge_i18n::tr!("photo-dof-distance"), "", 0.0, |ui| {
+                ui.add(
+                    egui::Slider::new(&mut d.distance, 0.3..=200.0)
+                        .logarithmic(true)
+                        .suffix(" m")
+                        .fixed_decimals(1)
+                        .clamping(egui::SliderClamping::Edits)
+                        .custom_parser(hge_i18n::parse_number),
+                );
             });
         }
     });
 }
 
-/// The photo's quick light (Phototools' Quick Environments, the sky, water
-/// and day cycle lists of its Env tab, Pause Clouds, Attached Lights and
-/// Exposure, and the sun of "Personal lighting"), for the photo only: closing
-/// the photo mode gives the user's own back, unless "Keep this
-/// light".
+/// A level of the photo's (shadows, occlusion) on Preferences' stepped
+/// slider: Preferences' `current` until one is chosen; under the photo
+/// quality's boost, never past it.
+pub(crate) fn quality_slider(ui: &mut egui::Ui, p: &Palette, value: &mut Option<u8>, current: u8, boost: bool, labels: &[&str]) {
+    use crate::snapshot::light::photo_level;
+    ui.horizontal(|ui| {
+        let mut level = photo_level(true, *value, current, boost);
+        if super::options::stepped(ui, p, &mut level, labels) {
+            *value = Some(photo_level(true, Some(level), current, boost));
+        }
+    });
+}
+
+/// The photo's quick light (the time of day, the sky, water and day cycle
+/// lists, Pause Clouds, Attached Lights, Exposure, and the sun of
+/// "Personal lighting"). Closing the photo mode gives the user's own back,
+/// unless "Keep this light", except Pause Clouds, a switch of the session
+/// that Phototools shares.
 fn light_rows(
     ui: &mut egui::Ui,
     p: &Palette,
     l: &mut crate::snapshot::light::PhotoLight,
-    exposure: f32,
-    hdr: bool,
+    (exposure, hdr, shadows): (f32, bool, ShadowView),
     env: &EnvView,
+    quality: Option<&View>,
     out: &mut Vec<Action>,
 ) {
-    use crate::snapshot::light::EXPOSURE;
+    use crate::snapshot::light::{EXPOSURE, SHADOW_INTENSITY, SHADOW_SOFTNESS};
     ui.add_enabled_ui(!env.locked, |ui| env_rows(ui, p, l, env))
         .response
         .on_disabled_hover_text(hge_i18n::tr!("rlva-blocked"));
+    if let Some(view) = quality {
+        use hge_i18n::tr;
+        ui.add_enabled_ui(view.busy.is_none(), |ui| {
+            row(ui, p, tr!("ui-options-shadow-quality"), None, |ui| {
+                quality_slider(
+                    ui,
+                    p,
+                    &mut l.shadow_quality,
+                    view.shadow_quality,
+                    view.quality_boost,
+                    &[
+                        tr!("ui-options-disabled-2"),
+                        tr!("ui-options-low"),
+                        tr!("common-medium"),
+                        tr!("ui-options-high"),
+                        tr!("ui-options-ultra"),
+                    ],
+                );
+            });
+            row(ui, p, tr!("ui-options-ambient-occlusion"), None, |ui| {
+                quality_slider(
+                    ui,
+                    p,
+                    &mut l.ambient_occlusion,
+                    view.ambient_occlusion,
+                    view.quality_boost,
+                    &[tr!("ui-options-disabled"), tr!("ui-options-low"), tr!("ui-options-high")],
+                );
+            });
+        });
+    }
     row(ui, p, hge_i18n::tr!("photo-light-exposure"), None, |ui| {
         // (no exposure without HDR: LLPipeline::gammaCorrect)
         ui.add_enabled_ui(hdr, |ui| {
@@ -1120,6 +1540,31 @@ fn light_rows(
         })
         .response
         .on_disabled_hover_text(hge_i18n::tr!("ui-options-needs-hdr-emissive"));
+    });
+    // (the softness acts with the soft shadows only: greyed otherwise)
+    row(ui, p, hge_i18n::tr!("photo-light-shadow-softness"), None, |ui| {
+        ui.add_enabled_ui(shadows.soft, |ui| {
+            shadow_slider(
+                ui,
+                p,
+                &mut l.shadow_softness,
+                shadows.softness,
+                SHADOW_SOFTNESS,
+                hge_i18n::tr!("photo-light-shadow-reset"),
+            )
+        })
+        .response
+        .on_disabled_hover_text(hge_i18n::tr!("ui-options-shadow-softness-needs-soft"));
+    });
+    row(ui, p, hge_i18n::tr!("photo-light-shadow-intensity"), None, |ui| {
+        shadow_slider(
+            ui,
+            p,
+            &mut l.shadow_intensity,
+            shadows.intensity,
+            SHADOW_INTENSITY,
+            hge_i18n::tr!("photo-light-shadow-reset"),
+        );
     });
     row(
         ui,
@@ -1156,13 +1601,28 @@ fn light_rows(
     });
 }
 
+/// A slider of the Light section for a value that is the photo's own once
+/// moved (`own`), Preferences' (`base`) until then, with the restore button
+/// of the exposure row.
+fn shadow_slider(ui: &mut egui::Ui, p: &Palette, own: &mut Option<f32>, base: f32, range: std::ops::RangeInclusive<f32>, reset: &str) {
+    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.spacing_mut().slider_width = (ui.available_width() - 130.0).max(40.0);
+        own_slider(ui, p, own, base, reset, |value| {
+            egui::Slider::new(value, range)
+                .fixed_decimals(2)
+                .clamping(egui::SliderClamping::Edits)
+                .custom_parser(hge_i18n::parse_number)
+        });
+    });
+}
+
 /// Width of a list's label in the Light section.
 const ENV_LABEL_W: f32 = 86.0;
 
 /// The photo's time of day, sky, water, day cycle and sun over the
 /// environment shown (`world::eep_photo`); each row's restore button gives
 /// the user's own back.
-fn env_rows(ui: &mut egui::Ui, p: &Palette, l: &mut crate::snapshot::light::PhotoLight, env: &EnvView) {
+pub(crate) fn env_rows(ui: &mut egui::Ui, p: &Palette, l: &mut crate::snapshot::light::PhotoLight, env: &EnvView) {
     use crate::world::env_select::SettingsKind;
     ui.label(RichText::new(hge_i18n::tr!("photo-light-time")).color(p.ink));
     ui.horizontal_wrapped(|ui| {
@@ -1216,7 +1676,13 @@ fn env_rows(ui: &mut egui::Ui, p: &Palette, l: &mut crate::snapshot::light::Phot
             // the two arrows and the restore button after the list
             let gap = ui.spacing().item_spacing.x;
             let width = (ui.available_width() - 3.0 * (20.0 + gap) - 12.0).max(60.0);
-            if let Some(id) = super::environment::settings_list(ui, p, env.catalog, kind, shown, ("photo_env_list", kind as u8), width) {
+            // "Shared environment" stays a state label here: the photo's
+            // reset (the ↺ after the list) returns to the user's own
+            // environment, which need not be the shared one
+            let salt = ("photo_env_list", kind as u8);
+            if let Some(super::environment::ListPick::Item(id)) =
+                super::environment::settings_list(ui, p, env.catalog, kind, shown, salt, width, false)
+            {
                 l.env.pick(kind, Some(id));
             }
             let own = l.env.of(kind).is_some() || (kind == SettingsKind::Sky && l.env.time.is_some());
@@ -1296,12 +1762,14 @@ fn strip_aperture(ui: &mut egui::Ui, p: &Palette, d: &mut crate::dof::PhotoDof) 
     }
     ui.add_enabled_ui(d.enabled, |ui| {
         ui.label(RichText::new(hge_i18n::tr!("photo-dof-aperture")).size(12.0).color(p.muted));
+        // (a hundredth of the value a point: as fine wide open as closed)
+        let (speed, decimals) = (d.f_number * 0.01, if d.f_number < 1.0 { 2 } else { 1 });
         ui.add(
             egui::DragValue::new(&mut d.f_number)
-                .range(1.0..=22.0)
-                .speed(0.05)
+                .range(crate::dof::PHOTO_F_NUMBER)
+                .speed(speed)
                 .prefix("f/")
-                .fixed_decimals(1),
+                .fixed_decimals(decimals),
         );
     });
 }
@@ -1639,9 +2107,45 @@ fn icon_image(ui: &mut egui::Ui, icon: &str, side: f32, tint: Color32) {
     }
 }
 
+/// The file rows of the Disk destination, under the destination rather
+/// than in a section of their own at the end of the settings (#5870): the
+/// folder and name options sit with saving to the computer, as in
+/// Firestorm's panel_snapshot_local.xml ("Persist location and filename",
+/// "Include date/time in filename"). The folder's own row, with Change… and
+/// Open the folder, is HGE's: Firestorm asks for it in Save As….
+/// Alchemy keeps the Second Life viewer's panel_snapshot_local.xml, without
+/// these two options: Firestorm followed.
+/// `names`: the file name and the date in it, which the 360° image does not
+/// take (`app::capture_360`, the region and the time).
+fn file_rows(ui: &mut egui::Ui, p: &Palette, s: &mut Settings, view: &View, names: bool, out: &mut Vec<Action>) {
+    row(ui, p, hge_i18n::tr!("photo-folder"), Some(view.folder), |ui| {
+        if widgets::action_button(ui, p, "folder-open-filled", "", ActionKind::Flat, Vec2::new(30.0, 26.0))
+            .on_hover_text(hge_i18n::tr!("photo-open-folder"))
+            .clicked()
+        {
+            out.push(Action::OpenFolder);
+        }
+        if widgets::flat_button(ui, p, hge_i18n::tr!("photo-folder-change")).clicked() {
+            out.push(Action::ChooseFolder);
+        }
+    });
+    row(ui, p, hge_i18n::tr!("photo-remember-folder"), None, |ui| {
+        widgets::switch(ui, p, &mut s.remember_folder);
+    });
+    if !names {
+        return;
+    }
+    row(ui, p, hge_i18n::tr!("photo-base-name"), None, |ui| {
+        ui.add(egui::TextEdit::singleline(&mut s.base_name).desired_width(150.0));
+    });
+    row(ui, p, hge_i18n::tr!("photo-timestamp"), None, |ui| {
+        widgets::switch(ui, p, &mut s.timestamp_names);
+    });
+}
+
 /// A setting: its label (and a hint under it) on the left, its control on
 /// the right.
-fn row(ui: &mut egui::Ui, p: &Palette, label: &str, hint: Option<&str>, control: impl FnOnce(&mut egui::Ui)) {
+pub(crate) fn row(ui: &mut egui::Ui, p: &Palette, label: &str, hint: Option<&str>, control: impl FnOnce(&mut egui::Ui)) {
     ui.horizontal(|ui| {
         let width = ui.available_width();
         ui.vertical(|ui| {
@@ -1712,6 +2216,379 @@ fn shutter(ui: &mut egui::Ui, p: &Palette) -> egui::Response {
 mod tests {
     use super::*;
 
+    /// The 360° format leaves the profile and the postcard (no panorama) for
+    /// the disk, gives the destination back, and lets a held photo go.
+    #[test]
+    fn the_360_format_takes_the_disk_and_gives_the_destination_back() {
+        for destination in [Destination::Profile, Destination::Email] {
+            let mut ui = SnapshotUi {
+                destination,
+                ..Default::default()
+            };
+            assert!(!ui.set_pano(true));
+            assert_eq!(ui.destination, Destination::Disk);
+            assert!(!ui.set_pano(true), "already on: nothing changes");
+            ui.set_pano(false);
+            assert_eq!(ui.destination, destination);
+        }
+        // the inventory is kept, and a frozen photo is released (true)
+        let mut ui = SnapshotUi {
+            destination: Destination::Inventory,
+            freeze: true,
+            ..Default::default()
+        };
+        assert!(ui.set_pano(true));
+        assert!(!ui.freeze);
+        assert_eq!(ui.destination, Destination::Inventory);
+        ui.set_pano(false);
+        assert_eq!(ui.destination, Destination::Inventory);
+    }
+
+    fn test_view<'a>(catalog: &'a crate::world::env_select::SettingsCatalog) -> View<'a> {
+        View {
+            window: (1280, 720),
+            photo: (1280, 720),
+            tiles: 1,
+            preview: None,
+            busy: None,
+            message: None,
+            message_seq: 0,
+            last_saved: None,
+            gallery: &[],
+            reel: None,
+            folder: "",
+            inventory: None,
+            item_saved: false,
+            notice: false,
+            refusal: false,
+            profile: None,
+            profile_posted: false,
+            email: None,
+            exposure: 0.0,
+            shadow_quality: 0,
+            ambient_occlusion: 0,
+            quality_boost: false,
+            hdr: true,
+            shadows: ShadowView {
+                softness: 0.25,
+                intensity: 1.0,
+                soft: false,
+            },
+            lens: LensView {
+                max_coc: 10.0,
+                quality: 0.7,
+            },
+            env: EnvView {
+                catalog,
+                own: crate::world::eep_env::LocalView::SHARED,
+                sun: (0.0, 45.0),
+                locked: false,
+                loading: false,
+            },
+            back_key: None,
+            free_refused: false,
+            quality_reduced: false,
+            pano: None,
+        }
+    }
+
+    /// The viewfinder's drawer in the 360° format (its settings, the
+    /// panorama above them, the shutter's row under them) keeps its size at
+    /// every scale; hosted in a window here, which measures it.
+    #[test]
+    fn the_viewfinder_drawer_in_360_keeps_its_size() {
+        widgets::steady_tests::assert_window_steady(
+            "drawer-360-test",
+            &[Vec2::new(340.0, 640.0)],
+            hge_i18n::tr!("photo-take"),
+            || {
+                let mut ui = SnapshotUi::default();
+                ui.set_pano(true);
+                (ui, Settings::default(), crate::camera::DEFAULT_FOV)
+            },
+            |(panel, settings, fov), ctx, p| {
+                let catalog = crate::world::env_select::SettingsCatalog::default();
+                let view = test_view(&catalog);
+                let mut open = true;
+                Floater::new("drawer-360-test", "Drawer", Pos2::new(40.0, 40.0), Vec2::new(340.0, 640.0))
+                    .fixed()
+                    .auto_height()
+                    .show(ctx, p, &mut open, |ui| {
+                        // (the viewfinder's drawer is 316 points wide)
+                        ui.set_width(316.0);
+                        let mut out = Vec::new();
+                        panel.drawer(ui, p, settings, fov, crate::camera::DEFAULT_FOV, &view, 300.0, &mut out);
+                    });
+            },
+        );
+    }
+
+    /// The first place along the row labelled `label` where a click changes
+    /// `start`, and what it makes of it (None: nowhere).
+    fn click_along(label: &str, start: &crate::dof::PhotoDof, base: LensView) -> Option<crate::dof::PhotoDof> {
+        clicks_along(label, start, base).into_iter().find(|d| d != start)
+    }
+
+    /// What a click makes of `start` at each place along the row labelled
+    /// `label` of the depth of field's rows.
+    fn clicks_along(label: &str, start: &crate::dof::PhotoDof, base: LensView) -> Vec<crate::dof::PhotoDof> {
+        use crate::ui::widgets::elide_tests::Frames;
+        let p = crate::theme::Theme::default().palette();
+        let mut out = Vec::new();
+        for x in (8..(WIDTH as i32 - 36)).step_by(6) {
+            let mut d = start.clone();
+            let mut frames = Frames::new();
+            let mut draw = |ui: &mut egui::Ui| {
+                ui.set_width(WIDTH - 36.0);
+                dof_rows(ui, &p, &mut d, base);
+            };
+            frames.run(Vec::new(), &mut draw);
+            let texts = frames.run(Vec::new(), &mut draw);
+            let Some(row) = texts.iter().find(|t| t.source == label).map(|t| t.rect) else {
+                panic!("no row labelled {label}");
+            };
+            frames.click(egui::pos2(x as f32, row.center().y), &mut draw);
+            out.push(d);
+        }
+        out
+    }
+
+    /// The photo window's depth of field has the largest blur and the
+    /// quality: Preferences' until moved, then the photo's own, and
+    /// Preferences' again from the button beside each.
+    #[test]
+    fn the_largest_blur_and_the_quality_are_the_photos_once_moved() {
+        use crate::dof::PhotoDof;
+        let base = LensView {
+            max_coc: 10.0,
+            quality: 0.7,
+        };
+        let start = PhotoDof::default();
+        let blur = hge_i18n::tr!("ui-options-dof-max-blur");
+        let moved = click_along(blur, &start, base).expect("the largest blur is changed by a click on its row");
+        let own = moved.max_coc.expect("the photo's own blur");
+        assert!((1.0..=64.0).contains(&own) && own != base.max_coc);
+        assert_eq!(
+            PhotoDof {
+                max_coc: None,
+                ..moved.clone()
+            },
+            start,
+            "only the largest blur"
+        );
+        assert!(
+            clicks_along(blur, &moved, base).contains(&start),
+            "a button gives Preferences' blur back"
+        );
+
+        let quality = hge_i18n::tr!("ui-options-dof-quality");
+        let moved = click_along(quality, &start, base).expect("the quality is changed by a click on its row");
+        let own = moved.quality.expect("the photo's own quality");
+        assert!((0.25..=1.0).contains(&own) && own != base.quality);
+        assert_eq!(
+            PhotoDof {
+                quality: None,
+                ..moved.clone()
+            },
+            start,
+            "only the quality"
+        );
+        assert!(
+            clicks_along(quality, &moved, base).contains(&start),
+            "a button gives Preferences' quality back"
+        );
+    }
+
+    /// The aperture's slider reaches the whole lens, f/0.5 to f/128.
+    #[test]
+    fn the_aperture_slider_reaches_both_ends_of_the_lens() {
+        let base = LensView {
+            max_coc: 10.0,
+            quality: 0.7,
+        };
+        let start = crate::dof::PhotoDof::default();
+        let all: Vec<f32> = clicks_along(hge_i18n::tr!("photo-dof-aperture"), &start, base)
+            .iter()
+            .map(|d| d.f_number)
+            .collect();
+        assert!(all.iter().any(|f| *f < 0.7), "wide open: {all:?}");
+        assert!(all.iter().any(|f| *f > 90.0), "closed down: {all:?}");
+    }
+
+    /// Showing the lens changes none of its values, whatever they are (a
+    /// slider rounds only what the user moves).
+    #[test]
+    fn showing_the_lens_leaves_it_alone() {
+        use crate::ui::widgets::elide_tests::Frames;
+        let p = crate::theme::Theme::default().palette();
+        let odd = crate::dof::PhotoDof {
+            f_number: 0.5637,
+            distance: 3.3333,
+            focus: crate::dof::PhotoFocus::Manual,
+            max_coc: Some(33.337),
+            quality: Some(0.3333),
+            ..Default::default()
+        };
+        for start in [odd, Default::default()] {
+            let mut d = start.clone();
+            let mut frames = Frames::new();
+            for _ in 0..3 {
+                frames.run(Vec::new(), |ui| {
+                    ui.set_width(WIDTH - 36.0);
+                    let base = LensView {
+                        max_coc: 12.345,
+                        quality: 0.6789,
+                    };
+                    dof_rows(ui, &p, &mut d, base);
+                });
+            }
+            assert_eq!(d, start);
+        }
+    }
+
+    /// The photo window in its 360° format keeps its size at every scale, in
+    /// both styles, with its shutter inside it.
+    #[test]
+    fn the_360_photo_window_keeps_its_size_in_both_styles() {
+        for (id, classic, size) in [
+            (WINDOW, false, Vec2::new(WIDTH, 640.0)),
+            (
+                CLASSIC_WINDOW,
+                true,
+                Vec2::new(WIDTH + CLASSIC_PREVIEW + 8.0, CLASSIC_PREVIEW + 160.0),
+            ),
+        ] {
+            widgets::steady_tests::assert_window_steady(
+                id,
+                &[size],
+                hge_i18n::tr!("photo-take"),
+                || {
+                    let mut ui = SnapshotUi::default();
+                    ui.set_pano(true);
+                    (ui, Settings::default(), crate::camera::DEFAULT_FOV)
+                },
+                |(ui, settings, fov), ctx, p| {
+                    let catalog = crate::world::env_select::SettingsCatalog::default();
+                    let view = test_view(&catalog);
+                    ui.show(ctx, p, &mut true, settings, fov, crate::camera::DEFAULT_FOV, &view, classic);
+                },
+            );
+        }
+    }
+
+    /// The texts painted by the photo window's shutter row and its line.
+    fn actions_texts(view: &View) -> Vec<String> {
+        let (galleys, _) = actions_galleys(view);
+        galleys.iter().map(|galley| galley.text().to_owned()).collect()
+    }
+
+    /// The same as laid out, with the palette they are painted in.
+    fn actions_galleys(view: &View) -> (Vec<std::sync::Arc<egui::Galley>>, Palette) {
+        fn texts(shape: &egui::Shape, out: &mut Vec<std::sync::Arc<egui::Galley>>) {
+            match shape {
+                egui::Shape::Text(text) => out.push(text.galley.clone()),
+                egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| texts(shape, out)),
+                _ => {}
+            }
+        }
+        let ctx = egui::Context::default();
+        let theme = crate::theme::Theme::default();
+        theme.apply(&ctx, 1.0);
+        let p = theme.palette();
+        let mut panel = SnapshotUi::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.set_max_width(WIDTH);
+            panel.actions(ui, &p, view, &mut Vec::new());
+        });
+        output.textures_delta.clear();
+        let mut out = Vec::new();
+        output.shapes.iter().for_each(|clipped| texts(&clipped.shape, &mut out));
+        (out, p)
+    }
+
+    /// A refusal is read whole, on several rows, in the warning colour; a
+    /// result keeps its one row in the success one.
+    #[test]
+    fn a_refusal_wraps_in_the_warning_colour() {
+        let catalog = crate::world::env_select::SettingsCatalog::default();
+        let title = hge_i18n::tr!("photo-folder-dialog");
+        let message = (hge_i18n::tr!("photo-dialog-already-open", dialog = title).to_owned(), false);
+        let drawn = |refusal: bool| {
+            let view = View {
+                message: Some(&message),
+                notice: true,
+                refusal,
+                ..test_view(&catalog)
+            };
+            let (galleys, p) = actions_galleys(&view);
+            let line = galleys.iter().find(|galley| galley.text() == message.0).expect("the line is drawn");
+            (line.elided, line.rows.len() > 1, line.job.sections[0].format.color, p)
+        };
+        let (cut, wrapped, color, p) = drawn(true);
+        assert!(!cut && wrapped, "never cut");
+        assert_eq!(color, p.warn);
+        let (_, wrapped, color, p) = drawn(false);
+        assert!(!wrapped, "a result has one row");
+        assert_eq!(color, p.success);
+    }
+
+    /// A click refused while a photo is sent says so under the progress
+    /// (both window styles draw this row); the outcome of an earlier photo
+    /// is not said there.
+    #[test]
+    fn a_refusal_shows_under_the_progress_and_an_earlier_outcome_does_not() {
+        let catalog = crate::world::env_select::SettingsCatalog::default();
+        let message = ("the line".to_owned(), false);
+        let said = |busy: bool, notice: bool| {
+            let view = View {
+                busy: busy.then(|| (0.5, "sending".to_owned())),
+                message: Some(&message),
+                notice,
+                ..test_view(&catalog)
+            };
+            actions_texts(&view).iter().any(|text| text == "the line")
+        };
+        assert!(said(true, true), "a refusal during the progress");
+        assert!(!said(true, false), "an earlier outcome during the progress");
+        assert!(said(false, true) && said(false, false), "nothing in progress");
+    }
+
+    /// A result has its action beside it (Show in inventory, View, Open);
+    /// a refusal said in its place offers none, and the result that comes
+    /// back once it ends has it again.
+    #[test]
+    fn a_result_shows_its_action_and_a_refusal_none() {
+        let catalog = crate::world::env_select::SettingsCatalog::default();
+        let message = ("the line".to_owned(), false);
+        let photo = std::path::Path::new("photo.png");
+        let shown = |item_saved: bool, profile_posted: bool, notice: bool| {
+            let view = View {
+                message: Some(&message),
+                last_saved: Some(photo),
+                item_saved,
+                profile_posted,
+                notice,
+                ..test_view(&catalog)
+            };
+            let texts = actions_texts(&view);
+            assert!(texts.iter().any(|text| text == "the line"));
+            [
+                hge_i18n::tr!("photo-show-in-inventory"),
+                hge_i18n::tr!("photo-profile-show"),
+                hge_i18n::tr!("photo-open"),
+            ]
+            .map(|label| texts.iter().any(|text| text == label))
+        };
+        for (item, profile, action) in [
+            (true, false, [true, false, false]),
+            (false, true, [false, true, false]),
+            (false, false, [false, false, true]),
+        ] {
+            assert_eq!(shown(item, profile, false), action, "a result");
+            assert_eq!(shown(item, profile, true), [false; 3], "a refusal");
+        }
+    }
+
     #[test]
     fn a_sun_value_differs_past_its_shown_degree_and_azimuths_wrap() {
         assert!(!sun_differs(120.3, 120.0, true));
@@ -1771,11 +2648,17 @@ mod tests {
         };
         for _ in 0..2 {
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-                light_rows(ui, &p, &mut light, 1.234, true, &env, &mut Vec::new())
+                let shadows = ShadowView {
+                    softness: 1.0,
+                    intensity: 1.0,
+                    soft: true,
+                };
+                light_rows(ui, &p, &mut light, (1.234, true, shadows), &env, None, &mut Vec::new())
             });
             output.textures_delta.clear();
         }
         assert_eq!(light.exposure, None);
+        assert_eq!((light.shadow_softness, light.shadow_intensity), (None, None));
         assert!(light.env.is_empty(), "showing the Light section picked {:?}", light.env);
     }
 }

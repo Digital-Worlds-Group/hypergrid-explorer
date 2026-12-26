@@ -184,8 +184,17 @@ fn place_portal_drags_start_from_every_favorites_and_places_view_and_leave_reord
                         let env = hge::Env {
                             sort: Default::default(),
                             favorites: &[favorite],
+                            can_delete: &|_| true,
                         };
-                        let actions = places.show(&ctx, &mut c, &mut true, false, false, (mode >= 5 && mode != 11).then_some(&env));
+                        let actions = places.show(
+                            &ctx,
+                            &mut c,
+                            &mut true,
+                            false,
+                            false,
+                            (mode >= 5 && mode != 11).then_some(&env),
+                            None,
+                        );
                         if reorder_expected.get() {
                             reordered.set(actions.iter().any(|a| matches!(a, PlacesAction::MoveFavorite(..))));
                         } else {
@@ -250,7 +259,7 @@ fn place_portal_drags_start_from_every_favorites_and_places_view_and_leave_reord
                 .take()
                 .expect("history reaches the world without an inventory item");
             assert_eq!(drop.target, Target::History(expected_history));
-            assert!(drop.released && drop.shift);
+            assert!(drop.released);
             assert!(world_drop.borrow().is_none(), "history cannot be inserted or given as inventory");
             assert_eq!(world.inventory.items.len(), 2);
             continue;

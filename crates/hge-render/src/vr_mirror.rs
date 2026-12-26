@@ -1,6 +1,37 @@
 //! One-eye desktop mirror: reuse a submitted eye image, never draw the world again.
+use crate::outside::NoImage;
 use crate::pipeline_cache::CachedPipelines;
 use std::time::{Duration, Instant};
+
+/// Which settings the window's swapchain has while a headset is on: the
+/// mirror configures it at its first present, which waits for a window with a
+/// size (a minimised one has none), so until then it keeps the renderer's.
+#[derive(Default)]
+struct Swapchain {
+    /// It can be presented to as it is.
+    ready: bool,
+    /// The mirror configured it last, the renderer otherwise.
+    mirrors: bool,
+}
+impl Swapchain {
+    fn configured(&mut self) {
+        *self = Self {
+            ready: true,
+            mirrors: true,
+        };
+    }
+    /// An image was lost or let go: a new swapchain is needed, but the one
+    /// there keeps its mode until then.
+    fn stale(&mut self) {
+        self.ready = false;
+    }
+    fn window_reconfigured(&mut self) {
+        *self = Self::default();
+    }
+    fn mode(&self, mirror: wgpu::PresentMode, window: wgpu::PresentMode) -> wgpu::PresentMode {
+        if self.mirrors { mirror } else { window }
+    }
+}
 
 pub(crate) struct Mirror {
     pipeline: wgpu::RenderPipeline,
@@ -8,7 +39,7 @@ pub(crate) struct Mirror {
     sampler: wgpu::Sampler,
     bindings: Vec<(wgpu::Texture, wgpu::BindGroup)>,
     config: wgpu::SurfaceConfiguration,
-    configured: bool,
+    swapchain: Swapchain,
     last: Option<Instant>,
 }
 impl Mirror {
@@ -75,9 +106,27 @@ struct Vertex { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f3
             sampler,
             bindings: Vec::new(),
             config,
-            configured: false,
+            swapchain: Swapchain::default(),
             last: None,
         }
+    }
+    /// An image of the window's swapchain was let go without a present: the
+    /// driver gets it back only with a new swapchain, made at the next
+    /// present.
+    pub fn image_let_go(&mut self) {
+        self.swapchain.stale();
+    }
+    /// The renderer configured the window with its own mode (the vsync
+    /// setting changed, a new size): the mirror configures it again at its
+    /// next present.
+    pub fn window_reconfigured(&mut self) {
+        self.swapchain.window_reconfigured();
+    }
+    /// The mode the window's swapchain has while the headset is on: once the
+    /// mirror has configured it, the unpaced one chosen in `new` (Fifo when
+    /// the surface offers no other); before, `window`, the renderer's.
+    pub fn present_mode(&self, window: wgpu::PresentMode) -> wgpu::PresentMode {
+        self.swapchain.mode(self.config.present_mode, window)
     }
     pub fn present(
         &mut self,
@@ -88,25 +137,28 @@ struct Vertex { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f3
         size: (u32, u32),
         egui: &mut egui_wgpu::Renderer,
         ui: Option<&crate::ui_frame::UiFrame>,
+        lost: &crate::device_lost::DeviceLost,
     ) -> bool {
         let (width, height) = size;
         if width == 0 || height == 0 || self.last.is_some_and(|t| t.elapsed() < Duration::from_secs_f64(1.0 / 30.0)) {
             return false;
         }
         self.last = Some(Instant::now());
-        if !self.configured || self.config.width != width || self.config.height != height {
+        if !self.swapchain.ready || self.config.width != width || self.config.height != height {
             self.config.width = width;
             self.config.height = height;
-            crate::present::configure(surface, device, &self.config);
-            self.configured = true;
+            crate::present::configure(surface, device, lost, &self.config);
+            self.swapchain.configured();
         }
-        let target = match surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
-            wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
-                self.configured = false;
+        let target = match crate::outside::image(surface.get_current_texture()) {
+            Ok(t) => t,
+            Err(why) => {
+                crate::present::main_no_image(why);
+                if matches!(why, NoImage::Lost | NoImage::Outdated) {
+                    self.swapchain.stale();
+                }
                 return false;
             }
-            _ => return false,
         };
         let slot = self.bindings.iter().position(|(texture, _)| texture == source).unwrap_or_else(|| {
             let view = source.create_view(&Default::default());
@@ -153,29 +205,35 @@ struct Vertex { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f3
             pass.draw(0..3, 0..1);
         }
         let mut commands = Vec::new();
-        if let Some(ui) = ui {
+        // after the surface's acquire, right before the upload, which is
+        // guarded too: a device lost meanwhile draws no interface (#3844)
+        if let Some(ui) = ui.filter(|_| !lost.get()) {
             let screen = egui_wgpu::ScreenDescriptor {
                 size_in_pixels: [width, height],
                 pixels_per_point: ui.pixels_per_point,
             };
-            commands = egui.update_buffers(device, queue, &mut encoder, &ui.primitives, &screen);
-            let jobs = crate::ui_frame::paint_jobs(&ui.primitives, crate::ui_frame::meshes_uploaded(&ui.primitives));
-            let mut pass = encoder
-                .begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("VR desktop exit hint"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
-                        depth_slice: None,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Load,
-                            store: wgpu::StoreOp::Store,
-                        },
-                    })],
-                    ..Default::default()
-                })
-                .forget_lifetime();
-            egui.render(&mut pass, &jobs, &screen);
+            let uploaded =
+                crate::device_lost::ui_upload_guarded(lost, || egui.update_buffers(device, queue, &mut encoder, &ui.primitives, &screen));
+            if let Some(uploaded) = uploaded {
+                commands = uploaded;
+                let jobs = crate::ui_frame::paint_jobs(&ui.primitives, crate::ui_frame::meshes_uploaded(&ui.primitives));
+                let mut pass = encoder
+                    .begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("VR desktop exit hint"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: &view,
+                            depth_slice: None,
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Load,
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    })
+                    .forget_lifetime();
+                egui.render(&mut pass, &jobs, &screen);
+            }
         }
         // Return the sampled runtime image to its required layout before XR release.
         encoder.transition_resources(
@@ -188,7 +246,7 @@ struct Vertex { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f3
         );
         commands.push(encoder.finish());
         queue.submit(commands);
-        queue.present(target);
+        crate::present_apart::show(queue, target);
         true
     }
 }
@@ -353,6 +411,28 @@ impl HeadsetGrade {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_mode_reported_is_the_one_the_swapchain_has() {
+        use wgpu::PresentMode::{Fifo, Mailbox};
+        let mut swapchain = Swapchain::default();
+        // the headset put on while the window is minimised: the mirror has
+        // not presented yet
+        assert_eq!(swapchain.mode(Mailbox, Fifo), Fifo);
+        swapchain.configured();
+        assert_eq!(swapchain.mode(Mailbox, Fifo), Mailbox);
+        // an image lost: made again at the next present, its mode is kept
+        swapchain.stale();
+        assert!(!swapchain.ready);
+        assert_eq!(swapchain.mode(Mailbox, Fifo), Mailbox);
+        // the renderer configured the window with its own mode
+        swapchain.window_reconfigured();
+        assert!(!swapchain.ready);
+        assert_eq!(swapchain.mode(Mailbox, Fifo), Fifo);
+        swapchain.configured();
+        assert!(swapchain.ready);
+        assert_eq!(swapchain.mode(Mailbox, Fifo), Mailbox);
+    }
 
     #[test]
     fn headset_colour_matches_srgb_and_linear_runtime_formats_on_gpu() {

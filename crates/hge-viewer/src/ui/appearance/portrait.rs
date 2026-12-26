@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llpanelsnapshotinventory.cpp
+//     Copyright (C) 2011, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The outfit's auto portrait window and the square photo mode's banner
 //! and helpers (Fider #447; the rules are `snapshot::portrait`, the app's
 //! side `app::outfit_portrait`). The window: the live preview, square, with
@@ -12,6 +23,7 @@ use super::super::{icons, widgets};
 use crate::snapshot::portrait::{Angle, Backdrop, Framing, HdOffer, HdSide, Lighting, PortraitSettings, Pose};
 use crate::theme::Palette;
 use crate::ui::fonts;
+use hge_i18n::UiUpper;
 use egui::{Align2, Rect, RichText, Sense, Vec2};
 
 /// The auto portrait's window.
@@ -66,6 +78,8 @@ pub struct View<'a> {
     /// The outfit's picture now.
     pub current: Option<&'a egui::TextureHandle>,
     pub worn: bool,
+    /// Its wear from here is still on its way: not offered meanwhile.
+    pub wearing: bool,
     /// Worn from here: the name of the outfit worn before (None inside:
     /// not known).
     pub previous: Option<Option<&'a str>>,
@@ -119,7 +133,7 @@ fn body(ui: &mut egui::Ui, p: &Palette, settings: &mut PortraitSettings, view: &
         notes += 100.0;
     }
     if !view.worn {
-        notes += if view.previous.is_some() { 40.0 } else { 130.0 };
+        notes += if view.wearing { 40.0 } else { 130.0 };
     }
     let side = (room.width() * 0.54).min(room.height() - notes).max(120.0);
     ui.horizontal_top(|ui| {
@@ -137,7 +151,7 @@ fn body(ui: &mut egui::Ui, p: &Palette, settings: &mut PortraitSettings, view: &
         });
         ui.vertical(|ui| {
             // (scrolled when a large text or a short window leaves no room)
-            egui::ScrollArea::vertical()
+            crate::ui::scroll_area::ScrollArea::vertical()
                 .id_salt("outfit_portrait_choices")
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
@@ -446,7 +460,7 @@ fn not_worn(ui: &mut egui::Ui, p: &Palette, view: &View, actions: &mut Vec<Actio
     if view.worn {
         return;
     }
-    if view.previous.is_some() {
+    if view.wearing {
         note(ui, p, "hanger-2-filled", hge_i18n::tr!("ui-appearance-portrait-wearing"));
         return;
     }
@@ -677,7 +691,7 @@ pub fn photo_mode(ctx: &egui::Context, p: &Palette, settings: &mut PortraitSetti
             ui.set_width(230.0);
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new(hge_i18n::tr!("ui-appearance-portrait-vf-helpers").to_uppercase())
+                RichText::new(hge_i18n::tr!("ui-appearance-portrait-vf-helpers").ui_upper())
                     .size(11.0)
                     .family(fonts::semibold(ui.ctx()))
                     .color(p.muted),
@@ -714,13 +728,13 @@ pub fn photo_mode(ctx: &egui::Context, p: &Palette, settings: &mut PortraitSetti
                     .inner_margin(10.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        let text = if view.previous.is_some() {
+                        let text = if view.wearing {
                             hge_i18n::tr!("ui-appearance-portrait-wearing")
                         } else {
                             hge_i18n::tr!("ui-appearance-portrait-not-worn")
                         };
                         ui.add(egui::Label::new(RichText::new(text).size(12.0).color(p.ink)).wrap());
-                        if view.previous.is_none() {
+                        if !view.wearing {
                             if view.dirty {
                                 ui.add(
                                     egui::Label::new(
@@ -751,7 +765,7 @@ pub fn photo_mode(ctx: &egui::Context, p: &Palette, settings: &mut PortraitSetti
             ui.set_width(230.0);
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new(hge_i18n::tr!("ui-appearance-portrait-vf-how").to_uppercase())
+                RichText::new(hge_i18n::tr!("ui-appearance-portrait-vf-how").ui_upper())
                     .size(11.0)
                     .family(fonts::semibold(ui.ctx()))
                     .color(p.muted),
@@ -857,6 +871,7 @@ mod tests {
             shot: None,
             current: None,
             worn: false,
+            wearing: false,
             previous: None,
             dirty: true,
             shooting: false,

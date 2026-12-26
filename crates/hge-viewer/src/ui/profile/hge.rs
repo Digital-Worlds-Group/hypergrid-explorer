@@ -1,3 +1,32 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer, Firestorm and Alchemy sources (indra/):
+//   [Firestorm] newview/llavataractions.cpp, newview/llavataractions.h,
+//   newview/llfloaterprofile.cpp, newview/llfloaterprofile.h,
+//   newview/llfloaterreporter.cpp, newview/llfloaterreporter.h,
+//   newview/llpanelprofile.cpp, newview/llpanelprofile.h,
+//   newview/lltexturectrl.cpp
+//     Copyright (C) 2010-2022, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by PanteraPolnocy (FS:PP, contact sets in profiles)
+//   [Alchemy] newview/llprofileimagectrl.cpp
+//     Copyright (C) 2022, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Second Life viewer] newview/skins/default/xui/en/floater_profile.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+//   [Firestorm] newview/rlvactions.cpp, newview/rlvactions.h
+//     Copyright (c) 2009-2020, Kitty Barnett
+//     originally LGPL 2.1
+//   [Firestorm] newview/rlvhandler.cpp
+//     Copyright (c) 2009-2018, Kitty Barnett
+//     originally LGPL 2.1
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Alchemy's changes to these sources: Copyright (C) Alchemy
+// Viewer Project. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The HGE profile window (mock-up A of the profiles, asked for by the
 //! human on 2026-10-14, its head redrawn for #1089): a banner drawn from the
 //! profile picture, as tall as what it holds (`widgets::hero`), with the
@@ -27,6 +56,7 @@ use crate::world::World;
 use crate::world::names::NameScope;
 use crate::world::profiles::{self, Online};
 use crate::world::social::{Friend, rights};
+use hge_i18n::UiUpper;
 use hge_llsd::llsd_map;
 use hge_net::{AvatarProfile, NetCommand};
 use egui::{Color32, FontId, Pos2, Rect, Response, RichText, Sense, Vec2, pos2};
@@ -115,7 +145,7 @@ pub fn banner_image(w: usize, h: usize, rgba: &[u8]) -> egui::ColorImage {
 }
 
 /// Draw the window of `w`; false once its close button was pressed.
-pub(super) fn window(ctx: &egui::Context, env: &mut Env, w: &mut Window, index: usize) -> bool {
+pub(super) fn window(ctx: &egui::Context, env: &mut Env, w: &mut Window) -> bool {
     let world = env.world;
     let own = w.id == world.agent_id;
     let title = if own {
@@ -124,9 +154,13 @@ pub(super) fn window(ctx: &egui::Context, env: &mut Env, w: &mut Window, index: 
         display_name(world, w.scope, &w.id)
     };
     let screen = ctx.content_rect();
-    let pos = screen.center() - DEFAULT_SIZE * 0.5 + Vec2::splat(24.0 * (index % 6) as f32);
+    // the first one centred, each next one a step down and right from the
+    // last one shown (LLFloaterReg's cascade of floater_profile.xml, #6658)
+    let pos = screen.center() - DEFAULT_SIZE * 0.5;
     let win_id = window_id(w.id);
-    let mut floater = Floater::new(&win_id, title.clone(), pos, DEFAULT_SIZE).help(hge_i18n::tr!("ui-profile-hge-help"));
+    let mut floater = Floater::new(&win_id, title.clone(), pos, DEFAULT_SIZE)
+        .help(hge_i18n::tr!("ui-profile-hge-help"))
+        .cascade(widgets::CascadeGroup::Person { classic: false });
     floater.min_size = MIN_SIZE;
     let mut open = true;
     if floater.show(ctx, env.p, &mut open, |ui| body(ui, env, w)).is_some() && !own {
@@ -158,13 +192,13 @@ fn names_line(world: &World, scope: NameScope, id: &Uuid, shown: &str) -> Vec<St
             (false, false) => Some(format!("{first} {last}")),
         }
     });
-    if let Some(legacy) = from_names.or_else(|| world.legacy_name(id)).filter(|n| n != shown) {
+    if let Some(legacy) = from_names.or_else(|| world.legacy_name_in(scope, id)).filter(|n| n != shown) {
         parts.push(legacy);
     }
     if let Some(user) = world
         .social
         .avatar_names
-        .get(id)
+        .get_in(scope, id)
         .map(|n| n.username.clone())
         .filter(|u| !u.is_empty() && u != shown && !parts.contains(u))
     {
@@ -198,6 +232,12 @@ fn status_of(world: &World, id: &Uuid, own: bool, profile: Option<&AvatarProfile
 /// The region of a resident the viewer sees (its coarse location), or ours.
 fn region_of(world: &World, id: &Uuid, own: bool) -> Option<String> {
     if world.rlva.has("showloc") {
+        return None;
+    }
+    // Another resident's region comes from the avatars around us, which
+    // RlvActions::canShowNearbyAgents (indra/newview/rlvactions.cpp) hides
+    // from the nearby list and the radar under @shownearby.
+    if !own && world.rlva.has("shownearby") {
         return None;
     }
     if own {
@@ -264,7 +304,7 @@ fn badges(f: &Facts, compact: bool) -> Vec<Badge> {
 }
 
 fn facts(world: &World, id: &Uuid, own: bool, profile: Option<&AvatarProfile>) -> Facts {
-    let friend = world.social.friends.iter().any(|f| f.id == *id);
+    let friend = world.social.friends.has(id);
     let sets = world
         .contact_sets
         .friend_sets(id)
@@ -301,7 +341,7 @@ enum Act {
     Done,
 }
 
-/// The header's buttons. A stranger's "Add as friend" takes the place of
+/// The header's buttons. A stranger's "Add friend" takes the place of
 /// "Call" in the compact row (the mock-up); it is in Info otherwise.
 fn header_acts(own: bool, editing: bool, friend: bool, compact: bool) -> Vec<Act> {
     use Act::*;
@@ -338,7 +378,7 @@ fn tabs_of() -> Vec<usize> {
     vec![TAB_SL, TAB_PICKS, TAB_CLASSIFIEDS, TAB_RL, TAB_FEED, TAB_NOTES]
 }
 
-/// What is edited and not saved, for the bar ("bio, 1 place").
+/// What is edited and not saved, for the bar ("bio, 1 pick").
 fn unsaved_parts(w: &Window) -> Vec<String> {
     let mut parts = Vec::new();
     if w.about.dirty() {
@@ -421,6 +461,7 @@ fn body(ui: &mut egui::Ui, env: &mut Env, w: &mut Window) {
         w.web.focused = false;
     }
     // the bar of the edits not saved stays at the bottom
+    w.pick_wait_notice(ui, env.p, env.world, env.actions);
     let closing = w.confirm_close;
     let bar = closing || (own && has_unsaved(w));
     let bar_h = if bar { 46.0 } else { 0.0 };
@@ -438,7 +479,7 @@ fn body(ui: &mut egui::Ui, env: &mut Env, w: &mut Window) {
         let mut inner = child.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(Vec2::new(INSET, 0.0))));
         tabs::web(&mut inner, env, w);
     } else {
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt(("profile-card-body", w.id, w.tab))
             .auto_shrink([false, false])
             .show(&mut child, |ui| match w.tab {
@@ -534,6 +575,10 @@ fn header(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, f: &Facts) {
             .max_rect(col)
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
+    // nothing of who it is is drawn under the buttons, whatever the width:
+    // its lines are cut with "…" to the column, and a badge wider than the
+    // column is clipped at its edge (#6729)
+    who.set_clip_rect(Rect::from_x_y_ranges(col.x_range(), ui.clip_rect().y_range()).intersect(ui.clip_rect()));
     who_it_is(&mut who, env, w, f, false, status, mark);
     hero::measure(ui, key, who.min_rect().height());
     let mut strip = ui.new_child(egui::UiBuilder::new().max_rect(tabs.shrink2(Vec2::new(10.0, 0.0))));
@@ -610,18 +655,96 @@ fn photo(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, rect: Rect, ring: f32
     let id = w.id;
     let own = id == world.agent_id;
     let profile = world.profiles.get(&id);
-    let friend = world.social.friends.iter().find(|fr| fr.id == id);
+    let friend = world.social.friends.get(&id);
     let pic = env.pics.get(&id);
     let status = status_of(world, &id, own, profile, friend);
     paint_photo(ui, p, rect, ring, pic, &display_name(world, w.scope, &id), status, w.editing);
     let resp = ui.interact(rect, ui.scope_id().with(("profile-photo", id)), Sense::click());
-    if pic.is_some() && !w.editing && resp.on_hover_text(hge_i18n::tr!("ui-profile-hge-big-photo")).clicked() {
+    if own {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::unique(("hge-profile-photo", id)), rect));
+    }
+    let dropped = own && profile.is_some() && photo_drop(ui, env, w, rect);
+    if pic.is_some() && !w.editing && !dropped && resp.on_hover_text(hge_i18n::tr!("ui-profile-hge-big-photo")).clicked() {
         w.open_photo(PictureSlot::SecondLife, profile.map_or(Uuid::nil(), |pr| pr.sl_image));
     }
     if w.editing {
         camera_button(ui, env, rect, profile);
     }
     status
+}
+
+/// Inventory dropped on our own picture changes it at once. Firestorm is the
+/// only reference that takes this drop: the Second Life viewer and Alchemy
+/// draw an LLProfileImageCtrl there, and their
+/// LLPanelProfileSecondLife::handleDragAndDrop returns false for the own
+/// profile (llprofileimagectrl.cpp, llpanelprofile.cpp), so nothing lands.
+/// Firestorm's LLTextureCtrl::handleDragAndDrop → doDrop → the panel's commit
+/// (lltexturectrl.cpp, llpanelprofile.cpp) has a PERM_NONE DND filter: any
+/// texture or snapshot the agent has is accepted, whatever its rights. The
+/// picture writes the asset id as the standard `sl_image_id` reference, not a
+/// copy of the pixels, so the shared rights masks (`agent_mask`, `held`,
+/// `FULL`) do not gate it; `asset_uuid_shown` is not either, since the id is
+/// not shown. One item per drop; a folder or a selection promises nothing.
+fn photo_drop(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, rect: Rect) -> bool {
+    let carried = crate::ui::inventory::drag::carried_ids(ui.ctx());
+    let (inside, down, released) = (
+        ui.rect_contains_pointer(rect),
+        ui.input(|i| i.pointer.primary_down()),
+        ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary)),
+    );
+    let texture = carried.as_ref().and_then(|carried| match carried[..] {
+        [item] => crate::world::inventory::actions::texture_asset(&env.world.inventory, item),
+        _ => None,
+    });
+    if !inside {
+        w.photo_drop = None;
+    } else if carried.is_some() {
+        // What the drag holds, and whether its press was seen (the inventory
+        // can release its payload before a later window reads it).
+        w.photo_drop = texture.map(|asset| (asset, down || w.photo_drop.is_some_and(|p| p.1)));
+        let p = env.p;
+        ui.painter().circle_stroke(
+            rect.center(),
+            rect.width() / 2.0 + 2.0,
+            egui::Stroke::new(2.0, if texture.is_some() { p.violet_light } else { p.muted_dim }),
+        );
+        crate::ui::inventory::drag::feedback(
+            ui.ctx(),
+            if texture.is_some() {
+                egui::CursorIcon::Copy
+            } else {
+                egui::CursorIcon::NotAllowed
+            },
+        );
+    } else if down {
+        // The payload went while the button is still held: Escape, or another
+        // window consumed the drag. It is no drop.
+        w.photo_drop = None;
+    }
+    // The inventory defers the release to a later pass and clears the payload
+    // itself: the press seen over the picture is enough to land it when the
+    // button comes up.
+    let landed = w
+        .photo_drop
+        .filter(|_| inside && (released || (!down && w.photo_drop.is_some_and(|p| p.1))))
+        .map(|p| p.0);
+    let mut consume = false;
+    if let Some(asset) = landed {
+        consume = true;
+        w.photo_drop = None;
+        egui::DragAndDrop::clear_payload(ui.ctx());
+        env.actions.push(ProfileAction::Save {
+            target: env.world.agent_id,
+            data: llsd_map! { "sl_image_id" => asset },
+        });
+    } else if inside && carried.is_some() && released {
+        // A folder or another asset is consumed here too, so that it neither
+        // opens the picture nor leaks to another target.
+        consume = true;
+        egui::DragAndDrop::clear_payload(ui.ctx());
+    }
+    consume
 }
 
 /// The name (with a staff member's tag), the names under it, the birth
@@ -700,7 +823,7 @@ fn who_it_is(
     }
     let list = badges(f, compact);
     if !list.is_empty() {
-        let is_friend = world.social.friends.iter().any(|fr| fr.id == id);
+        let is_friend = world.social.friends.has(&id);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(5.0, 4.0);
             for b in &list {
@@ -914,13 +1037,12 @@ fn act_button(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, act: Act, f: &Fa
             env.world.rlva_can_offer_teleport(id),
             None,
         ),
-        Act::Pay => (
-            "coin-filled",
-            hge_i18n::tr!("common-pay"),
-            ActionKind::Flat,
-            context::can_pay_resident(env.world),
-            None,
-        ),
+        // Enabled under @pay too, as in the Legacy style
+        // (`profile::action_buttons`): LLPanelProfileSecondLife::updateButtons
+        // (indra/newview/llpanelprofile.cpp) never tests it, and the pay
+        // window refuses to open with the "blocked" notice
+        // (RlvBehaviourToggleHandler<RLV_BHVR_PAY>, indra/newview/rlvhandler.cpp).
+        Act::Pay => ("coin-filled", hge_i18n::tr!("common-pay"), ActionKind::Flat, true, None),
         Act::Block => {
             let label = if f.blocked {
                 hge_i18n::tr!("common-unblock")
@@ -944,7 +1066,13 @@ fn act_button(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, act: Act, f: &Fa
             true,
             None,
         ),
-        Act::Done => ("check", hge_i18n::tr!("ui-profile-hge-done"), ActionKind::Primary, true, None),
+        Act::Done => (
+            "check",
+            hge_i18n::tr!("ui-profile-hge-done"),
+            ActionKind::Primary,
+            !w.pick_save_waits(),
+            None,
+        ),
     };
     // the block button and "…" are icons in the large header too
     let alone = look != Look::Labelled || matches!(act, Act::Block | Act::More);
@@ -984,22 +1112,20 @@ fn act_button(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, act: Act, f: &Fa
         Act::Call => context::request(ui.ctx(), CtxAction::Call(id)),
         Act::Edit => w.editing = true,
         Act::ViewAsOthers => w.editing = false,
-        Act::Done => {
-            save_all(w, env.actions);
-            w.editing = false;
-        }
+        Act::Done => w.editing = !save_all(w, env.actions),
         Act::More => {}
     }
 }
 
 /// "…": the actions that have no button (menu_fs_profile_overflow.xml and
 /// the name field's copy menu).
-fn more_menu(resp: &Response, env: &Env, w: &Window, f: &Facts, compact: bool) {
+fn more_menu(resp: &Response, env: &mut Env, w: &Window, f: &Facts, compact: bool) {
     let (p, world) = (env.p, env.world);
     let id = w.id;
+    let mut invite = false;
     let names = &world.social.avatar_names;
     let display = names.get_in(w.scope, &id).map(|n| n.display(&names.options));
-    let legacy = world.legacy_name(&id);
+    let legacy = world.legacy_name_in(w.scope, &id);
     // LLPanelProfileSecondLife::onEnableMenu ("can_show_on_map")
     let mappable = world.can_locate_avatar(id) && context::can_show_on_map(world);
     crate::ui::chat::moderation::demo_mark(&resp.ctx, crate::ui::chat::moderation::DemoMark::ProfileMore, resp.rect);
@@ -1019,6 +1145,13 @@ fn more_menu(resp: &Response, env: &Env, w: &Window, f: &Facts, compact: bool) {
         }
         if f.friend && menu::item(ui, p, "user-minus", hge_i18n::tr!("ui-profile-hge-remove-friend")) {
             act(CtxAction::RemoveFriend(id));
+        }
+        // menu_profile_other.xml's invite_to_group, after remove_friend
+        // (LLPanelProfileSecondLife::onCommitMenu → LLAvatarActions::
+        // inviteToGroup, llpanelprofile.cpp): no enable callback, and never on
+        // our own profile (menu_profile_self.xml has none)
+        if id != world.agent_id && menu::item(ui, p, "users-plus", hge_i18n::tr!("ui-context-invite-to-group")) {
+            invite = true;
         }
         // menu_profile_other.xml: separator_group_bans, then the ban and its
         // lifting in all our groups (Profile.EnableItem: canBanFromAnyGroup)
@@ -1061,6 +1194,9 @@ fn more_menu(resp: &Response, env: &Env, w: &Window, f: &Facts, compact: bool) {
         }
         context::admin_submenu(ui, p, world, id, act);
     });
+    if invite {
+        env.actions.push(ProfileAction::InviteToGroup(id));
+    }
 }
 
 /// The People tab that has the resident: Friends, Blocked, else Nearby
@@ -1079,48 +1215,82 @@ fn people_tab(f: &Facts) -> u8 {
 fn meta_line(ui: &mut egui::Ui, env: &Env, id: Uuid, own: bool, profile: Option<&AvatarProfile>, status: Status) {
     let p = env.p;
     let world = env.world;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 12.0;
-        if let Some(pr) = profile
-            && let Some(line) = profiles::birth_line(pr, own, now())
-        {
-            let r = ui
-                .horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-                    paint_icon(ui, "cake", rect.center(), 13.0, p.muted_dim);
-                    ui.label(RichText::new(line).size(12.0).color(p.muted));
-                })
-                .response;
-            if let Some(full) = profiles::birth_text(pr, own, now()) {
-                r.on_hover_text(format!("{}\n{full}", hge_i18n::tr!("ui-profile-hge-birth-date")));
-            }
-        }
-        // our own status is the top bar's (the mock-up of our profile has none)
-        if status != Status::Unknown && !own {
-            let color = match status {
-                Status::Offline => p.muted,
-                s => presence::color(p, s),
-            };
-            let text = match region_of(world, &id, own).filter(|_| status != Status::Offline) {
-                Some(region) => format!("{} · {region}", status.label()),
-                None => status.label().to_owned(),
-            };
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                let (rect, _) = ui.allocate_exact_size(Vec2::new(8.0, 14.0), Sense::hover());
-                presence::paint_mark(
-                    ui.painter(),
-                    rect.center(),
-                    4.0,
-                    status.shape(),
-                    presence::color(p, status),
-                    p.panel,
-                );
-                ui.label(RichText::new(text).size(12.0).color(color));
-            });
-        }
+    let birth = profile.and_then(|pr| profiles::birth_line(pr, own, now()).map(|line| (pr, line)));
+    // our own status is the top bar's (the mock-up of our profile has none)
+    let status_line = (status != Status::Unknown && !own).then(|| {
+        let color = match status {
+            Status::Offline => p.muted,
+            s => presence::color(p, s),
+        };
+        let text = match region_of(world, &id, own).filter(|_| status != Status::Offline) {
+            Some(region) => format!("{} · {region}", status.label()),
+            None => status.label().to_owned(),
+        };
+        (text, color)
     });
+    // the birth date and the status share the line while both fit the
+    // column whole, else the status goes under it; each is cut with "…"
+    // to the column, never drawn past it into the buttons (#6729)
+    let font = FontId::proportional(12.0);
+    let width = |t: &str| ui.painter().layout_no_wrap(t.to_owned(), font.clone(), p.muted).size().x;
+    let birth_w = birth.as_ref().map_or(0.0, |(_, line)| META_ICON_W + width(line));
+    let status_w = status_line.as_ref().map_or(0.0, |(text, _)| META_DOT_W + width(text));
+    let one_line = meta_fits_one_line(birth_w, status_w, ui.available_width());
+    let draw_birth = |ui: &mut egui::Ui| {
+        let Some((pr, line)) = &birth else { return };
+        let r = ui
+            .horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
+                paint_icon(ui, "cake", rect.center(), 13.0, p.muted_dim);
+                let max = ui.available_width().max(20.0);
+                ui.add(widgets::elided_label(ui, RichText::new(line).size(12.0).color(p.muted), max));
+            })
+            .response;
+        if let Some(full) = profiles::birth_text(pr, own, now()) {
+            r.on_hover_text(format!("{}\n{full}", hge_i18n::tr!("ui-profile-hge-birth-date")));
+        }
+    };
+    let draw_status = |ui: &mut egui::Ui| {
+        let Some((text, color)) = &status_line else { return };
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(8.0, 14.0), Sense::hover());
+            presence::paint_mark(
+                ui.painter(),
+                rect.center(),
+                4.0,
+                status.shape(),
+                presence::color(p, status),
+                p.panel,
+            );
+            let max = ui.available_width().max(20.0);
+            ui.add(widgets::elided_label(ui, RichText::new(text).size(12.0).color(*color), max));
+        });
+    };
+    if one_line {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = META_GAP;
+            draw_birth(ui);
+            draw_status(ui);
+        });
+    } else {
+        draw_birth(ui);
+        draw_status(ui);
+    }
+}
+
+/// The width of the birth line's cake and of the status's dot, each with
+/// the space after it.
+const META_ICON_W: f32 = 14.0 + 4.0;
+const META_DOT_W: f32 = 8.0 + 4.0;
+/// The space between the birth line and the status on one line.
+const META_GAP: f32 = 12.0;
+
+/// Whether the birth line (`birth` wide, 0 when there is none) and the
+/// status (`status` wide) fit side by side in `room`.
+fn meta_fits_one_line(birth: f32, status: f32, room: f32) -> bool {
+    birth <= 0.0 || status <= 0.0 || birth + META_GAP + status <= room
 }
 
 /// What leads a badge's text.
@@ -1454,12 +1624,11 @@ fn tab_dropdown(ui: &mut egui::Ui, env: &Env, w: &mut Window, own: bool) {
     }
 }
 
-/// The link at the right of a card's head; `waiting` greys it out with
-/// that tooltip (a feature not ported yet).
+/// The link at the right of a card's head; `tip` explains it on hover.
 struct Link<'a> {
     text: &'a str,
     icon: Option<&'a str>,
-    waiting: Option<&'a str>,
+    tip: Option<&'a str>,
 }
 
 impl<'a> Link<'a> {
@@ -1467,7 +1636,7 @@ impl<'a> Link<'a> {
         Link {
             text,
             icon: None,
-            waiting: None,
+            tip: None,
         }
     }
 }
@@ -1502,34 +1671,40 @@ fn card(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let (rect, _) = ui.allocate_exact_size(Vec2::new(12.0, 14.0), Sense::hover());
                     paint_icon(ui, icon, rect.center(), 11.0, p.muted_dim);
-                    ui.label(RichText::new(title.to_uppercase()).font(semibold(ui, 10.5)).color(p.muted_dim));
+                    ui.label(RichText::new(title.ui_upper()).font(semibold(ui, 10.5)).color(p.muted_dim));
                     if let Some(link) = link {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.spacing_mut().item_spacing.x = 3.0;
-                            let color = if link.waiting.is_some() { p.muted_dim } else { p.violet_light };
-                            let sense = if link.waiting.is_some() { Sense::hover() } else { Sense::click() };
+                            let color = p.violet_light;
                             // right to left: a chevron after the text, a
                             // leading icon before it
                             let trailing = link.icon == Some("chevron-right");
                             let icon = |ui: &mut egui::Ui| {
-                                if let Some(icon) = link.icon {
-                                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(13.0), Sense::hover());
+                                link.icon.is_some_and(|icon| {
+                                    let (rect, mut r) = ui.allocate_exact_size(Vec2::splat(13.0), Sense::click());
                                     paint_icon(ui, icon, rect.center(), 12.0, color);
-                                }
+                                    r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
+                                    if let Some(tip) = link.tip {
+                                        r = r.on_hover_text(tip);
+                                    }
+                                    r.clicked()
+                                })
                             };
+                            let mut hit = false;
                             if trailing {
-                                icon(ui);
+                                hit |= icon(ui);
                             }
-                            let mut r =
-                                ui.add(egui::Label::new(RichText::new(link.text).font(semibold(ui, 11.5)).color(color)).sense(sense));
+                            let mut r = ui
+                                .add(egui::Label::new(RichText::new(link.text).font(semibold(ui, 11.5)).color(color)).sense(Sense::click()))
+                                .on_hover_cursor(egui::CursorIcon::PointingHand);
+                            if let Some(tip) = link.tip {
+                                r = r.on_hover_text(tip);
+                            }
+                            hit |= r.clicked();
                             if !trailing {
-                                icon(ui);
+                                hit |= icon(ui);
                             }
-                            r = match link.waiting {
-                                Some(tip) => r.on_hover_text(tip),
-                                None => r.on_hover_cursor(egui::CursorIcon::PointingHand),
-                            };
-                            clicked = r.clicked() && link.waiting.is_none();
+                            clicked = hit;
                         });
                     }
                 });
@@ -1548,7 +1723,7 @@ fn card(
     clicked
 }
 
-/// The Profile tab: About and the favorite places on the left, Info,
+/// The Profile tab: About and the picks on the left, Info,
 /// Groups and the private notes on the right; one column when compact. An
 /// item is given by dropping it anywhere on the window (`super::give_drop`).
 fn profile_tab(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, compact: bool) {
@@ -1641,7 +1816,8 @@ fn about_editor(ui: &mut egui::Ui, env: &mut Env, w: &mut Window) {
     if w.about_preview {
         rich(ui, p, env.emoji, env.world, env.want_names, &w.about.text);
     } else {
-        ui.add(
+        crate::ui::widgets::text_edit(
+            ui,
             egui::TextEdit::multiline(&mut w.about.text)
                 .desired_width(ui.available_width())
                 .desired_rows(4)
@@ -1695,7 +1871,7 @@ fn info_card(ui: &mut egui::Ui, env: &mut Env, w: &Window, compact: bool) {
                 partner_chip(ui, env, pr.partner);
             }
         });
-        let friend = world.social.friends.iter().find(|fr| fr.id == id);
+        let friend = world.social.friends.get(&id);
         match friend {
             // can be hidden (Preferences › HGE › Profiles): the rights
             // stay in Contacts
@@ -1741,7 +1917,8 @@ fn partner_chip(ui: &mut egui::Ui, env: &mut Env, partner: Uuid) {
     let (p, world) = (env.p, env.world);
     world.social.avatar_names.want(&partner);
     env.wanted_pics.insert(partner);
-    let name = display_name(world, NameScope::World, &partner);
+    // LLPanelProfileSecondLife names the partner whatever `@shownames`
+    let name = display_name(world, NameScope::Roster, &partner);
     let font = semibold(ui, 12.5);
     let galley = ui.painter().layout_no_wrap(name.clone(), font, p.ink);
     let size = Vec2::new(2.0 + 20.0 + 6.0 + galley.size().x + 9.0, 24.0);
@@ -1756,11 +1933,11 @@ fn partner_chip(ui: &mut egui::Ui, env: &mut Env, partner: Uuid) {
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
     {
-        super::request_open(ui.ctx(), partner);
+        crate::ui::context::request(ui.ctx(), crate::ui::context::CtxAction::RosterProfile(partner));
     }
 }
 
-/// The first three favorite places as cards, and the way to all of them.
+/// The first three picks as cards, and the way to all of them.
 fn picks_card(ui: &mut egui::Ui, env: &mut Env, w: &mut Window) {
     let (p, world) = (env.p, env.world);
     let Some(pr) = world.profiles.get(&w.id) else {
@@ -1800,14 +1977,14 @@ fn picks_card(ui: &mut egui::Ui, env: &mut Env, w: &mut Window) {
     }
     if let Some(pick) = open {
         w.tab = TAB_PICKS;
-        if pick.is_some() {
+        if pick.is_some() && !w.pick_save_waits() {
             w.pick_sel = pick;
             w.pick_edit = None;
         }
     }
 }
 
-/// One favorite place: its snapshot with the rating of its region, its
+/// One pick: its snapshot with the rating of its region, its
 /// name, place and description; "TP" over the snapshot under the pointer.
 /// True when it is clicked (to show it in its tab).
 fn pick_card(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, pick: Uuid, width: f32) -> bool {
@@ -1937,13 +2114,13 @@ fn groups_card(ui: &mut egui::Ui, env: &mut Env, w: &Window) {
         return;
     }
     let title = hge_i18n::tr!("ui-profile-hge-groups", count = pr.groups.len() as i64);
-    // inviting to a group is not ported yet: the link waits greyed
     let invite = (!own).then(|| Link {
         text: hge_i18n::tr!("ui-profile-hge-invite"),
-        icon: Some("user-plus"),
-        waiting: Some(hge_i18n::tr!("ui-profile-invite-to-group-coming-soon")),
+        // the group invitation's icon everywhere (avatar menu, profile menus)
+        icon: Some("users-plus"),
+        tip: Some(hge_i18n::tr!("ui-context-invite-to-group")),
     });
-    card(ui, p, Some(("users-group", &title)), invite, false, |ui| {
+    if card(ui, p, Some(("users-group", &title)), invite, false, |ui| {
         if pr.groups.is_empty() {
             ui.label(RichText::new(hge_i18n::tr!("common-none")).size(12.5).color(p.muted));
             return;
@@ -1995,7 +2172,11 @@ fn groups_card(ui: &mut egui::Ui, env: &mut Env, w: &Window) {
                 group_profile::request_open(ui.ctx(), g.id);
             }
         }
-    });
+    }) {
+        // LLPanelProfile::onCommitMenu ("invite_to_group") /
+        // LLAvatarActions::inviteToGroup (indra/newview/llpanelprofile.cpp)
+        env.actions.push(ProfileAction::InviteToGroup(w.id));
+    }
 }
 
 /// Our private notes on someone, a click away from the Notes tab.
@@ -2082,7 +2263,7 @@ fn switch_row(ui: &mut egui::Ui, p: &Palette, icon: &str, label: &str, on: &mut 
     changed
 }
 
-/// "Unsaved changes (bio, 1 place)": while editing, Cancel puts the texts
+/// "Unsaved changes (bio, 1 pick)": while editing, Cancel puts the texts
 /// back and Save sends them; when closing, Cancel keeps the window, Ignore
 /// closes it without saving and Save closes it after saving
 /// (LLFloaterProfile's ProfileUnsavedChanges).
@@ -2112,29 +2293,29 @@ fn unsaved_bar(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, closing: bool) 
                 ui.label(RichText::new(text).font(semibold(ui, 12.5)).color(p.amber));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let size = Vec2::new(0.0, 26.0);
-                    if widgets::action_button(
+                    if widgets::action_button_if(
                         ui,
                         p,
                         "device-floppy-filled",
                         hge_i18n::tr!("common-save"),
                         ActionKind::Primary,
                         size,
+                        !w.pick_save_waits(),
                     )
                     .clicked()
                     {
-                        save_all(w, env.actions);
                         if closing {
-                            w.open = false;
+                            w.answer_close(super::CloseChoice::Save, env.actions);
+                        } else {
+                            save_all(w, env.actions);
                         }
-                        w.confirm_close = false;
                     }
                     if closing && widgets::action_button(ui, p, "", hge_i18n::tr!("common-ignore"), ActionKind::Flat, size).clicked() {
-                        revert(w);
-                        w.open = false;
+                        w.answer_close(super::CloseChoice::Ignore, env.actions);
                     }
                     if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, size).clicked() {
                         if closing {
-                            w.confirm_close = false;
+                            w.answer_close(super::CloseChoice::Cancel, env.actions);
                         } else {
                             revert(w);
                         }
@@ -2163,3 +2344,29 @@ impl Edit {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod privacy_tests {
+    use super::*;
+
+    #[test]
+    fn another_residents_region_is_hidden_under_shownearby_but_ours_is_not() {
+        let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        for event in crate::demo::events() {
+            world.apply(event);
+        }
+        // a resident known by the coarse locations of our region
+        let handle = world.main_region.expect("the demo has a region");
+        let near = Uuid::from_u128(0x5eed);
+        world.coarse.entry(handle).or_default().push((near, glam::Vec3::ONE));
+        assert!(world.regions.get(&handle).is_some_and(|r| !r.name.is_empty()));
+        assert!(region_of(&world, &near, false).is_some());
+        world.rlva.configure(true);
+        world.rlva_console_input("@shownearby=n");
+        assert_eq!(region_of(&world, &near, false), None, "who stands around is hidden");
+        let own = world.agent_id;
+        assert!(region_of(&world, &own, true).is_some(), "our own region is not nearby information");
+        world.rlva_console_input("@shownearby=y");
+        assert!(region_of(&world, &near, false).is_some());
+    }
+}

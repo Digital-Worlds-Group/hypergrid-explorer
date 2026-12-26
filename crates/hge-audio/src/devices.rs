@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llwebrtc/llwebrtc.cpp
+//     Copyright (C) 2023, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Device enumeration and lookup by name (cpal default host: WASAPI on
 //! Windows; on Linux the PulseAudio protocol, which PipeWire also serves,
 //! else ALSA).
@@ -7,6 +18,12 @@
 //! When two devices share a name the first one listed by the host is used.
 
 use cpal::traits::{DeviceTrait, HostTrait};
+
+/// The default host, to ask it about the devices of `dir`; `None` when the
+/// audio system is played without any ([`crate::simulate_trouble`]).
+fn host(dir: Direction) -> Option<cpal::Host> {
+    crate::trouble::answers(dir).then(cpal::default_host)
+}
 
 /// Human-readable name of a device.
 pub(crate) fn device_name(device: &cpal::Device) -> String {
@@ -20,7 +37,10 @@ pub(crate) fn device_name(device: &cpal::Device) -> String {
 /// can be listed. Enumeration talks to the OS: call it when a settings
 /// panel opens, not every frame.
 pub fn output_devices() -> Vec<String> {
-    match cpal::default_host().output_devices() {
+    let Some(host) = host(Direction::Output) else {
+        return Vec::new();
+    };
+    match host.output_devices() {
         Ok(list) => list.map(|d| device_name(&d)).collect(),
         Err(e) => {
             log::debug!("cannot list audio output devices: {e}");
@@ -32,7 +52,10 @@ pub fn output_devices() -> Vec<String> {
 /// Names of the audio input (microphone) devices of the default host.
 /// Empty when none can be listed.
 pub fn input_devices() -> Vec<String> {
-    match cpal::default_host().input_devices() {
+    let Some(host) = host(Direction::Input) else {
+        return Vec::new();
+    };
+    match host.input_devices() {
         Ok(list) => list.map(|d| device_name(&d)).collect(),
         Err(e) => {
             log::debug!("cannot list audio input devices: {e}");
@@ -210,10 +233,20 @@ pub(crate) struct Picked {
     pub fallback: bool,
 }
 
+/// Finds a named device without falling back to the system default.
+pub(crate) fn find(dir: Direction, name: &str) -> Option<cpal::Device> {
+    let host = host(dir)?;
+    match dir {
+        Direction::Output => host.output_devices().ok()?.find(|d| device_name(d) == name),
+        Direction::Input => host.input_devices().ok()?.find(|d| device_name(d) == name),
+    }
+}
+
 /// Finds the device called `name`, or the system default (`None`, or when
-/// the named device is missing; that case is logged).
+/// the named device is missing). The caller says so once the default is in
+/// use: it may try again for hours before.
 pub(crate) fn pick(dir: Direction, name: Option<&str>) -> Option<Picked> {
-    let host = cpal::default_host();
+    let host = host(dir)?;
     if let Some(name) = name {
         let found = match dir {
             Direction::Output => host.output_devices().ok().and_then(|mut it| it.find(|d| device_name(d) == name)),
@@ -222,7 +255,6 @@ pub(crate) fn pick(dir: Direction, name: Option<&str>) -> Option<Picked> {
         if let Some(device) = found {
             return Some(Picked { device, fallback: false });
         }
-        log::warn!("audio {dir:?} device {name:?} not found; using the system default");
     }
     let device = match dir {
         Direction::Output => host.default_output_device(),

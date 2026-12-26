@@ -77,7 +77,7 @@ def logs_dir() -> Path:
 
 
 def default_exe() -> Path:
-    name = "hge-viewer.exe" if platform.system() == "Windows" else "hge-viewer"
+    name = "HyperGridExplorer.exe" if platform.system() == "Windows" else "hge-viewer"
     return Path("target/release") / name
 
 

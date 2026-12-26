@@ -2,7 +2,7 @@
 //! HGE addition, on by default (Preferences › Chat › Toasts), where the
 //! Legacy Viewer only has the toast of GodMessage (notifications.xml) and
 //! the line of nearby chat, which stays. Built like the friendship offer's
-//! card (`friend_prompt.rs`): the message stays the notification center's,
+//! card (`friend_moment.rs`): the message stays the notification center's,
 //! "OK" closes it there too, one answered from the bell leaves the screen
 //! with it, and several come one after the other.
 
@@ -139,7 +139,7 @@ impl RegionMessagePromptUi {
                             }
                             // the name not known yet: the notification's title
                             None => {
-                                super::notifications::text::show(ui, p, &n.title, &n.name_links, 15.0, p.ink, false, true);
+                                super::notifications::text::show(ui, p, &n.title, &n.name_links, 15.0, p.ink, false, true, n.kind.names());
                             }
                         }
                         ui.add_space(10.0);
@@ -149,9 +149,21 @@ impl RegionMessagePromptUi {
                             .inner_margin(egui::Margin::same(12))
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
-                                egui::ScrollArea::vertical().max_height(MESSAGE_HEIGHT).show(ui, |ui| {
-                                    super::notifications::text::show(ui, p, n.body.trim(), &n.name_links, 14.0, p.ink, false, true);
-                                });
+                                crate::ui::scroll_area::ScrollArea::vertical()
+                                    .max_height(MESSAGE_HEIGHT)
+                                    .show(ui, |ui| {
+                                        super::notifications::text::show(
+                                            ui,
+                                            p,
+                                            n.body.trim(),
+                                            &n.name_links,
+                                            14.0,
+                                            p.ink,
+                                            false,
+                                            true,
+                                            n.kind.names(),
+                                        );
+                                    });
                             });
                         ui.add_space(14.0);
                         if action_button(ui, p, "check", hge_i18n::tr!("common-ok"), ActionKind::Primary, BUTTON).clicked() {

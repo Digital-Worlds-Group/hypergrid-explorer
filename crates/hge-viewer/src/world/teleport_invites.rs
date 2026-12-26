@@ -1,3 +1,19 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llavataractions.cpp, newview/llavataractions.h,
+//   newview/llimprocessing.cpp, newview/llimprocessing.h,
+//   newview/llnotificationhandlerutil.cpp,
+//   newview/llnotificationofferhandler.cpp, newview/llviewermessage.cpp
+//     Copyright (C) 2010-2018, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Ansariel Hiller (FS:Ansariel, @showloc rule, offer
+//     shows its place) and Kitty Barnett (RLVa:KB, offer and request checks)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Teleports from other residents: offers (IM_LURE_USER), requests
 //! (IM_TELEPORT_REQUEST), gods' lures and the answers to our own offers, as
 //! process_improved_im handles them (indra/newview/llimprocessing.cpp,
@@ -12,6 +28,7 @@
 //! (`World::answer_teleport_invite`).
 
 use super::notifications::{Data, Kind, im};
+use super::rlva::legacy_strings::{Remote, remote};
 use super::{ChatKind, ChatLine, Origin, UiSound, World};
 use hge_net::{InstantMessage, NetCommand};
 use glam::Vec3;
@@ -60,6 +77,9 @@ pub enum InviteKind {
     Offer { lure: Uuid, place: Option<Place>, godlike: bool },
     /// The sender asks to come to us: "Yes" offers them a teleport.
     Request,
+    /// The sender offers friendship (`friend_offers.rs`): the transaction
+    /// the answer carries, and whether it came while we were away.
+    Friendship { tx: Uuid, offline: bool },
 }
 
 /// What the agent's content rating makes of a lure (process_improved_im):
@@ -125,10 +145,16 @@ pub struct TeleportInvites {
     out: Vec<NetCommand>,
     /// Grid cells whose region was asked from the map.
     asked: std::collections::HashSet<(u32, u32)>,
+    /// The residents whose teleport request we just accepted: the offer
+    /// that answers it goes through send_lures alone
+    /// (teleport_request_callback, llviewermessage.cpp), without the
+    /// @showloc rule of LLAvatarActions::canOfferTeleport
+    /// (`World::rlva_answers_teleport_request`).
+    pub(crate) request_answers: Vec<Uuid>,
 }
 
 impl TeleportInvites {
-    fn push(&mut self, from: Uuid, kind: InviteKind, message: String, rating: Rating) -> u64 {
+    pub(super) fn push(&mut self, from: Uuid, kind: InviteKind, message: String, rating: Rating) -> u64 {
         self.next += 1;
         self.list.push(Invite {
             id: self.next,
@@ -238,7 +264,7 @@ impl World {
     /// IM_LURE_DECLINED (send_simple_im, as Firestorm sends them).
     fn on_lure(&mut self, im: &InstantMessage, from: &str, godlike: bool) {
         if !godlike && !self.rlva_can_accept_teleport(im.from_agent_id, false) {
-            self.rlva_busy_reply(im.from_agent_id, Uuid::nil(), hge_i18n::tr!("rlva-im-blocked-teleport-remote"));
+            self.rlva_busy_reply(im.from_agent_id, Uuid::nil(), remote(Remote::BlockedTeleport));
             self.rlva_teleport_dnd(im.from_agent_id);
             return;
         }
@@ -287,6 +313,11 @@ impl World {
             None => message.clone(),
         };
         self.add_card(im, ChatKind::Invite(invite), format!("{title}\n{body}"));
+        if !godlike {
+            // the service keeps the offer (a god's lure, dialog 25, it does
+            // not): its copy pairs with the card (#4891)
+            self.direct_offer_received(im, ChatKind::Invite(invite));
+        }
         let data = match rating {
             // TeleportOffered_MaturityBlocked: a notice, nothing to answer
             Rating::Blocked(_) => Data::None,
@@ -319,6 +350,9 @@ impl World {
                 (0, hge_i18n::tr!("world-teleport-invites-resident-cannot-visit").to_owned()),
                 (im::LURE_DECLINED, String::new()),
             ] {
+                // send_simple_im (llviewermessage.cpp) sends both raw: no
+                // @sendim replacement for an automatic answer
+                self.rlva_send_as_decided(to, dialog, &message);
                 self.teleport_invites.out.push(NetCommand::SendImDialog {
                     to,
                     dialog,
@@ -347,7 +381,7 @@ impl World {
     /// the same sound and log as an offer.
     pub(super) fn on_teleport_request(&mut self, im: &InstantMessage, from: &str) {
         if !self.rlva_can_accept_teleport(im.from_agent_id, true) {
-            self.rlva_busy_reply(im.from_agent_id, Uuid::nil(), hge_i18n::tr!("rlva-im-blocked-teleport-remote"));
+            self.rlva_busy_reply(im.from_agent_id, Uuid::nil(), remote(Remote::BlockedTeleport));
             self.rlva_teleport_dnd(im.from_agent_id);
             return;
         }
@@ -363,6 +397,8 @@ impl World {
         };
         let title = hge_i18n::tr!("world-teleport-invites-requests-a-teleport", from = from.to_string());
         self.add_card(im, ChatKind::Invite(invite), format!("{title}\n{message}"));
+        // the service keeps the request: its copy pairs with the card (#4891)
+        self.direct_offer_received(im, ChatKind::Invite(invite));
         let id = self.notifications.push(
             Kind::Teleport,
             title,
@@ -408,6 +444,9 @@ impl World {
         if !reason.is_empty() {
             text = format!("{text} : {reason}");
         }
+        if accepted && !im.offline {
+            self.note_given(im.from_agent_id, true);
+        }
         self.note_with(im.from_agent_id, text);
     }
 
@@ -416,20 +455,17 @@ impl World {
     /// TeleportLureRequest, declined IM_LURE_DECLINED (lure_callback). A
     /// request accepted offers a teleport with no text, followed by our
     /// location (teleport_request_callback → send_lures); refused, nothing
-    /// is sent.
+    /// is sent. RLVa is not asked again here: neither callback asks it, the
+    /// invitation was checked when it came (LLIMProcessing::processNewMessage).
     pub fn answer_teleport_invite(&mut self, invite: u64, accept: bool) -> Vec<NetCommand> {
-        if accept && let Some(v) = self.teleport_invites.list.iter().find(|v| v.id == invite) {
-            let request = matches!(v.kind, InviteKind::Request);
-            let godlike = matches!(v.kind, InviteKind::Offer { godlike: true, .. });
-            if !godlike && !self.rlva_can_accept_teleport(v.from, request) {
-                return Vec::new();
-            }
-        }
         let Some(v) = self.teleport_invites.list.iter_mut().find(|v| v.id == invite) else {
             return Vec::new();
         };
         if v.answer != Answer::Pending {
             return Vec::new();
+        }
+        if matches!(v.kind, InviteKind::Friendship { .. }) {
+            return self.answer_friendship_card(invite, accept);
         }
         v.answer = if accept { Answer::Accepted } else { Answer::Declined };
         let (from, kind, notification, rating) = (v.from, v.kind.clone(), v.notification, v.rating);
@@ -458,8 +494,13 @@ impl World {
                 message: String::new(),
                 bucket: Vec::new(),
             }],
-            (InviteKind::Request, true) => vec![self.offer_teleport(vec![from], "")],
-            (InviteKind::Request, false) => Vec::new(),
+            (InviteKind::Request, true) => {
+                if self.teleport_invites.request_answers.len() < 16 {
+                    self.teleport_invites.request_answers.push(from);
+                }
+                vec![self.offer_teleport(vec![from], "")]
+            }
+            (InviteKind::Request, false) | (InviteKind::Friendship { .. }, _) => Vec::new(),
         }
     }
 
@@ -566,11 +607,13 @@ impl World {
             origin: Origin::Live,
             blocked: false,
             beyond_range: false,
+            speaker: Default::default(),
+            private_history: false,
         };
         self.conversation_card(from, line);
     }
 
-    fn set_invite_notification(&mut self, invite: u64, notification: u64) {
+    pub(super) fn set_invite_notification(&mut self, invite: u64, notification: u64) {
         if let Some(v) = self.teleport_invites.list.iter_mut().find(|v| v.id == invite) {
             v.notification = notification;
         }
@@ -586,6 +629,8 @@ impl World {
             origin: Origin::Live,
             blocked: false,
             beyond_range: false,
+            speaker: Default::default(),
+            private_history: false,
         }
     }
 
@@ -780,6 +825,65 @@ mod tests {
     }
 
     #[test]
+    fn an_offer_of_friendship_waits_on_a_card_that_answers_like_its_entry() {
+        for (from_card, accept) in [(true, true), (true, false), (false, true), (false, false)] {
+            let root = temp();
+            let mut w = world(&root);
+            w.on_im(im(im::FRIENDSHIP_OFFERED, "Remember me?", b""));
+            let [entry] = &w.notifications.list[..] else {
+                panic!("one entry: {}", w.notifications.list.len());
+            };
+            assert_eq!(entry.kind, Kind::Friendship);
+            assert!(matches!(entry.data, Data::Friend { from: JANE, tx: LURE, .. }));
+            let id = entry.id;
+            assert_eq!(w.ui_sounds.iter().filter(|s| **s == UiSound::FriendshipOffer).count(), 1);
+            let s = &w.social.ims[0];
+            assert_eq!((s.other, s.unread), (JANE, 1));
+            let ChatKind::Invite(invite) = s.lines.back().unwrap().kind else {
+                panic!("no card: {:?}", s.lines.back());
+            };
+            assert_eq!(w.teleport_invites.pending_notifications().collect::<Vec<_>>(), [(id, JANE)]);
+            let log = transcript(&mut w);
+            assert!(log.len() == 1 && log[0].ends_with("Remember me?"), "{log:?}");
+            // the same answer from either, once
+            let cmds = if from_card {
+                w.answer_teleport_invite(invite, accept)
+            } else {
+                w.respond_notification(id, if accept { Response::Accept } else { Response::Decline })
+                    .0
+            };
+            match (&cmds[..], accept) {
+                ([NetCommand::AcceptFriendship { transaction: LURE, .. }], true) => {}
+                ([NetCommand::DeclineFriendship { transaction: LURE }], false) => {}
+                _ => panic!("{from_card}/{accept}: {cmds:?}"),
+            }
+            assert_eq!(w.social.is_friend(&JANE), accept);
+            assert!(w.notifications.list.is_empty());
+            let said = if accept { Answer::Accepted } else { Answer::Declined };
+            assert_eq!(w.teleport_invites.get(invite).unwrap().answer, said);
+            assert!(w.answer_teleport_invite(invite, true).is_empty(), "answered twice");
+            clean(&w, &root);
+        }
+    }
+
+    #[test]
+    fn a_friendship_card_answers_once_its_entry_is_gone() {
+        let root = temp();
+        let mut w = world(&root);
+        w.on_im(im(im::FRIENDSHIP_OFFERED, "", b""));
+        w.notifications.list.clear();
+        let invite = w.teleport_invites.list[0].id;
+        let cmds = w.answer_teleport_invite(invite, true);
+        assert!(
+            matches!(&cmds[..], [NetCommand::AcceptFriendship { transaction: LURE, .. }]),
+            "{cmds:?}"
+        );
+        assert!(w.social.is_friend(&JANE));
+        assert_eq!(w.teleport_invites.get(invite).unwrap().answer, Answer::Accepted);
+        clean(&w, &root);
+    }
+
+    #[test]
     fn an_unknown_region_is_asked_once_from_the_map() {
         let root = temp();
         let mut w = world(&root);
@@ -877,6 +981,49 @@ mod tests {
                 godlike: true
             }]
         ));
+        clean(&w, &root);
+    }
+
+    #[test]
+    fn our_offer_sends_a_light_to_the_first_invited_and_one_back_when_accepted() {
+        let root = temp();
+        let mut w = world(&root);
+        let many: Vec<Uuid> = (1..=9).map(Uuid::from_u128).collect();
+        w.offer_teleport(many.clone(), "Come");
+        let lit = [0, 1, 2].map(|k| (many[k], false));
+        assert_eq!(w.inventory_offers.given, lit);
+        w.inventory_offers.given.clear();
+        w.on_im(im(im::LURE_DECLINED, "", b""));
+        assert!(w.inventory_offers.given.is_empty());
+        w.on_im(im(im::LURE_ACCEPTED, "", b""));
+        assert_eq!(w.inventory_offers.given, [(JANE, true)]);
+        // accepted while we were away: no light at login
+        w.inventory_offers.given.clear();
+        for dialog in [im::LURE_ACCEPTED, im::INVENTORY_ACCEPTED] {
+            let mut late = im(dialog, "", b"");
+            late.offline = true;
+            w.on_im(late);
+        }
+        assert!(w.inventory_offers.given.is_empty());
+        clean(&w, &root);
+    }
+
+    #[test]
+    fn an_offer_of_friendship_sends_a_light_and_one_back_when_accepted() {
+        let root = temp();
+        let mut w = world(&root);
+        w.friendship_offer_sent(JANE);
+        assert_eq!(w.inventory_offers.given, [(JANE, false)]);
+        w.inventory_offers.given.clear();
+        w.on_im(im(im::FRIENDSHIP_ACCEPTED, "", b""));
+        assert!(w.social.is_friend(&JANE));
+        assert_eq!(w.inventory_offers.given, [(JANE, true)]);
+        // accepted while we were away: a notice, no light at login
+        w.inventory_offers.given.clear();
+        let mut late = im(im::FRIENDSHIP_ACCEPTED, "", b"");
+        late.offline = true;
+        w.on_im(late);
+        assert!(w.inventory_offers.given.is_empty());
         clean(&w, &root);
     }
 
@@ -1231,6 +1378,38 @@ mod tests {
         let body = &w.notifications.list[0].body;
         assert!(!body.starts_with('\n'), "{body:?}");
         assert_eq!(body.as_str(), rating_note(w.teleport_invites.list[0].rating).unwrap());
+        clean(&w, &root);
+    }
+
+    /// send_simple_im (llviewermessage.cpp): the automatic answers to a
+    /// region out of reach leave as written, past @sendim.
+    #[test]
+    fn rlva_sendim_leaves_the_automatic_out_of_reach_answers_alone() {
+        let root = temp();
+        let mut w = world(&root);
+        login(&mut w, "M", "M");
+        w.rlva.configure(true);
+        w.rlva_console_input("@sendim=n");
+        w.on_im(im(im::LURE_USER, "Join me", ADULT_REGION));
+        let sent = w.teleport_invites.take_commands();
+        assert_eq!(sent.len(), 2, "{sent:?}");
+        for mut command in sent {
+            let before = format!("{command:?}");
+            assert_eq!(w.rlva_send_boundary(&mut command, Uuid::nil()), crate::world::rlva::Boundary::Send);
+            assert_eq!(format!("{command:?}"), before, "sent as written");
+        }
+        // and only once: the same text written by the user is replaced
+        let mut again = NetCommand::SendImDialog {
+            to: JANE,
+            dialog: 0,
+            id: LURE,
+            message: hge_i18n::tr!("world-teleport-invites-resident-cannot-visit").to_owned(),
+            bucket: Vec::new(),
+        };
+        assert_eq!(w.rlva_send_boundary(&mut again, Uuid::nil()), crate::world::rlva::Boundary::Send);
+        assert!(
+            matches!(&again, NetCommand::SendImDialog { message, .. } if message != hge_i18n::tr!("world-teleport-invites-resident-cannot-visit"))
+        );
         clean(&w, &root);
     }
 }

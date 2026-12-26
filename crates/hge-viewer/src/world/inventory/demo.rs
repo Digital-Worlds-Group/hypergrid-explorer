@@ -106,6 +106,10 @@ pub fn lost_reply(agent: Uuid) -> hge_net::inventory::orphans::Contents {
 }
 
 pub fn seed(inv: &mut Inventory, agent: Uuid) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     super::super::appearance::seed_demo(inv, agent);
     if inv.lib_root.is_nil() {
         inv.lib_root = Uuid::from_u128(8003);
@@ -235,12 +239,13 @@ pub fn seed(inv: &mut Inventory, agent: Uuid) {
         ..Default::default()
     }]);
     // A calling card made by a viewer (create_inventory_callingcard): ours,
-    // naming the wolf by key in its description. Opening it shows his profile,
-    // named Orion Example by the demo's name service.
+    // naming the wolf by key in its description, and received with no name
+    // (#3473). It takes his user name, Orion Example by the demo's name
+    // service, once that name arrives; opening it shows his profile.
     inv.add_items(vec![InvItem {
         id: Uuid::from_u128(8114),
         parent: personal,
-        name: hge_i18n::tr!("demo-orion-example").into(),
+        name: String::new(),
         desc: crate::demo::DEMO_LOUP.to_string(),
         asset_type: 2,
         inv_type: 2,
@@ -251,6 +256,32 @@ pub fn seed(inv: &mut Inventory, agent: Uuid) {
         owner_mask: actions::MOVE | actions::TRANSFER,
         ..Default::default()
     }]);
+    // HGE_DEMO_INVENTORY=ime|hge-ime (scripts/test-ime-linux.py): two
+    // rows that only a whole composed "ママ" tells apart, and a Latin one for
+    // the input method's off state. The script types these names, so they
+    // are not translated.
+    if std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| matches!(mode.as_str(), "ime" | "hge-ime")) {
+        let root = inv.root;
+        inv.add_items(
+            [(9701, "マスク"), (9702, "ママ服"), (9703, "Zipper bag")]
+                .into_iter()
+                .map(|(id, name)| InvItem {
+                    id: Uuid::from_u128(id),
+                    parent: root,
+                    name: name.into(),
+                    asset_type: 6,
+                    inv_type: 6,
+                    asset_id: Uuid::from_u128(9000 + id),
+                    creator: agent,
+                    owner: agent,
+                    created_at: now,
+                    base_mask: 0x7fffffff,
+                    owner_mask: 0x7fffffff,
+                    ..Default::default()
+                })
+                .collect(),
+        );
+    }
     if std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| matches!(mode.as_str(), "link-icons" | "hge-link-icons")) {
         for (kind, &name) in super::super::appearance::wearables().iter().enumerate() {
             inv.add_items(vec![InvItem {
@@ -329,8 +360,45 @@ pub fn seed_sidebar(inv: &mut Inventory) {
     }
 }
 
+/// One folder of each system folder type the inventory gives a symbol
+/// (`ui::inventory::category`) that the demo lacks, under the root, for
+/// the system folder icons (`HGE_DEMO_INVENTORY=hge-system-folders`).
+pub fn seed_system_folders(inv: &mut Inventory) {
+    let missing: Vec<(i32, String)> = crate::ui::inventory::category::ROWS
+        .iter()
+        .flat_map(|row| {
+            row.folder_types
+                .iter()
+                .map(move |kind| (*kind, format!("{:?} ({kind})", row.category)))
+        })
+        .filter(|(kind, _)| !inv.folders.values().any(|f| f.info.type_default == *kind))
+        .collect();
+    inv.created_folders(
+        missing
+            .iter()
+            .enumerate()
+            .map(|(n, (kind, name))| InvFolder {
+                id: Uuid::from_u128(31_000 + n as u128),
+                parent: inv.root,
+                name: name.clone(),
+                type_default: *kind,
+                ..Default::default()
+            })
+            .collect(),
+    );
+    for n in 0..missing.len() {
+        if let Some(folder) = inv.folders.get_mut(&Uuid::from_u128(31_000 + n as u128)) {
+            folder.state = FetchState::Fetched;
+        }
+    }
+}
+
 /// A Marketplace inbox separate from the normal inventory, for tab validation.
 pub fn seed_received(inv: &mut Inventory, agent: Uuid) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     let inbox = Uuid::from_u128(8_300_000);
     let purchase = Uuid::from_u128(8_300_001);
     for (id, parent, name, kind) in [
@@ -383,6 +451,10 @@ pub fn seed_received(inv: &mut Inventory, agent: Uuid) {
 
 /// Three purchases whose alphabetical and newest-content orders are opposite.
 pub fn seed_received_sort(inv: &mut Inventory, agent: Uuid) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     seed_received(inv, agent);
     let inbox = Uuid::from_u128(8_300_000);
     let oldest = Uuid::from_u128(8_300_001);
@@ -439,6 +511,10 @@ pub fn seed_received_sort(inv: &mut Inventory, agent: Uuid) {
 /// `HGE_DEMO_INVENTORY=received-big`: a long-time buyer's Received Items,
 /// `folders` purchases of `items` items each, to measure the tab's cost.
 pub fn seed_received_big(inv: &mut Inventory, agent: Uuid, folders: u128, items: u128) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     seed_received(inv, agent);
     let inbox = Uuid::from_u128(8_300_000);
     for f in 0..folders {
@@ -530,6 +606,7 @@ pub fn target(view: &str, inv: &Inventory) -> Option<Uuid> {
         | "folder-window"
         | "move-folder"
         | "folder-window-search"
+        | "single-folder-window"
         | "image-layout-folder"
         | "image-layout-folder-wide" => 8000,
         "move-item" | "move-multi" | "move-filter" | "move-window" | "move-menu" => 8100,
@@ -540,6 +617,10 @@ pub fn target(view: &str, inv: &Inventory) -> Option<Uuid> {
         | "properties-no-mod"
         | "properties-no-creator"
         | "rename"
+        | "rename-focus"
+        | "hge-rename-focus"
+        | "rename-window"
+        | "hge-rename-window"
         | "multi-add"
         | "multi-detach"
         | "delete"
@@ -551,6 +632,7 @@ pub fn target(view: &str, inv: &Inventory) -> Option<Uuid> {
         | "clipboard-copy"
         | "clipboard-cut"
         | "clipboard-folder"
+        | "clipboard-empty-folder"
         | "delete-confirm"
         | "hge-delete-confirm"
         | "hge-delete-confirm-medium"
@@ -560,13 +642,17 @@ pub fn target(view: &str, inv: &Inventory) -> Option<Uuid> {
         | "clipboard-window"
         | "keyboard"
         | "keyboard-fold"
+        | "keyboard-down"
         | "hge-keyboard"
         | "hge-keyboard-fold"
+        | "hge-keyboard-down"
         | "hge-keyboard-wide" => 8100,
+        "keyboard-click-top" | "keyboard-click-bottom" | "hge-keyboard-click-top" | "hge-keyboard-click-bottom" => 11000,
         "animation"
         | "animation-open"
         | "animation-play-local"
         | "animation-play-world"
+        | "animation-play-two"
         | "animation-properties"
         | "image"
         | "image-photo"
@@ -578,8 +664,10 @@ pub fn target(view: &str, inv: &Inventory) -> Option<Uuid> {
         "note" | "note-open" | "note-edit" | "note-save" | "note-close" | "note-error" | "note-readonly" | "note-embedded" | "note-new"
         | "note-task" | "note-task-save" | "note-task-error" | "note-task-readonly" | "note-drop" | "note-image" | "note-landmark"
         | "note-copy" | "note-task-embedded" | "note-menu-right" | "note-markdown" | "note-source" | "note-classic" | "note-format"
-        | "note-remember" | "note-lsl" | "note-lsl-markdown" | "note-rez" | "task-preview" => 8103,
-        "nocopy" => 8109,
+        | "note-remember" | "note-lsl" | "note-lsl-markdown" | "note-rez" | "note-find" | "note-replace" | "note-long" | "task-preview" => {
+            8103
+        }
+        "nocopy" | "offer-unsent" | "offer-sent" | "offer-uncertain" => 8109,
         "notransfer" => 8110,
         "link" => 8113,
         "link-icons" | "hge-link-icons" => 83_000,
@@ -635,6 +723,17 @@ pub fn seed_clipboard_tree(inv: &mut Inventory) {
     inv.add_items(items);
 }
 
+/// The pose notecard of `HGE_DEMO_INVENTORY=note-find` and `note-replace`:
+/// data lines, not interface text.
+const POSE_NOTE: &str = "SITTER 0\n\
+    POSE Sit1|sit_female_01|<0.0,0.0,0.6>|<0,0,0>\n\
+    POSE Sit2|sit_female_02|<0.1,0.0,0.6>|<0,0,0>\n\
+    POSE Lean|lean_female_01|<0.0,0.2,0.6>|<0,0,90>\n\
+    SITTER 1\n\
+    POSE Sit1|sit_male_01|<0.0,0.6,0.6>|<0,0,180>\n\
+    POSE Sit2|sit_male_02|<0.1,0.6,0.6>|<0,0,180>\n\
+    POSE Lean|lean_male_01|<0.0,0.8,0.6>|<0,0,270>";
+
 pub fn note_asset(embedded: bool) -> Vec<u8> {
     let markdown = std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| {
         matches!(
@@ -643,14 +742,27 @@ pub fn note_asset(embedded: bool) -> Vec<u8> {
         )
     });
     let lsl = std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| matches!(mode.as_str(), "note-lsl" | "note-lsl-markdown"));
-    let text = if lsl {
+    // the find scenarios: a pose notecard, the kind creators clean with
+    // Replace all (#4153), with items to show that they stay
+    let poses = std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| matches!(mode.as_str(), "note-find" | "note-replace"));
+    // a note several views long, to select across with the mouse (#4913)
+    let long = std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| mode == "note-long");
+    let long_text: String;
+    let text = if long {
+        long_text = (1..=300)
+            .map(|line| format!("{line}. {}\n", hge_i18n::tr!("notecard-demo-text")))
+            .collect();
+        long_text.as_str()
+    } else if poses {
+        POSE_NOTE
+    } else if lsl {
         hge_i18n::tr!("notecard-lsl-demo")
     } else if markdown {
         hge_i18n::tr!("notecard-markdown-demo")
     } else {
         hge_i18n::tr!("notecard-demo-text")
     };
-    let embedded = embedded || markdown;
+    let embedded = embedded || markdown || poses;
     if embedded {
         let mut card = hge_net::inventory::notecard::Notecard::default();
         let mut text = format!("{text}\n");
@@ -704,6 +816,10 @@ pub fn note_asset(embedded: bool) -> Vec<u8> {
 
 /// Sorting/filter fixtures with distinct ages, owners, permissions and paths.
 pub fn seed_view(inv: &mut Inventory, agent: Uuid, large: bool) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     let root = inv.root;
     let personal = Uuid::from_u128(8200);
     for (n, parent, name, kind) in [
@@ -750,7 +866,10 @@ pub fn seed_view(inv: &mut Inventory, agent: Uuid, large: bool) {
         .collect();
     for it in &mut items {
         it.created_at = time - (it.id.as_u128() as i64 - 8100) * 3600;
-        it.desc = hge_i18n::tr!("world-inventory-demo-demo-item-for-inventory-filters").into();
+        // A calling card keeps its resident's key, which names it (#3473).
+        if it.asset_type != 2 {
+            it.desc = hge_i18n::tr!("world-inventory-demo-demo-item-for-inventory-filters").into();
+        }
         if it.id == Uuid::from_u128(8109) {
             it.creator = Uuid::from_u128(100);
             it.flags |= 0x200000;
@@ -786,6 +905,35 @@ pub fn seed_view(inv: &mut Inventory, agent: Uuid, large: bool) {
     }
     inv.add_items(items);
     inv.sort_all();
+}
+
+/// The pictures of the gallery scenarios (`HGE_DEMO_INVENTORY=hge-
+/// gallery…`, `hge-combination`): the demo's own textures on some of the
+/// right-click tests' entries, a folder among them, and on every item of the
+/// large folder; the others keep their type's icon.
+pub fn seed_gallery(inv: &mut Inventory) {
+    use crate::demo::{TEX_FRAMES, TEX_GRADIENT, TEX_ORM_DISC, TEX_SNAPSHOT, TEX_TILES};
+    let pictures = [TEX_SNAPSHOT, TEX_TILES, TEX_GRADIENT, TEX_FRAMES, TEX_ORM_DISC];
+    for (n, picture) in [
+        (8100, TEX_SNAPSHOT),
+        (8106, TEX_FRAMES),
+        (8107, TEX_GRADIENT),
+        (8108, TEX_ORM_DISC),
+        (8111, TEX_TILES),
+    ] {
+        if let Some(it) = inv.items.get_mut(&Uuid::from_u128(n)) {
+            it.thumbnail = picture;
+        }
+    }
+    for n in 0..1500u128 {
+        if let Some(it) = inv.items.get_mut(&Uuid::from_u128(10000 + n)) {
+            it.thumbnail = pictures[(n % pictures.len() as u128) as usize];
+        }
+    }
+    if let Some(folder) = inv.folders.get_mut(&Uuid::from_u128(8001)) {
+        folder.info.thumbnail = TEX_TILES;
+    }
+    inv.generation += 1;
 }
 
 /// Hundreds of empty top folders, as some residents keep: still a long list
@@ -849,15 +997,22 @@ pub fn seed_long_names(inv: &mut Inventory) {
     inv.sort_all();
 }
 
-/// `HGE_DEMO_INVENTORY=big[:<items>][,recent][,search=<text>][,toggle=<s>][,churn=<ms>][,replace][,fetch]`:
-/// a big inventory (`seed_big`) to measure what the Inventory window costs.
+/// `HGE_DEMO_INVENTORY=[hge-]big[:<items>][,recent][,search=<text>][,toggle=<s>][,churn=<ms>][,wear=<ms>][,replace][,menu][,fetch][,appearance]`:
+/// a big inventory (`seed_big`) to measure what the Inventory window costs,
+/// in HGE's window with `hge-big`, in the Legacy one otherwise.
 /// `recent` opens the Recent tab, `search` filters the list, `toggle` opens
 /// and closes the window every `s` seconds (closed and open alternate in one
 /// run), `churn` changes one item every `ms` milliseconds, as the server's
-/// inventory updates do, `replace` opens Replace links on the first object
-/// (`BIG_LINKED`), which a link of every fifty items points to. `fetch` loads
+/// inventory updates do, `wear` links an object into the Current Outfit
+/// and unlinks it again, each every `ms` milliseconds, as wearing and
+/// taking off an attachment do (the time each takes is logged), `replace`
+/// opens Replace links on the first object (`BIG_LINKED`), which a link of
+/// every fifty items points to, `menu` holds the item menu open on nine
+/// selected objects. `fetch` loads
 /// the inventory through a simulated AIS server instead of seeding it ready:
-/// `HGE_DEMO_INVENTORY_FAULT` then injects its failures.
+/// `HGE_DEMO_INVENTORY_FAULT` then injects its failures. `appearance`
+/// opens the Appearance window instead of the Inventory window, to measure
+/// what it costs on such an inventory.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Big {
     pub items: usize,
@@ -865,7 +1020,12 @@ pub struct Big {
     pub search: String,
     pub toggle: f32,
     pub churn_ms: u64,
+    pub wear_ms: u64,
+    pub appearance: bool,
     pub replace: bool,
+    /// Opens the item menu on nine selected objects, as a right click on
+    /// a selection does.
+    pub menu: bool,
     pub fetch: bool,
 }
 
@@ -876,6 +1036,8 @@ pub const BIG_LINKED: Uuid = Uuid::from_u128(21_000_000);
 pub fn parse_big(mode: &str) -> Option<Big> {
     let mut parts = mode.split(',');
     let head = parts.next()?;
+    // `hge-big…`: the same in HGE's window
+    let head = head.strip_prefix("hge-").unwrap_or(head);
     let items = match head.strip_prefix("big") {
         Some("") => 30_000,
         Some(count) => count.strip_prefix(':')?.parse().ok()?,
@@ -887,17 +1049,23 @@ pub fn parse_big(mode: &str) -> Option<Big> {
         search: String::new(),
         toggle: 0.0,
         churn_ms: 0,
+        wear_ms: 0,
+        appearance: false,
         replace: false,
+        menu: false,
         fetch: false,
     };
     for part in parts {
         match part.split_once('=') {
             None if part == "recent" => big.recent = true,
             None if part == "replace" => big.replace = true,
+            None if part == "menu" => big.menu = true,
             None if part == "fetch" => big.fetch = true,
+            None if part == "appearance" => big.appearance = true,
             Some(("search", text)) => big.search = text.into(),
             Some(("toggle", s)) => big.toggle = s.parse().unwrap_or(0.0),
             Some(("churn", ms)) => big.churn_ms = ms.parse().unwrap_or(0),
+            Some(("wear", ms)) => big.wear_ms = ms.parse().unwrap_or(0),
             _ => log::warn!("HGE_DEMO_INVENTORY: unknown option {part}"),
         }
     }
@@ -918,6 +1086,10 @@ pub fn big() -> Option<&'static Big> {
 /// Recent). Returns the folders a resident would keep open: the loose
 /// objects, the first top folder, three of its brands and their products.
 pub fn seed_big(inv: &mut Inventory, agent: Uuid, items: usize) -> Vec<Uuid> {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     const TOPS: [&str; 10] = [
         "Clothing",
         "Store purchases",
@@ -1184,6 +1356,10 @@ impl Faults {
 /// The `fetch` demo's cold load: seed the tree and items, then move the items
 /// into the source so the background walk is the only loader.
 pub fn seed_big_fetch(inv: &mut Inventory, agent: Uuid, items: usize) -> (Vec<Uuid>, FetchSource) {
+    // the agent's inventory, as the login gives it
+    if inv.owner.is_nil() {
+        inv.owner = agent;
+    }
     let open = seed_big(inv, agent, items);
     let source = FetchSource::take_from(inv);
     (open, source)
@@ -1298,7 +1474,11 @@ pub fn fetch_reply(cmd: &NetCommand, inv: &Inventory, source: &FetchSource, faul
                     tree(inv, source, *owner, *parent, children, *depth, &mut budget)
                 }
             };
-            Some(vec![NetEvent::InventoryTreeFetched { request: *request, result }])
+            Some(vec![NetEvent::InventoryTreeFetched {
+                request: *request,
+                result,
+                read_scope: None,
+            }])
         }
         NetCommand::FetchInventory { folders, owner, .. } => {
             let mut contents = Vec::new();
@@ -1327,6 +1507,7 @@ pub fn fetch_reply(cmd: &NetCommand, inv: &Inventory, source: &FetchSource, faul
                     folders: failed,
                     too_big: false,
                     status: None,
+                    read_scope: None,
                 });
             }
             if !too_big.is_empty() {
@@ -1334,6 +1515,7 @@ pub fn fetch_reply(cmd: &NetCommand, inv: &Inventory, source: &FetchSource, faul
                     folders: too_big,
                     too_big: true,
                     status: Some(403),
+                    read_scope: None,
                 });
             }
             Some(events)
@@ -1350,9 +1532,98 @@ pub fn fetch_reply(cmd: &NetCommand, inv: &Inventory, source: &FetchSource, faul
     }
 }
 
+/// The demo answers the outfit folders from the live model: the Current
+/// Outfit, the outfits and My Outfits (types 46..=48), and the groups of My
+/// Outfits the demo seeded (`outfit_folders::seed_demo`). The groups exist
+/// only in the live model: the demo's dataserver does not know them and
+/// answers each with made-up objects and no subfolders, which wiped them
+/// when Appearance read them again on opening (their outfits gone, "Night"
+/// no longer a group). Such a listing is rewritten with what the model
+/// holds, as the grid would answer; any other folder keeps the
+/// dataserver's answer.
+pub fn keep_live_listing(inv: &Inventory, c: &mut FolderContents) {
+    let Some(folder) = inv.folders.get(&c.folder_id) else {
+        return;
+    };
+    if !matches!(folder.info.type_default, 46..=48) && !crate::world::outfit_folders::is_group(inv, c.folder_id) {
+        return;
+    }
+    c.version = folder.info.version;
+    c.folders = folder
+        .children
+        .iter()
+        .filter_map(|id| inv.folders.get(id).map(|f| f.info.clone()))
+        .collect();
+    c.items = folder.items.iter().filter_map(|id| inv.items.get(id).cloned()).collect();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Appearance reads the seeded groups of My Outfits again on opening:
+    /// they come back with their subgroups and outfits, and a folder outside
+    /// My Outfits keeps the dataserver's answer.
+    #[test]
+    fn the_seeded_outfit_groups_keep_their_contents_when_read_again() {
+        let mut world = crate::world::World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
+        let agent = crate::demo::DEMO_AGENT;
+        world.agent_id = agent;
+        crate::world::appearance::seed_demo(&mut world.inventory, agent);
+        crate::world::outfit_folders::seed_demo(&mut world.inventory, agent);
+        let inv = &mut world.inventory;
+        let [beach, night, beach_day, beach_night] = [741, 742, 746, 747].map(Uuid::from_u128);
+        // what the demo's dataserver answers, rewritten as App::send does
+        let dataserver = |folders: Vec<Uuid>| -> Vec<FolderContents> {
+            let cmd = NetCommand::FetchInventory {
+                folders,
+                owner: agent,
+                library: false,
+            };
+            crate::demo::demo_reply(&cmd)
+                .into_iter()
+                .flat_map(|ev| match ev {
+                    NetEvent::InventoryContents(c) => c,
+                    _ => Vec::new(),
+                })
+                .collect()
+        };
+        let mut contents = dataserver(vec![beach, night]);
+        assert_eq!(contents.len(), 2, "both groups answered");
+        for c in &mut contents {
+            keep_live_listing(inv, c);
+        }
+        let plain = inv
+            .folders
+            .values()
+            .find(|f| !matches!(f.info.type_default, 46..=48) && !f.library && !crate::world::outfit_folders::container(inv, f.info.id))
+            .map(|f| f.info.id)
+            .expect("a folder outside My Outfits");
+        let mut answered = dataserver(vec![plain]);
+        let ids = |c: &[FolderContents]| -> Vec<Uuid> { c.iter().flat_map(|c| c.items.iter().map(|i| i.id)).collect() };
+        let before = ids(&answered);
+        for c in &mut answered {
+            keep_live_listing(inv, c);
+        }
+        assert_eq!(
+            ids(&answered),
+            before,
+            "a folder outside My Outfits is left as the dataserver answered"
+        );
+        for f in inv.folders.values_mut() {
+            f.state = FetchState::Unknown;
+        }
+        inv.apply(contents);
+        let entries = crate::world::outfit_folders::tree(inv, "", Default::default(), crate::world::outfit_folders::Order::Gallery);
+        let entry = |id| entries.iter().find(|e| e.id == id).copied();
+        assert!(entry(night).is_some_and(|e| e.group), "Night is still a group");
+        assert_eq!(
+            entry(beach).map(|e| e.outfits),
+            Some(2),
+            "Beach counts its outfits, Night's included"
+        );
+        assert!(entry(beach_day).is_some() && entry(beach_night).is_some());
+    }
 
     #[test]
     fn big_mode_reads_its_size_and_options() {
@@ -1361,8 +1632,9 @@ mod tests {
         assert_eq!(parse_big("big:5000").map(|b| b.items), Some(5_000));
         assert_eq!(parse_big("bigger"), None);
         assert!(parse_big("big:800,fetch").is_some_and(|big| big.fetch));
+        assert!(parse_big("big,appearance").is_some_and(|big| big.appearance));
         assert_eq!(parse_big("big").map(|b| b.fetch), Some(false));
-        let big = parse_big("big:800,recent,search=jacket,toggle=4,churn=250,replace").expect("big mode");
+        let big = parse_big("big:800,recent,search=jacket,toggle=4,churn=250,wear=1500,replace,menu").expect("big mode");
         assert_eq!(
             big,
             Big {
@@ -1371,10 +1643,14 @@ mod tests {
                 search: "jacket".into(),
                 toggle: 4.0,
                 churn_ms: 250,
+                wear_ms: 1500,
+                appearance: false,
                 replace: true,
+                menu: true,
                 fetch: false,
             }
         );
+        assert_eq!(parse_big("hge-big:800").map(|b| b.items), Some(800), "HGE's window");
     }
 
     #[test]
@@ -1531,7 +1807,7 @@ mod tests {
         };
         assert!(matches!(
             fetch_reply(&failed, &inv, &source, &mut too_big).expect("folders").as_slice(),
-            [NetEvent::InventoryFetchFailed { folders, too_big: true, status: Some(403) }] if folders == &[open[0]]
+            [NetEvent::InventoryFetchFailed { folders, too_big: true, status: Some(403), .. }] if folders == &[open[0]]
         ));
     }
 

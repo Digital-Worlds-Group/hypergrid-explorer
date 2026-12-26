@@ -1,6 +1,18 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloaterposer.cpp, newview/fsfloaterposer.h,
+//   newview/fsjointpose.h, newview/fsposeranimator.cpp
+//     Copyright (c) 2024 Angeldark Raymaker @ Second Life
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Real-joint selection and manipulation. No project, binding or virtual-node pass.
 use super::*;
-use crate::ik_edit::segments::{self, Source};
+use crate::ik_edit::segments;
 
 impl Editor {
     pub(in crate::ik_edit) fn select_pose_bone(&mut self, bone: usize, rig: &Rig, frame: &Frame) {
@@ -67,18 +79,23 @@ impl Editor {
         self.poser.marker_hover = false;
         self.poser.part_overlay = None;
         self.poser.pick_wanted = false;
-        if !ctx.input(|i| i.pointer.primary_down()) {
+        let (down, pressed, released) =
+            ctx.input(|i| (i.pointer.primary_down(), i.pointer.primary_pressed(), i.pointer.primary_released()));
+        if !down {
             self.drag = None;
-            if !ctx.input(|i| i.pointer.primary_released()) {
-                self.poser.drag_checkpoint = false;
-            }
         }
-        let Some(frame) = self.editor_frame(world) else {
+        if drag_state_ends(down, pressed, released) {
+            self.poser.drag_checkpoint = false;
+            self.poser.gesture = None;
+            self.poser.move_shift = None;
+        }
+        let Some(mut frame) = self.editor_frame(world) else {
             self.poser.ctrl_hint = false;
             return;
         };
         let rig = &world.avatar_lib.rig;
         self.refresh_other_bones(rig);
+        self.settle_typed(ctx, rig, &mut frame);
         self.poser.camera = gizmo::camera(proj);
         if (self.selected.is_none() && !self.poser.unselected) || self.refresh {
             if let Some(bone) = self.selected.or((!self.poser.unselected).then_some(rig.pelvis)) {
@@ -91,16 +108,21 @@ impl Editor {
         {
             self.sync_pose_bone(bone, &frame);
         }
+        // the poser opened: frame the whole avatar, once (a tab, a side or a
+        // drag only changes the selection and never asks)
+        if std::mem::take(&mut self.poser.open_frame_pending) {
+            self.request_poser_framing(rig.pelvis, crate::camera::PoserFraming::Open);
+        }
         // Process tabs first: hidden groups must lose their handles this frame.
         self.poser_ui(ctx, p, world, &frame);
-        if self.poser.active && self.poser.markers {
+        if self.poser.active && self.poser.armature_shown() {
             let shown = self.markers_reveal(ctx, world, proj, &frame);
             let fade = ctx.animate_bool_with_time(egui::Id::unique("poser-markers-fade"), shown, 0.15);
             self.pose_overlay(ctx, p, world, proj, &frame, fade);
             // markers on, shown or not: in "On hover", pointing at another
             // avatar hides the subject's own markers, and its preview must
             // stay for the click that poses it
-            let hint = self.world_hint(ctx, p, world, proj, &frame, self.poser.markers);
+            let hint = self.world_hint(ctx, p, world, proj, &frame, self.poser.armature_shown());
             // the handles give way to it next frame (`poser_ctrl_picks`); the
             // decision taken where a press lands lasts until its release (no
             // hint shows while a button is held), so the click reaches the
@@ -110,7 +132,7 @@ impl Editor {
             }
             // markers on, even hidden "On hover" away from the avatar: a
             // click on the ground still unselects
-            self.click_beside(ctx, world, hint, self.poser.markers);
+            self.click_beside(ctx, world, hint, self.poser.armature_shown());
             // a hint's part or avatar takes the next press, not a HUD's
             self.poser.pointer_owned |= hint != world_hints::Hint::None;
         } else {
@@ -236,7 +258,8 @@ impl Editor {
         }
         // Paint the selected joint last so it wins over coincident markers.
         let chosen = self.selected;
-        let shift = ctx.input(|i| i.modifiers.shift);
+        // Shift or Ctrl adds the joint to the selection, as on its row
+        let add = ctx.input(|i| together::adds_to_selection(i.modifiers));
         for joint in (0..rig.len()).filter(|b| chosen != Some(*b)).chain(chosen) {
             let name = &rig.canonical_names[joint];
             if !self.bone_visible(name) {
@@ -285,7 +308,7 @@ impl Editor {
             self.poser.pointer_owned |= response.contains_pointer();
             self.poser.marker_hover |= response.contains_pointer();
             if response.clicked() {
-                self.click_pose_bone(joint, rig, frame, shift);
+                self.click_pose_bone(joint, rig, frame, add);
             } else if response.drag_started() {
                 self.grab_pose_bone(joint, rig, frame);
             }
@@ -320,7 +343,7 @@ impl Editor {
         let Some(segment) = segments::pick(&segments, pointer) else {
             return;
         };
-        let Source::Bone(bone) = segment.source else { return };
+        let bone = segment.bone;
         // From the geometry: the shaft's area only exists once hovered.
         self.poser.pointer_owned = true;
         self.poser.marker_hover = true;
@@ -336,10 +359,19 @@ impl Editor {
             painter.line_segment([segment.a.0, segment.b.0], Stroke::new(3.0, p.violet_light));
         }
         if response.clicked() {
-            self.click_pose_bone(bone, rig, frame, ctx.input(|i| i.modifiers.shift));
+            self.click_pose_bone(bone, rig, frame, ctx.input(|i| together::adds_to_selection(i.modifiers)));
         }
         response.on_hover_text(&rig.canonical_names[bone]);
     }
+}
+
+/// Whether what a drag keeps between its steps (its undo step, its start
+/// pose, the shift of its move) ends this frame. It lasts through the frame
+/// of the release, whose last step still reads it, and never into the next
+/// press: a press right after a release, with no idle frame between them,
+/// begins a drag of its own.
+pub(super) fn drag_state_ends(down: bool, pressed: bool, released: bool) -> bool {
+    pressed || (!down && !released)
 }
 
 /// How far inside the silhouette of `body`'s joints of `frame` `at` is

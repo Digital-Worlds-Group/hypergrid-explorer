@@ -79,6 +79,24 @@ Game Mode belongs to the installed application: running a bare
 `hge-viewer` executable from a terminal has no application bundle, so
 macOS cannot offer it there.
 
+## Low Power Mode and heat
+
+HyperGrid Explorer follows two things macOS tells it:
+
+- **Low Power Mode** (System Settings › Battery on a MacBook): while it
+  is on, the viewer draws 30 frames per second at most.
+- **Heat** (experimental, off by default): when macOS reports that the Mac
+  is running hot, the viewer draws 30 frames per second at most so that
+  the Mac can cool down before macOS slows it, and 15 at most if the heat
+  becomes critical. The limit stays for two more minutes while the Mac is
+  still warm, so that the frame rate does not swing up and down.
+
+Only the frame rate changes: the picture keeps the quality you chose. A
+notification says so the first time each happens, and **Preferences ›
+Graphics › Smoothness** has a switch and a rate for each ("Limit in Low
+Power Mode", on by default, and "Limit when the computer runs hot", which
+you turn on yourself). The line under them says when a limit is in force.
+
 ## Keyboard
 
 Keyboard shortcuts follow the Legacy Viewer. **Command and Control both
@@ -87,9 +105,15 @@ front window; Command+Shift+W and Control+Shift+W close every window).
 The mouse keeps the two keys apart: Control-click is not Command-click,
 and Command does not change the camera wheel.
 
+**Command-click on the world is a right click**, as in Firestorm and the
+Second Life viewer: it opens the menus. Command-drag orbits the camera, as a
+right-drag does in HGE. In the windows Command-click picks several rows of
+a list, and the poser and the animation editor keep it while they are open. A
+two-finger click is a right click everywhere.
+
 A few shortcuts are labeled with the Control key (⌃), the same list as the
 Legacy Viewer: Nearby Chat (⌃H), Conversations (⌃T), the World Map (⌃M),
-Highlight Transparent (⌃⌥T), Snapshot to Disk (⌃`). Command runs those too,
+Highlight Transparent (⌃⌥T), Save photo to disk (⌃`). Command runs those too,
 except Nearby Chat and the World Map: macOS keeps Command+M for minimizing,
 so the World Map stays Control+M. Command+H hides the application, as it
 does in the Legacy Viewer, and Control+H opens Nearby Chat (or brings it
@@ -126,8 +150,8 @@ application (its `.app` in `/Applications`) as the plugins folder.
 ## Updates
 
 The viewer tells you when a new version is out, but it cannot replace
-itself on macOS yet: its "Open the release page" button leads to the new
-disk image. Install it as in step 1, replacing the old application. Your settings,
+itself on macOS yet: the update window says so at once, with no Update
+button, and its "Open the release page" button leads to the new disk image. Install it as in step 1, replacing the old application. Your settings,
 cache and logs are kept: they are not inside the application.
 
 | What | Where |
@@ -155,19 +179,39 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 git clone https://github.com/Digital-Worlds-Group/hypergrid-explorer hge-viewer
 cd hge-viewer
 cargo build --release --locked -p hge-viewer
-./target/release/hge-viewer
+./target/release/HyperGridExplorer
 ```
 
-`HGE_DEMO=1 ./target/release/hge-viewer` starts the offline demo,
+`HGE_DEMO=1 ./target/release/HyperGridExplorer` starts the offline demo,
 without the network. To build the application itself as the release does,
-run `pwsh ./scripts/package-macos.ps1 -Exe target/release/hge-viewer -Out "HyperGrid Explorer.app"`
+run `pwsh ./scripts/package-macos.ps1 -Exe target/release/HyperGridExplorer -Out "HyperGrid Explorer.app"`
 (PowerShell 7: `brew install powershell`). The same PowerShell runs the local
 checks: `pwsh -File ./scripts/check.ps1` (formatting, clippy, tests).
 
 To work on the code with an AI agent, also install the search tools the
 agents are told to use ([AGENTS.md](../AGENTS.md), section 5, "Tools";
-optional, the HGE tools install them on Windows):
-`brew install ripgrep fd jq ast-grep`.
+optional): `brew install ripgrep fd jq ast-grep`, or let the HGE tools
+do it (below).
+
+### Development environment
+
+The HGE tools run on macOS with PowerShell 7 (`brew install powershell`):
+the same menus as `hge-tools.cmd`, explained in
+[the guide for humans](../HUMANS.md#the-hge-tools-hge-toolscmd). From
+the clone, in Terminal:
+
+```bash
+./hge-tools.sh
+```
+
+Its **Repair / update** installs what is missing: Apple's command line tools
+(their installer window opens: finish it, then run the repair again), the
+GitHub CLI, Rust, the compiler cache, the agents' search tools and the
+reference viewers' sources, then logs in to GitHub. The tools come from
+Homebrew, which you install yourself with the command of
+[brew.sh](https://brew.sh) (it asks for your password). Without it, the
+repair stops at the GitHub CLI and says so; when only the compiler cache or
+the search tools are missing, it says so and carries on without them.
 
 ## Signing (for the maintainers)
 

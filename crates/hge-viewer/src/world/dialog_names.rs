@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llviewermessage.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! One text rule for the names an object brings into a dialog (its own name
 //! and its owner's, the item it gives): the script menus and text boxes,
 //! the permission and caution questions and their chat lines, the
@@ -30,6 +41,21 @@ fn bidi_control(c: char) -> bool {
 /// C1 control characters (NEL included).
 fn breaks_line(c: char) -> bool {
     c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')
+}
+
+/// The text of a script's card, menu or link offer, under a line that names
+/// the owner of its object (`owner` as `shown` gives it, none when empty).
+/// The card's title is one line and names the object. The Second Life viewer,
+/// Firestorm and Alchemy name both in the notice's text (ScriptDialog and
+/// LoadWebPage, indra/newview/skins/default/xui/en/notifications.xml).
+pub fn owned(owner: &str, text: &str) -> String {
+    if owner.is_empty() {
+        return text.to_owned();
+    }
+    format!(
+        "{}\n{text}",
+        hge_i18n::tr!("world-notifications-object-owner", name = owner.to_owned())
+    )
 }
 
 /// `name` as a dialog shows it: on one line, in its own order. A run of

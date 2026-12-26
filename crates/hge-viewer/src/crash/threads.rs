@@ -24,6 +24,7 @@ const CRITICAL: &[&str] = &[
     // the disk caches' writers
     "hge-cache",
     "hge-texcache",
+    "hge-meshpack",
     // the chat history's writers: without them, conversations are lost
     "hge-chatlog",
     "hge-transcript",
@@ -65,6 +66,10 @@ mod tests {
         for name in CRITICAL {
             assert!(is_critical(name));
             assert_eq!(published_name(&format!(" {name}\n")), Some(*name));
+        }
+        // the disk caches' writers
+        for name in ["hge-cache", "hge-texcache", "hge-meshpack"] {
+            assert!(is_critical(name), "{name}");
         }
         // handled elsewhere, or disposable
         for name in ["main", "hge-render", "hge-jobs-3", "hge-worker-0", "hge-photo-save", ""] {

@@ -1,3 +1,27 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   llcommon/indra_constants.h, llprimitive/llmediaentry.cpp,
+//   llprimitive/llmediaentry.h, newview/llmimetypes.cpp,
+//   newview/llmimetypes.h, newview/llpanelprimmediacontrols.cpp,
+//   newview/llpanelprimmediacontrols.h, llplugin/llpluginclassmedia.cpp,
+//   llplugin/llpluginclassmedia.h, newview/lltoolpie.cpp, newview/lltoolpie.h,
+//   newview/llviewermedia.cpp, newview/llviewermedia.h,
+//   newview/llviewermediafocus.cpp, newview/llviewermediafocus.h,
+//   newview/llviewerparcelmedia.cpp, newview/llviewerparcelmedia.h,
+//   newview/llviewerparcelmediaautoplay.cpp,
+//   newview/llviewerparcelmediaautoplay.h, newview/llvovolume.cpp,
+//   newview/llvovolume.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/app_settings/settings.xml
+//     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
+//     originally the sources' LICENSE (LGPL 2.1)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Parcel media and media on a prim (shared media), as in Firestorm:
 //!
 //! * LLViewerParcelMedia / LLViewerParcelMediaAutoPlay: the parcel's media
@@ -137,6 +161,10 @@ struct MediaTexture {
     size: (u32, u32),
     /// Holds a frame: faces may show it.
     ready: bool,
+    /// Its texture refused a layer (video memory or the page table full):
+    /// not made again before then (`upload_textures`), rather than a
+    /// full-size black frame built and dropped every frame.
+    retry_at: Option<Instant>,
 }
 
 pub struct MediaImpl {
@@ -161,6 +189,9 @@ pub struct MediaImpl {
     texture: MediaTexture,
     pub interest: f32,
     pub distance: f32,
+    /// Distance to the ear, camera or avatar (mProximityCamera,
+    /// MediaSoundsEarLocation): the volume's rolloff.
+    pub ear_distance: f32,
     pub priority: Priority,
     /// Own volume (media controls), 0..1.
     pub volume: f32,
@@ -211,9 +242,11 @@ impl MediaImpl {
                 slot: 0,
                 size: (0, 0),
                 ready: false,
+                retry_at: None,
             },
             interest: 0.0,
             distance: 0.0,
+            ear_distance: 0.0,
             priority: Priority::Unloaded,
             volume: 1.0,
             muted: false,
@@ -415,6 +448,9 @@ struct ObjMedia {
     /// once per version, like LLVOVolume::processUpdateMessage asks once per
     /// media change, so a failed GET is not asked again until the next one.
     asked_version: Option<u32>,
+    /// The version of our own change shown in `data` (`set_object_media`): an
+    /// answer older than it is not taken.
+    local_version: Option<u32>,
     /// A texture entry temporarily lost media flags while cached media remains.
     flags_lost_since: Option<Instant>,
     data: Option<ObjectMediaData>,
@@ -427,10 +463,22 @@ struct ObjMedia {
     changed_by: Uuid,
 }
 
+/// A link clicked in a page shown in the world.
+pub struct PageLink {
+    /// The object whose face shows the page; None for the parcel's media.
+    pub object: Option<uuid::Uuid>,
+    /// The page's address.
+    pub page: String,
+    pub url: String,
+}
+
 /// Inputs of one update.
 pub struct MediaFrame<'a> {
     pub view: &'a CullView,
     pub camera: Vec3,
+    /// Where media are heard from: the camera or the avatar
+    /// (`scene::sounds::ear_position`).
+    pub ear: Vec3,
     pub settings: &'a MediaSettings,
     /// ParcelMediaAutoPlayEnable (and isAutoPlayable for prim media).
     pub autoplay: bool,
@@ -438,6 +486,8 @@ pub struct MediaFrame<'a> {
     pub channel_volume: f32,
     pub agent_speed: f32,
     pub window_focused: bool,
+    /// Gaming mode (app/gaming_mode.rs): no media draws.
+    pub gaming_mode: bool,
     pub net: Option<(&'a tokio::runtime::Handle, reqwest::Client)>,
     pub cache_dir: &'a std::path::Path,
     pub language: &'a str,
@@ -486,6 +536,10 @@ pub struct MediaManager {
     nav_rx: crossbeam_channel::Receiver<(Uuid, u8, Result<(), String>)>,
     /// Messages for the chat / notifications (drained by the app).
     pub messages: Vec<String>,
+    /// `secondlife://` links clicked in a page shown on a prim or a HUD,
+    /// drained by the app (LLViewerMediaImpl::handleMediaEvent,
+    /// MEDIA_EVENT_CLICK_LINK_NOFOLLOW).
+    pub links: Vec<PageLink>,
     /// Offline demo: autoplay regardless of the settings.
     force_autoplay: bool,
     /// Periodic state summary in the log.
@@ -531,6 +585,7 @@ impl Default for MediaManager {
             nav_tx,
             nav_rx,
             messages: Vec::new(),
+            links: Vec::new(),
             force_autoplay: false,
             last_diag: Instant::now() - Duration::from_secs(15),
             pick_cache: HashMap::new(),
@@ -554,7 +609,7 @@ pub fn browser_cache(cache_dir: &std::path::Path) -> std::path::PathBuf {
 }
 
 /// Settings of our CEF browsers (newSourceFromMediaType): cache, log,
-/// language, the viewer's user agent and JavaScript.
+/// language, the viewer's user agent, JavaScript and the web proxy.
 pub fn browser_settings(cache_dir: &std::path::Path, language: &str, media: &MediaSettings) -> BrowserSettings {
     BrowserSettings {
         // the system's own separator, as the plugin appends `cef_cache`
@@ -568,7 +623,31 @@ pub fn browser_settings(cache_dir: &std::path::Path, language: &str, media: &Med
         cookies_enabled: true,
         javascript_enabled: media.javascript,
         zoom_factor: 1.0,
+        // the Legacy Viewer gives CEF its HTTP web proxy only
+        // (BrowserProxyEnabled); a SOCKS 5 proxy does not reach it
+        proxy: hge_proxy::rule()
+            .browser
+            .as_ref()
+            .map(|endpoint| (endpoint.host().to_string(), endpoint.port())),
+        browser_refused: proxy_refusal(hge_proxy::rule().browser_allowed()),
+        video_refused: proxy_refusal(hge_proxy::rule().video_allowed()),
     }
+}
+
+/// Why a media plugin may not start behind the proxy. Stricter than the
+/// Legacy Viewer, whose browser (without its HTTP proxy) and video plugin
+/// connect directly and show the real address: off while a proxy is on,
+/// unless the user turns direct media on (Preferences › Network › Proxy), and
+/// always while the proxy settings cannot be used.
+fn proxy_refusal(allowed: bool) -> Option<String> {
+    use hge_i18n::tr;
+    (!allowed).then(|| {
+        if hge_proxy::rule().problem.is_some() {
+            tr!("media-off-proxy-invalid").to_string()
+        } else {
+            tr!("media-off-proxy").to_string()
+        }
+    })
 }
 
 /// The profiles of the earlier builds on Linux and macOS: their cache path
@@ -690,8 +769,20 @@ impl MediaManager {
         for m in &mut self.impls {
             m.texture.slot = 0;
             m.texture.ready = false;
+            m.texture.retry_at = None;
         }
         self.pending_free.clear();
+    }
+
+    /// The renderer could not stage this slot's texels: the media holding
+    /// it fills it again from its next frame, whole (`upload_textures`: a
+    /// texture of another size is fresh).
+    pub fn texture_lost(&mut self, slot: u32) -> bool {
+        let Some(m) = self.impls.iter_mut().find(|m| slot != 0 && m.texture.slot == slot) else {
+            return false;
+        };
+        m.texture.size = (0, 0);
+        true
     }
 
     /// SLPlugin / llplugin (searched once per configured folder and per state
@@ -826,11 +917,25 @@ impl MediaManager {
     /// media version brings the definitive data); in the demo it is the data.
     pub fn set_object_media(&mut self, object: Uuid, data: ObjectMediaData, demo: bool) {
         if let Some(o) = self.objects.get_mut(&object) {
+            o.local_version = Some(data.version);
             o.data = Some(data.clone());
         }
         if demo {
             self.local_entries.insert(object, data);
             self.local_dirty.push(object);
+        }
+    }
+
+    /// The simulator refused the change of ours made as `version`: what the
+    /// object has is asked for again and taken whatever its version. Until
+    /// then the change goes on playing, and counts as out of date.
+    pub fn change_refused(&mut self, object: &Uuid, version: u32) {
+        if let Some(o) = self.objects.get_mut(object).filter(|o| o.local_version == Some(version)) {
+            (o.local_version, o.fetched_version, o.asked_version) = (None, None, None);
+            if let Some(data) = o.data.as_mut() {
+                data.version = 0;
+            }
+            self.rescan = true;
         }
     }
 

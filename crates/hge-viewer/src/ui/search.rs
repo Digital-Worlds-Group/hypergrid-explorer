@@ -1,3 +1,22 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/fsfloatersearch.cpp, newview/fsfloatersearch.h
+//     Copyright (C) 2012, Cinder Roxley
+//     originally LGPL 2.1 only
+//   newview/llavataractions.cpp, newview/llavataractions.h,
+//   newview/llgroupactions.cpp, newview/llgroupactions.h,
+//   newview/llpaneleventinfo.cpp, newview/llpaneleventinfo.h,
+//   llinventory/llparcel.cpp, llinventory/llparcel.h,
+//   llui/llscrolllistctrl.cpp, llui/llscrolllistctrl.h,
+//   newview/llviewermedia.cpp, newview/llviewermedia.h
+//     Copyright (C) 2010-2025, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! "Search": Firestorm's legacy search floater (FSFloaterSearch,
 //! indra/newview/fsfloatersearch.cpp, floater_fs_search.xml and
 //! panel_fs_search_legacy_*.xml, originally LGPL 2.1) drawn the HGE way:
@@ -69,6 +88,9 @@ pub enum SearchAction {
     Select(Tab, Key),
     /// A column header was clicked.
     Sort(Tab, usize),
+    PlacesSort(crate::world::search::web_places::Sort),
+    WebPlaceTeleport(Key),
+    WebPlaceMap(Key),
     /// onBtnTeleport: teleportViaLocation + trackLocation, then
     /// FSLegacySearchActionOnTeleport.
     Teleport(DVec3),
@@ -205,6 +227,108 @@ fn place_categories() -> [(i8, &'static str); 15] {
     ]
 }
 
+fn web_sort_combo(ui: &mut egui::Ui, id: &str, search: &crate::world::search::Search, actions: &mut Vec<SearchAction>) {
+    use crate::world::search::web_places::Sort;
+    let fallback = search.web_places_fell_back();
+    let mut sort = if fallback {
+        Sort::TrafficDescending
+    } else {
+        search.web_places_sort()
+    };
+    let items = [
+        (Sort::Relevance, hge_i18n::tr!("search-places-relevance")),
+        (Sort::TrafficDescending, hge_i18n::tr!("search-places-traffic-desc")),
+        (Sort::NameAscending, hge_i18n::tr!("search-places-name-asc")),
+        (Sort::NameDescending, hge_i18n::tr!("search-places-name-desc")),
+    ];
+    ui.add_enabled_ui(!fallback, |ui| {
+        if combo(ui, id, &mut sort, &items, 170.0) {
+            actions.push(SearchAction::PlacesSort(sort));
+        }
+    });
+}
+
+fn web_place_rating(place: &crate::world::search::web_places::Place) -> &'static str {
+    match place.maturity {
+        'a' => hge_i18n::tr!("common-adult"),
+        'm' => hge_i18n::tr!("common-moderate"),
+        _ => hge_i18n::tr!("common-general"),
+    }
+}
+
+fn web_place_location(world: &crate::world::World, place: &crate::world::search::web_places::Place) -> String {
+    let Some(location) = crate::slurl::parse(&place.teleport) else {
+        return String::new();
+    };
+    if world.rlva_hides_region(&location.region) {
+        return hge_i18n::tr!("rlva-hidden-region").to_owned();
+    }
+    format!(
+        "{} ({:.0}, {:.0}, {:.0})",
+        location.region, location.pos.x, location.pos.y, location.pos.z
+    )
+}
+
+fn web_place_details(ui: &mut egui::Ui, c: &mut Ctx, key: Key, actions: &mut Vec<SearchAction>) -> bool {
+    let Some(place) = c.world.search.list(Tab::Places).and_then(|list| list.web_results.get(&key)) else {
+        return false;
+    };
+    let p = c.p;
+    ui.horizontal_wrapped(|ui| {
+        if widgets::action_button(
+            ui,
+            p,
+            "location-filled",
+            hge_i18n::tr!("common-teleport"),
+            ActionKind::Primary,
+            Vec2::new(0.0, 26.0),
+        )
+        .clicked()
+        {
+            actions.push(SearchAction::WebPlaceTeleport(key));
+        }
+        if widgets::action_button_if(
+            ui,
+            p,
+            "map",
+            hge_i18n::tr!("common-map"),
+            ActionKind::Flat,
+            Vec2::new(0.0, 26.0),
+            !c.world.rlva.has("showworldmap"),
+        )
+        .clicked()
+        {
+            actions.push(SearchAction::WebPlaceMap(key));
+        }
+    });
+    crate::ui::scroll_area::ScrollArea::vertical()
+        .id_salt(("web-place-details", key))
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            if let Key::Id(id) = key
+                && let Some(snapshot) = c.world.profiles.parcels.get(&id).map(|d| d.snapshot).filter(|id| !id.is_nil())
+            {
+                c.wanted_images.insert(snapshot);
+                let width = ui.available_width();
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(width, width * 0.56), Sense::hover());
+                super::place_card::picture(ui, p, c.images.get(&snapshot), rect, 36.0);
+            }
+            ui.label(RichText::new(&place.name).size(18.0).color(p.ink));
+            ui.label(RichText::new(web_place_location(c.world, place)).color(p.muted));
+            ui.horizontal(|ui| {
+                widgets::maturity_badge(ui, p, web_place_rating(place), 16.0);
+                ui.label(web_place_rating(place));
+            });
+            if let Some(traffic) = place.traffic {
+                ui.label(format!("{}: {}", hge_i18n::tr!("search-col-traffic"), traffic));
+            }
+            if let Some(description) = &place.description {
+                ui.label(description);
+            }
+        });
+    true
+}
+
 /// "events_category" of panel_fs_search_legacy_events.xml (value, label).
 fn event_categories() -> [(u32, &'static str); 13] {
     [
@@ -266,6 +390,7 @@ fn event_start(exact: u32, listed: Option<&Value>) -> Option<i64> {
 /// The directory queries Pacific calendar days. Advancing the calendar uses
 /// today's offset; recomputing it 24 hours later could skip or repeat a date.
 fn directory_day(now: i64, days: i32) -> (usize, i64, usize) {
+    let now = super::bars::clock::clock_timestamp(ClockZone::Slt, now);
     let offset = super::bars::clock::offset(ClockZone::Slt, now);
     let (_, month, day, weekday, ..) = super::land::parts_at(now + i64::from(days) * 86_400, offset);
     (month, day, weekday)
@@ -342,7 +467,9 @@ fn zoned_date_text(unix: i64, offset: i64, zone: &str) -> String {
 
 /// "> 100 found" when a next page exists, else the number of rows.
 fn count_text(list: &List) -> String {
-    if list.has_next {
+    if let Some(total) = list.web_total {
+        hge_i18n::tr!("search-found", count = total as i64)
+    } else if list.has_next {
         hge_i18n::tr!("search-found-more", count = list.rows.len() as i64)
     } else {
         hge_i18n::tr!("search-found", count = list.rows.len() as i64)
@@ -538,11 +665,14 @@ impl SearchUi {
         self.tab() == Tab::Web && self.web.focused && self.web.running()
     }
 
+    /// The window's page, for its volume (`App::sync_web_volume`).
+    pub fn web_pages(&mut self) -> impl Iterator<Item = &mut WebView> {
+        std::iter::once(&mut self.web)
+    }
+
     /// The web page that has the keyboard, if any.
-    pub fn focused_web(&mut self) -> Option<&mut hge_media::MediaPlugin> {
-        (self.tab() == Tab::Web && self.web.focused)
-            .then(|| self.web.plugin_mut())
-            .flatten()
+    pub fn focused_web(&mut self) -> Option<&mut WebView> {
+        (self.tab() == Tab::Web && self.web.focused && self.web.running()).then_some(&mut self.web)
     }
 
     /// Demo: the text typed in the tab's field (the price field of the land
@@ -727,6 +857,8 @@ impl SearchUi {
                 });
             }
             Tab::Places => {
+                let web = c.world.search.web_places_enabled();
+                let categories = place_categories();
                 let (category, boxes) = (&mut self.places_category, &mut settings.places);
                 find |= field_row(ui, p, &mut self.texts[i], hint, &mut self.focus, |ui| {
                     let mut go = find_button(ui, p);
@@ -734,8 +866,13 @@ impl SearchUi {
                         saved = true;
                         go = true;
                     }
-                    go | combo(ui, "search-place-category", category, &place_categories(), 170.0)
+                    go | combo(ui, "search-place-category", category, &categories, 170.0)
                 });
+                if web {
+                    ui.horizontal_wrapped(|ui| {
+                        web_sort_combo(ui, "classic-places-sort", &c.world.search, actions);
+                    });
+                }
             }
             Tab::Classifieds => {
                 let cats = c.world.classified_categories();
@@ -944,6 +1081,8 @@ impl SearchUi {
         }
         ui.add_space(4.0);
         let size = Vec2::new(ui.available_width(), (ui.available_height() - 2.0).max(120.0));
+        // the links its page opens in a new window leave without the session
+        self.web.redact_session(env.session);
         self.web.show(ui, p, env.paths, env.browser, env.cookie, size);
     }
 }
@@ -970,6 +1109,13 @@ fn results(ui: &mut egui::Ui, c: &mut Ctx, list: &List, actions: &mut Vec<Search
             .collect()
     };
     let font = egui::FontId::proportional(12.0);
+    if list.web_fallback {
+        ui.label(
+            RichText::new(hge_i18n::tr!("search-places-traffic-fallback"))
+                .size(12.0)
+                .color(p.muted),
+        );
+    }
     // header
     // the columns over those of the rows, left of the list's scroll bar
     let rows_list = ui.scope_id().with(("search-rows", tab.index()));
@@ -1003,7 +1149,7 @@ fn results(ui: &mut egui::Ui, c: &mut Ctx, list: &List, actions: &mut Vec<Search
     let footer_h = 30.0;
     let rows_h = (ui.available_height() - footer_h).max(60.0);
     let rows = list.sorted();
-    let out = egui::ScrollArea::vertical()
+    let out = crate::ui::scroll_area::ScrollArea::vertical()
         .id_salt(("search-rows", tab.index()))
         .auto_shrink([false, false])
         .max_height(rows_h)
@@ -1038,11 +1184,13 @@ fn results(ui: &mut egui::Ui, c: &mut Ctx, list: &List, actions: &mut Vec<Search
                 if let (Tab::People, Key::Id(id)) = (tab, row.key) {
                     // LLAvatarActions::showProfile on a double click;
                     // gFSAvatarSearchMenu on a right click
+                    // (FSFloaterSearch has no `@shownames` test: its results
+                    // name their residents, `NameScope::Roster`)
                     if resp.double_clicked() {
-                        super::profile::request_open(ui.ctx(), id);
+                        super::context::request(ui.ctx(), super::context::CtxAction::RosterProfile(id));
                     }
                     super::menu::context_menu(&resp, p, |ui| {
-                        super::context::avatar_list_menu(ui, p, c.world, id, super::context::AvatarList::Name)
+                        super::context::avatar_roster_menu(ui, p, c.world, id, super::context::AvatarList::Search)
                     });
                 }
             }

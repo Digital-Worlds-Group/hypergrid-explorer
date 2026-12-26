@@ -4,17 +4,23 @@
     zip): exe, assets, licences. The GitHub release and build-release.ps1
     both use it: their folders are identical. The Linux job of the release
     runs it too (PowerShell 7), with the executable without extension.
+    hge-dlss-updater.sh has the same list of files, for Linux PCs without
+    PowerShell: a change here goes there too.
 
 .EXAMPLE
     ./scripts/package.ps1 -Exe target/release/HyperGridExplorer.exe -Out HyperGrid-Explorer
 .EXAMPLE
-    ./scripts/package.ps1 -Exe target/release/hge-viewer -Out HyperGrid-Explorer-v0.8.0-linux-x64
+    ./scripts/package.ps1 -Exe target/release/HyperGridExplorer -Out HyperGrid-Explorer-v0.8.0-linux-x64
 #>
 param(
     [Parameter(Mandatory)][string]$Exe,
     [Parameter(Mandatory)][string]$Out,
     # repository whose assets go with the exe (default: this script's)
-    [string]$Source = (Split-Path $PSScriptRoot -Parent)
+    [string]$Source = (Split-Path $PSScriptRoot -Parent),
+    # a build with the `dlss` feature (docs/DLSS.md): its setup script goes
+    # next to the exe, where the viewer's Graphics page tells the user to
+    # run it
+    [switch]$Dlss
 )
 
 New-Item -ItemType Directory -Force -Path (Join-Path $Out 'assets/emoji') -ErrorAction Stop | Out-Null
@@ -22,6 +28,12 @@ Copy-Item -LiteralPath $Exe -Destination $Out -ErrorAction Stop
 # The emoji font is inside the exe; its licence ships, and the assets folder
 # stays: the updater of the published versions refuses a package without it.
 Copy-Item -LiteralPath (Join-Path $Source 'assets/emoji/LICENSE-OFL.txt') -Destination (Join-Path $Out 'assets/emoji') -ErrorAction Stop
+# The interface fonts are inside the exe as well: their licences ship, with
+# their copyright lines (the OFL asks for them next to the fonts).
+$fontsOut = Join-Path $Out 'assets/fonts'
+New-Item -ItemType Directory -Force -Path $fontsOut -ErrorAction Stop | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $Source 'crates/hge-viewer/assets/fonts') -Filter 'LICENSE-*.txt' -File -ErrorAction Stop |
+    Copy-Item -Destination $fontsOut -ErrorAction Stop
 # The spelling dictionaries are inside the exe too: their licences ship
 # (GPL, LGPL and MPL ask for the text), one per dictionary, with the list of
 # their sources.
@@ -46,8 +58,12 @@ if (-not [IO.Path]::GetExtension($Exe) -and -not $IsMacOS) {
     Copy-Item -LiteralPath (Join-Path $Source 'packaging/linux/hge-viewer.desktop') -Destination $Out -ErrorAction Stop
     Copy-Item -LiteralPath (Join-Path $Source 'assets/branding/hypergrid-explorer-icon-256.png') -Destination (Join-Path $Out 'hge-viewer.png') -ErrorAction Stop
 }
+if ($Dlss) {
+    $setup = if ([IO.Path]::GetExtension($Exe) -eq '.exe') { 'dlss-setup.ps1' } else { 'dlss-setup.sh' }
+    Copy-Item -LiteralPath (Join-Path $Source "scripts/$setup") -Destination $Out -ErrorAction Stop
+}
 $taskExePath = (Resolve-Path -LiteralPath $Exe).Path
-$taskVersion = (& $taskExePath --version | Out-String).Trim() -replace '^HyperGrid Explorer ', ''
+$taskVersion = (& $taskExePath --version --language=en | Out-String).Trim() -replace '^HyperGrid Explorer ', ''
 if ($LASTEXITCODE -ne 0 -or $taskVersion -notmatch '^\d+\.\d+\.\d+([+-][0-9A-Za-z.+-]+)?$') { throw 'Invalid package version.' }
 $taskJson = @{ schema = 1; version = $taskVersion } | ConvertTo-Json
 $taskMetadataPath = Join-Path (Resolve-Path -LiteralPath $Out -ErrorAction Stop).Path 'hypergrid-install.json'

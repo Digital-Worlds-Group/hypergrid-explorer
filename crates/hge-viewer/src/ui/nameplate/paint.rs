@@ -1,3 +1,15 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llvoavatar.cpp, newview/llvoavatar.h
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Ansariel Hiller (FS:Ansariel, name tag distance colours)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Drawing of a name plate. What uses egui's own texture (the plate, its
 //! lights, rings, discs and text) is grouped between the few shapes that
 //! do not (the blur, the picture, the icons): each change of texture is a
@@ -200,7 +212,7 @@ pub(super) struct State {
 type Line = (Arc<Galley>, Option<Arc<Galley>>);
 
 /// A plate at one level, laid out.
-struct Face {
+pub(super) struct Face {
     metrics: Metrics,
     layout: Layout,
     name: Arc<Galley>,
@@ -210,7 +222,7 @@ struct Face {
     badges: Badges,
     dot: Option<Presence>,
     /// A team member's "HGE Team" tag, and the time of its light.
-    staff: Option<(Arc<Galley>, Look, f32)>,
+    pub(super) staff: Option<(Arc<Galley>, Look, f32)>,
 }
 
 fn lerp(range: (f32, f32), t: f32) -> f32 {
@@ -225,7 +237,8 @@ fn line(env: &Env<'_>, text: &str, format: TextFormat, max_width: f32) -> Arc<Ga
     crate::ui::bidi::galley(env.painter.ctx(), job, crate::ui::bidi::Base::Auto)
 }
 
-fn face(env: &Env<'_>, level: Level, c: &Content, t: f32) -> Face {
+pub(super) fn face(env: &Env<'_>, level: Level, c: &Content, t: f32) -> Face {
+    let _timed = crate::frame_profile::Scope::new("plates_face");
     let p = env.p;
     let m = Metrics::of(level, SCALE);
     let colors = crate::ui::colors::get();
@@ -289,16 +302,7 @@ fn face(env: &Env<'_>, level: Level, c: &Content, t: f32) -> Face {
     // the staff's tag, its letters in the mark's colors; not on the far pill
     let staff = c.mark.filter(|_| level != Level::Far).map(|mark| {
         let look = Look::new(mark);
-        let label = look.label();
-        let n = label.chars().count();
-        let mut job = LayoutJob {
-            break_on_newline: false,
-            ..Default::default()
-        };
-        for (i, ch) in label.chars().enumerate() {
-            let format = crate::ui::fonts::semibold_format(&env.semibold, hge::TAG_TEXT * m.scale, look.letter(p, i, n, t));
-            job.append(ch.encode_utf8(&mut [0; 4]), 0.0, format);
-        }
+        let job = crate::ui::staff::label_job(env.painter.ctx(), p, &look, hge::TAG_TEXT * m.scale, t);
         (env.painter.layout_job(job), look, t)
     });
     let lead = staff.as_ref().map_or(0.0, |(g, ..)| hge::tag_width(g.size().x, m.scale));
@@ -466,6 +470,7 @@ fn marker_slot(level: Level, c: &Content, face: &Face, rect: Rect) -> Option<Rec
 /// the voice halo in one mesh.
 #[allow(clippy::too_many_arguments)]
 fn background(env: &Env<'_>, rect: Rect, st: &State, alpha: f32, far: f32, c: &Content, cache: &mut Option<Built<SurfaceKey>>) {
+    let _timed = crate::frame_profile::Scope::new("plates_surface");
     let p = env.p;
     let s = SCALE;
     let (tag_tint, tag_blur) =

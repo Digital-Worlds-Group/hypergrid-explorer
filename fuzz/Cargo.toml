@@ -24,6 +24,8 @@ libfuzzer = ["dep:libfuzzer-sys"]
 [dependencies]
 hge-assets = { path = "../crates/hge-assets" }
 hge-audio = { path = "../crates/hge-audio" }
+hge-editor-sync = { path = "../crates/hge-editor-sync" }
+hge-j2k = { path = "../crates/hge-j2k" }
 hge-llsd = { path = "../crates/hge-llsd" }
 hge-msg = { path = "../crates/hge-msg" }
 hge-net = { path = "../crates/hge-net" }
@@ -49,7 +51,19 @@ overflow-checks = false
 debug-assertions = true
 overflow-checks = true
 
+[profile.release.package.hge-j2k]
+debug-assertions = true
+overflow-checks = true
+
+[profile.release.package.hge-bc7]
+debug-assertions = true
+overflow-checks = true
+
 [profile.release.package.hge-audio]
+debug-assertions = true
+overflow-checks = true
+
+[profile.release.package.hge-editor-sync]
 debug-assertions = true
 overflow-checks = true
 
@@ -84,6 +98,14 @@ doc = false
 bench = false
 
 [[bin]]
+name = "openjpeg"
+path = "fuzz_targets/openjpeg.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "mesh"
 path = "fuzz_targets/mesh.rs"
 required-features = ["libfuzzer"]
@@ -102,6 +124,14 @@ bench = false
 [[bin]]
 name = "llsd"
 path = "fuzz_targets/llsd.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "editor"
+path = "fuzz_targets/editor.rs"
 required-features = ["libfuzzer"]
 test = false
 doc = false

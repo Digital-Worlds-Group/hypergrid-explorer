@@ -26,6 +26,7 @@ fn role(group: &str) -> &'static str {
         "hge-audio-in" => tr!("monitor-thread-audio-in"),
         "hge-audio-stream" => tr!("monitor-thread-audio-stream"),
         "hge-texcache" => tr!("monitor-thread-texcache"),
+        "hge-meshpack" => tr!("monitor-row-mesh-cache"),
         "hge-cache" => tr!("monitor-thread-cache"),
         "hge-trash" => tr!("monitor-thread-trash"),
         "hge-inventory-cache" => tr!("monitor-thread-inventory"),
@@ -126,7 +127,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &Snapshot) {
         ui.set_height(ui.available_height());
         ui.spacing_mut().item_spacing.y = 0.0;
         draw::header(ui, p, &cols);
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("monitor-threads")
             .auto_shrink([false, false])
             .show(ui, |ui| {

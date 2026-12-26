@@ -1,3 +1,16 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llfloaterwebcontent.cpp, newview/llfloaterwebcontent.h,
+//   newview/llviewermenu.cpp
+//     Copyright (C) 2010-2014, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//     with changes by Liny Odell (FS:LO, browser home page)
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! The built-in web browser, like LLFloaterWebContent (indra/newview/
 //! llfloaterwebcontent.cpp and skins/default/xui/en/floater_web_content.xml,
 //! originally LGPL 2.1) opened by the toolbar's `webbrowser` command
@@ -147,8 +160,13 @@ impl WebBrowserUi {
         open && self.web.focused && self.web.running()
     }
 
-    pub fn focused_web(&mut self, open: bool) -> Option<&mut hge_media::MediaPlugin> {
-        self.web_has_focus(open).then(|| self.web.plugin_mut()).flatten()
+    /// The window's page, for its volume (`App::sync_web_volume`).
+    pub fn web_pages(&mut self) -> impl Iterator<Item = &mut WebView> {
+        std::iter::once(&mut self.web)
+    }
+
+    pub fn focused_web(&mut self, open: bool) -> Option<&mut WebView> {
+        (self.web_has_focus(open) && self.web.running()).then_some(&mut self.web)
     }
 
     /// The system id of the page's browser process, while one runs.
@@ -185,6 +203,8 @@ impl WebBrowserUi {
         let default = Rect::from_min_size((work.center() - size * 0.5).round(), size);
         let title = match self.web.title.trim() {
             "" => hge_i18n::tr!("web-browser-title").to_string(),
+            // a title that holds an address: the address field gives the page's
+            page if !super::chat::web_links(page).is_empty() => hge_i18n::tr!("web-browser-title").to_string(),
             page => page.to_owned(),
         };
         let mut floater = Floater::new(WINDOW, title, default.min, default.size());
@@ -240,7 +260,7 @@ impl WebBrowserUi {
                 self.web.location.clone()
             };
             // the lock of an https page (media_secure_lock_flag)
-            let secure = is_secure(&shown);
+            let secure = self.web.has_page() && is_secure(&shown);
             let (lock, lock_resp) = ui.allocate_exact_size(Vec2::splat(16.0), egui::Sense::hover());
             let icon = if secure { "lock-filled" } else { "lock-open" };
             let tip = if secure {
