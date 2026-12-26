@@ -26,8 +26,8 @@
 use super::pick_accel::{self, PickAccel};
 use super::*;
 use crate::media::pick::{self, FaceTris};
-use hge_net::TouchSurface;
 use glam::Vec2;
+use hge_net::TouchSurface;
 use rayon::prelude::*;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -2858,11 +2858,7 @@ pub(crate) mod tests {
         child.position = Vec3::new(-4.0, 0.0, 0.0);
         child.click_action = crate::interaction::code::NONE;
         child.update_flags = 0;
-        let texture = if omitted {
-            Uuid::nil()
-        } else {
-            hge_prim::te::TRANSPARENT_TEXTURE
-        };
+        let texture = if omitted { Uuid::nil() } else { hge_prim::te::TRANSPARENT_TEXTURE };
         for face in &mut Arc::make_mut(child.te.as_mut().unwrap()).faces {
             face.texture = texture;
             face.color[3] = if omitted { 0.0 } else { 1.0 };
@@ -4850,10 +4846,7 @@ pub(crate) mod tests {
         let mut candidates = Vec::new();
         assert_eq!(scene.creation_surface(&world, ray, 20.0, &mut candidates).unwrap().1, Some(front));
         let pcode = world.objects.get(front).unwrap().pcode;
-        for code in [
-            hge_prim::params::LL_PCODE_LEGACY_AVATAR,
-            hge_prim::params::LL_PCODE_LEGACY_TREE,
-        ] {
+        for code in [hge_prim::params::LL_PCODE_LEGACY_AVATAR, hge_prim::params::LL_PCODE_LEGACY_TREE] {
             world.objects.get_mut(front).unwrap().pcode = code;
             assert_eq!(scene.creation_surface(&world, ray, 20.0, &mut candidates).unwrap().1, Some(back));
         }
@@ -6239,11 +6232,7 @@ pub(crate) mod tests {
                 )]
                 .into(),
             );
-            let expected = if mode == hge_assets::AlphaMode::Blend {
-                front_point
-            } else {
-                depth
-            };
+            let expected = if mode == hge_assets::AlphaMode::Blend { front_point } else { depth };
             // the Blend face has a touch script, so the transparent pick wins
             // (LLToolPie::handleMouseDown); the Mask one has none and the
             // click goes on to what is behind its invisible face

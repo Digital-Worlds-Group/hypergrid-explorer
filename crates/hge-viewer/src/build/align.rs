@@ -30,8 +30,8 @@ use super::geom::Cam;
 use super::{BuildTool, family};
 use crate::scene::Scene;
 use crate::world::World;
-use hge_net::build::{BuildCmd, TransformUpdate};
 use glam::Vec3;
+use hge_net::build::{BuildCmd, TransformUpdate};
 use std::collections::HashMap;
 use std::time::Instant;
 

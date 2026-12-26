@@ -1,9 +1,9 @@
 //! What the GPU draws of a face, checked against what the rules say of shapes simple enough to know the answer.
 
+use glam::{Mat4, Vec3};
 use hge_mesh::build::{Bounds, Builder, Geometry, Shared};
 use hge_mesh::cpu::{self, PATHS};
 use hge_mesh::{MeshFace, vertex};
-use glam::{Mat4, Vec3};
 
 /// A quad in the XY plane, its texture along +X and +Y.
 fn quad() -> MeshFace {

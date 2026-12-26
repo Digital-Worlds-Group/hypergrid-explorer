@@ -19,8 +19,8 @@
 //! `lines` the lines above the chat bar (the window closed).
 
 use crate::settings::ChatStyle;
-use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use uuid::Uuid;
 
 /// The Conversations window's style; `Some(None)`: the lines above the chat

@@ -31,9 +31,9 @@ use crate::world::names::NameScope;
 use crate::world::notifications::{Data, Notifications, Response};
 use crate::world::place_snapshots::Spot;
 use crate::world::teleport_invites::InviteKind;
+use egui::{Pos2, Rect, Vec2, pos2, vec2};
 use hge_render::ui_moment::{self, Moment};
 use hge_render::ui_pulse::Wave;
-use egui::{Pos2, Rect, Vec2, pos2, vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -695,10 +695,7 @@ impl TeleportMomentUi {
         painter.multiply_opacity(shown);
         let away = frame.width() * 0.5 + 24.0 + (1.0 - shown) * 8.0;
         let titles = if offer.request {
-            [
-                hge_i18n::tr!("ui-teleport-moment-coming"),
-                hge_i18n::tr!("ui-teleport-moment-here"),
-            ]
+            [hge_i18n::tr!("ui-teleport-moment-coming"), hge_i18n::tr!("ui-teleport-moment-here")]
         } else {
             [
                 hge_i18n::tr!("ui-teleport-moment-region"),
@@ -1468,10 +1465,7 @@ mod tests {
         let kept = offer(&mut world, id).unwrap();
         assert!(kept.region.is_none() && kept.there.is_none());
         let (commands, _) = world.respond_notification(id, Response::Accept);
-        assert!(
-            matches!(&commands[..], [hge_net::NetCommand::OfferTeleport { .. }]),
-            "{commands:?}"
-        );
+        assert!(matches!(&commands[..], [hge_net::NetCommand::OfferTeleport { .. }]), "{commands:?}");
     }
 
     /// `@showloc` hides the place as on the offer's card, and looks nothing up.

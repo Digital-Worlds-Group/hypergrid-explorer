@@ -15,8 +15,8 @@
 //! and LLSelectMgr::sendMultipleUpdate (Firestorm, originally LGPL 2.1).
 use super::{BuildCmd, ObjKey, TransformUpdate, World, edit_parent, root_of};
 use crate::scene::Scene;
-use hge_render::HudView;
 use glam::Vec3;
+use hge_render::HudView;
 use std::time::Instant;
 use uuid::Uuid;
 
@@ -170,10 +170,7 @@ mod tests {
         assert_eq!(handle, key.region);
         assert_eq!(updates.len(), 1);
         assert_eq!(updates[0].local_id, key.local_id);
-        assert_eq!(
-            updates[0].kind(),
-            hge_net::build::upd::POSITION | hge_net::build::upd::LINKED_SETS
-        );
+        assert_eq!(updates[0].kind(), hge_net::build::upd::POSITION | hge_net::build::upd::LINKED_SETS);
         assert!(updates[0].position.unwrap().abs_diff_eq(position + delta, 1e-5));
         assert_eq!(updates[0].data().len(), 12);
     }

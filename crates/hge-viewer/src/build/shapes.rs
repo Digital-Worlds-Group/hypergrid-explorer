@@ -18,9 +18,9 @@
 //! Shapes of the Create tool, with the parameters LLToolPlacer::addObject
 //! sends for each (lltoolplacer.cpp; quantized as in ObjectAdd).
 
+use glam::Quat;
 use hge_prim::RawShape;
 use hge_prim::params::*;
-use glam::Quat;
 use serde::{Deserialize, Serialize};
 
 /// The most shapes captured from prims the Create window keeps.

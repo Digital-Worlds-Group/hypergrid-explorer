@@ -449,19 +449,7 @@ pub(super) fn show(
     }
     // The shortcuts.
     let everything = st.tab == 0 && st.browse == inv.root;
-    if !scoped
-        && entry(
-            ui,
-            p,
-            "briefcase-filled",
-            hge_i18n::tr!("inventory-all"),
-            None,
-            0,
-            everything,
-            8.0,
-        )
-        .clicked()
-    {
+    if !scoped && entry(ui, p, "briefcase-filled", hge_i18n::tr!("inventory-all"), None, 0, everything, 8.0).clicked() {
         browse(st, prefs, inv.root);
     }
     let unseen = super::toolbar::unseen_received(inv, st);

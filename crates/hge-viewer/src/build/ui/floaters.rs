@@ -46,8 +46,8 @@ use crate::media::entry::MediaEntry;
 use crate::theme::Palette;
 use crate::ui::widgets::{Floater, flat_button, tabs};
 use crate::world::World;
-use hge_net::build::BuildCmd;
 use egui::{RichText, Vec2};
+use hge_net::build::BuildCmd;
 
 /// The settings the selected faces do not share, shown as mixed and left
 /// out of OK and Apply until they are changed (the "tentative" controls of
@@ -320,11 +320,7 @@ pub(super) fn click_controls(ui: &mut egui::Ui, p: &Palette, s: &mut BuildSettin
             &mut s.shift_click,
             hge_i18n::tr!("build-ui-floaters-shift-click"),
         ),
-        (
-            "build_ctrl_click",
-            &mut s.ctrl_click,
-            hge_i18n::tr!("build-ui-floaters-ctrl-click"),
-        ),
+        ("build_ctrl_click", &mut s.ctrl_click, hge_i18n::tr!("build-ui-floaters-ctrl-click")),
     ] {
         ui.horizontal(|ui| {
             ui.allocate_ui_with_layout(
@@ -608,11 +604,7 @@ fn media_settings(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world:
                 ) {
                     (e.auto_play, m.auto_play) = (v, false);
                 }
-                small(
-                    ui,
-                    p,
-                    hge_i18n::tr!("build-ui-floaters-note-residents-may-override-this-setting"),
-                );
+                small(ui, p, hge_i18n::tr!("build-ui-floaters-note-residents-may-override-this-setting"));
                 if let Some(v) = check(
                     ui,
                     p,
@@ -1143,8 +1135,7 @@ fn confirm(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world: &mut W
             if let Some(idx) = tool.selection.first().and_then(|k| world.objects.index_of(k)) {
                 tool.make_probe(world, idx);
                 if !tool.ui.probe_warned {
-                    tool.status =
-                        hge_i18n::tr!("build-ui-floaters-reflection-probes-can-only-be-selected-when-select-reflection").into();
+                    tool.status = hge_i18n::tr!("build-ui-floaters-reflection-probes-can-only-be-selected-when-select-reflection").into();
                     tool.ui.probe_warned = true;
                 }
             }

@@ -219,12 +219,7 @@ impl Session<'_> {
         if self.inventory_previews.pending.len() >= MAX_DOWNLOADS {
             emit(
                 self.sh,
-                preview_event(
-                    object,
-                    item.id,
-                    item.asset_id,
-                    Err(hge_i18n::tr!("inventory-preview-busy").into()),
-                ),
+                preview_event(object, item.id, item.asset_id, Err(hge_i18n::tr!("inventory-preview-busy").into())),
             );
             return;
         }

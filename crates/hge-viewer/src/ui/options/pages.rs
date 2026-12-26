@@ -3,7 +3,6 @@
 
 pub mod accessibility;
 pub mod appearance;
-pub mod hge;
 pub mod avatars;
 pub mod build;
 pub mod camera;
@@ -14,6 +13,7 @@ pub mod controls;
 pub mod fun;
 pub mod game_controls;
 pub mod graphics;
+pub mod hge;
 pub mod inventory;
 pub mod joystick;
 pub mod layout;
@@ -58,10 +58,7 @@ pub fn tabs(page: Page) -> Vec<&'static str> {
             hge_i18n::tr!("common-mouselook"),
         ],
         Page::Controls => vec![hge_i18n::tr!("ui-options-page-controls"), hge_i18n::tr!("joystick-title")],
-        Page::Gamepad => vec![
-            hge_i18n::tr!("joystick-gamepad-settings"),
-            hge_i18n::tr!("joystick-map-controls"),
-        ],
+        Page::Gamepad => vec![hge_i18n::tr!("joystick-gamepad-settings"), hge_i18n::tr!("joystick-map-controls")],
         Page::Build => vec![
             hge_i18n::tr!("ui-options-build-new-objects"),
             hge_i18n::tr!("ui-options-build-tab-editing"),

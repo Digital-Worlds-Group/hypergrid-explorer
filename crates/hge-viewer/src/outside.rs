@@ -63,8 +63,8 @@ use std::time::{Duration, Instant};
 
 use crate::theme::Palette;
 use crate::window_display::{self, OutsidePlacements, SavedWindowPlacement};
-use hge_render::{EguiHandOver, OutsideEvent, OutsideFrame, Renderer};
 use egui::epaint::ClippedShape;
+use hge_render::{EguiHandOver, OutsideEvent, OutsideFrame, Renderer};
 use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::{Window, WindowAttributes, WindowId};

@@ -17,11 +17,11 @@
 use super::jobs::{FaceGeom, mesh_to_faces, volume_to_faces};
 use super::meshes::{MeshStreamer, MeshView};
 use crate::world::{World, objects::ObjKey};
+use crossbeam_channel::{Receiver, TryRecvError};
+use glam::{Mat4, Vec3};
 use hge_assets::{AssetError, MeshFace, mesh_physics};
 use hge_prim::{VolumeParams, params::*};
 use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, Renderer};
-use crossbeam_channel::{Receiver, TryRecvError};
-use glam::{Mat4, Vec3};
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 use uuid::Uuid;

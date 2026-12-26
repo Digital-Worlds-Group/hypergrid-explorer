@@ -42,8 +42,8 @@
 //! coroResetEnvironment (newview/llenvironment.cpp), originally LGPL 2.1.
 
 use crate::types::{ParcelInfo, RegionHandle};
-use hge_llsd::Llsd;
 use glam::Vec3;
+use hge_llsd::Llsd;
 use std::sync::Arc;
 use uuid::Uuid;
 

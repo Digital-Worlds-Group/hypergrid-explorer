@@ -511,9 +511,7 @@ const POSE_SHARE: f64 = 0.15;
 fn pose_share() -> f64 {
     static SHARE: OnceLock<f64> = OnceLock::new();
     *SHARE.get_or_init(|| {
-        let percent = std::env::var("HGE_RT_POSE_SHARE")
-            .ok()
-            .and_then(|s| s.trim().parse::<f64>().ok());
+        let percent = std::env::var("HGE_RT_POSE_SHARE").ok().and_then(|s| s.trim().parse::<f64>().ok());
         percent.filter(|p| p.is_finite()).map_or(POSE_SHARE, |p| p.clamp(1.0, 50.0) / 100.0)
     })
 }
@@ -552,9 +550,7 @@ fn forced_budget() -> Option<u64> {
 fn pose_every() -> u64 {
     static EVERY: OnceLock<u64> = OnceLock::new();
     *EVERY.get_or_init(|| {
-        let frames = std::env::var("HGE_RT_POSE_EVERY")
-            .ok()
-            .and_then(|s| s.trim().parse::<u64>().ok());
+        let frames = std::env::var("HGE_RT_POSE_EVERY").ok().and_then(|s| s.trim().parse::<u64>().ok());
         frames.map_or(1, |n| n.clamp(1, 600))
     })
 }

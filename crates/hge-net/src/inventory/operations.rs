@@ -1325,9 +1325,7 @@ mod tests {
 
     #[test]
     fn a_material_is_checked_before_anything_is_sent() {
-        let valid = hge_assets::PbrMaterial::default()
-            .encode_asset()
-            .expect("default material encodes");
+        let valid = hge_assets::PbrMaterial::default().encode_asset().expect("default material encodes");
         assert_eq!(material_content_check(&valid), Ok(()));
         assert_eq!(
             material_content_check(&vec![b' '; 1024 * 1024 + 1]),

@@ -37,8 +37,8 @@ use super::widgets::{self, ActionKind, DialogButton, Floater, Modal};
 use crate::interaction::{Action, Interactions};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_net::NetCommand;
 use egui::{Align, Layout, RichText, Sense, Vec2};
+use hge_net::NetCommand;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -1416,9 +1416,7 @@ fn sent(ui: &mut egui::Ui, p: &Palette, name: &str, amount: i32, balance: Option
                 .strong()
                 .color(p.ink),
         );
-        let mut detail = balance.map_or_else(String::new, |b| {
-            hge_i18n::tr!("ui-pay-new-balance", amount = money(b)).to_owned()
-        });
+        let mut detail = balance.map_or_else(String::new, |b| hge_i18n::tr!("ui-pay-new-balance", amount = money(b)).to_owned());
         if !message.trim().is_empty() {
             if !detail.is_empty() {
                 detail.push_str(" · ");

@@ -38,9 +38,9 @@ use crate::world::place_details::Source;
 use crate::world::social::rights;
 use crate::world::tphistory::{self, HistoryItem};
 use crate::world::worldmap::{Track, location_label};
+use egui::{Align, Align2, Color32, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 use hge_i18n::UiUpper;
 use hge_net::map_item;
-use egui::{Align, Align2, Color32, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

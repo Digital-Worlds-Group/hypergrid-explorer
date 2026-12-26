@@ -291,10 +291,7 @@ impl App {
                     entry.place.region
                 );
             }
-            Outcome::NotSaved => self.env_alert(
-                hge_i18n::tr!("common-environment"),
-                hge_i18n::tr!("parcel-environment-not-saved"),
-            ),
+            Outcome::NotSaved => self.env_alert(hge_i18n::tr!("common-environment"), hge_i18n::tr!("parcel-environment-not-saved")),
             Outcome::Left => self.env_alert(hge_i18n::tr!("common-environment"), hge_i18n::tr!("parcel-environment-left")),
         }
         let saved_here = self.world.parcel_env.saved_here();
@@ -544,10 +541,7 @@ impl App {
         // parcel's region was kept with the editor (About Land may be closed)
         if self.day_editor.parcel_elsewhere(self.world.main_region) {
             log::warn!("environment: the edited day's parcel is in another region, not applying");
-            self.env_alert(
-                hge_i18n::tr!("ui-day-editor-title"),
-                hge_i18n::tr!("ui-land-env-other-region"),
-            );
+            self.env_alert(hge_i18n::tr!("ui-day-editor-title"), hge_i18n::tr!("ui-land-env-other-region"));
             return;
         }
         let day = doc.to_llsd();

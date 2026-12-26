@@ -2,13 +2,13 @@
 
 mod common;
 
-use hge_mesh::MeshFace;
-use hge_mesh::tangents::{Scratch, Welded, generate, volume};
-use hge_mesh::vertex::{Vertex, pack_tangent, unpack_tangent};
 use common::surfaces::{Rng, surface};
 use common::tangents::{self, normal_of, split};
 use common::{all_paths, alone};
 use glam::{Mat4, Vec3};
+use hge_mesh::MeshFace;
+use hge_mesh::tangents::{Scratch, Welded, generate, volume};
+use hge_mesh::vertex::{Vertex, pack_tangent, unpack_tangent};
 
 fn bytes(v: &[Vertex]) -> &[u8] {
     bytemuck::cast_slice(v)

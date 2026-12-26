@@ -43,10 +43,10 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::place_details::{Place, PlaceError, Source, Stage};
 use crate::world::worldmap::WorldMap;
-use hge_net::ParcelSummary;
-use hge_net::land::RemoteParcelError;
 use egui::{RichText, Vec2};
 use glam::DVec3;
+use hge_net::ParcelSummary;
+use hge_net::land::RemoteParcelError;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -376,13 +376,9 @@ fn window_buttons(ui: &mut egui::Ui, p: &Palette, world: &World, place: &Place, 
             .response
             .on_disabled_hover_text(super::menu::not_yet());
         }
-        widgets::icon_menu(
-            ui,
-            p,
-            "menu-2-filled",
-            hge_i18n::tr!("ui-place-details-show-more-options"),
-            |ui| overflow_menu(ui, p, world, place),
-        );
+        widgets::icon_menu(ui, p, "menu-2-filled", hge_i18n::tr!("ui-place-details-show-more-options"), |ui| {
+            overflow_menu(ui, p, world, place)
+        });
     });
 }
 
@@ -708,14 +704,7 @@ fn landmark_info(ui: &mut egui::Ui, c: &mut Ctx, place: &Place, item: Uuid, data
     ui.horizontal(|ui| {
         // "Owner:" in Firestorm; named apart from the landmark's owner below,
         // on one line (wider than the label column)
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("ui-place-details-landowner"))
-                    .size(12.0)
-                    .color(p.ink),
-            )
-            .extend(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("ui-place-details-landowner")).size(12.0).color(p.ink)).extend());
         match data {
             Shown::Parcel(d) => who(ui, c, d.owner, d.flags & 0x4 != 0),
             Shown::Loading => {
@@ -929,8 +918,7 @@ mod tests {
         );
         assert_eq!(e(RemoteParcelError::Failed), e(RemoteParcelError::NoParcel));
         assert!(
-            error_text(PlaceError::UnknownRegion, false)
-                == hge_i18n::tr!("ui-place-details-could-not-find-the-region-s-location-it-may")
+            error_text(PlaceError::UnknownRegion, false) == hge_i18n::tr!("ui-place-details-could-not-find-the-region-s-location-it-may")
         );
         assert!(
             error_text(PlaceError::LandmarkUnavailable, true)

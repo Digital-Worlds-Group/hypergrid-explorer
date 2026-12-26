@@ -22,8 +22,8 @@ use crate::theme::Palette;
 use crate::ui::widgets::{self, ActionKind, Floater};
 use crate::ui::{fonts, icons, menu};
 use crate::world::World;
-use hge_i18n::UiUpper;
 use egui::{FontId, Pos2, Rect, Sense, Vec2};
+use hge_i18n::UiUpper;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -190,11 +190,7 @@ impl MoneyTrackerUi {
         if shown.is_empty() {
             inner.add_space(48.0);
             inner.vertical_centered(|ui| {
-                ui.label(
-                    egui::RichText::new(hge_i18n::tr!("money-tracker-empty"))
-                        .size(12.5)
-                        .color(p.muted),
-                );
+                ui.label(egui::RichText::new(hge_i18n::tr!("money-tracker-empty")).size(12.5).color(p.muted));
                 ui.label(
                     egui::RichText::new(hge_i18n::tr!("money-tracker-empty-help"))
                         .size(12.5)

@@ -21,9 +21,9 @@
 
 use super::{World, notifications};
 use crate::ui_sound::UiSound;
+use glam::Vec3;
 use hge_net::home::{Alert, REGION_ALLOW_SET_HOME, Reply};
 use hge_net::{NetCommand, RegionHandle};
-use glam::Vec3;
 
 /// How far inside the region's edges the home stays (setStartPosition's
 /// INSET, metres).

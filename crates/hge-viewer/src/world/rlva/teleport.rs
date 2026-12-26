@@ -15,8 +15,8 @@
 //! RlvHandler::onTeleportCallback and LLAgent::doTeleportViaLocation/LookAt
 //! (rlvhandler.cpp, llagent.cpp, LGPL 2.1). Named offsets become global before
 //! choosing the current variable-size region or the remote 256-metre tile.
-use hge_net::{NetCommand, RegionHandle, handle_to_origin, origin_to_handle};
 use glam::{DVec3, Vec3};
+use hge_net::{NetCommand, RegionHandle, handle_to_origin, origin_to_handle};
 
 fn destination(
     handle: RegionHandle,

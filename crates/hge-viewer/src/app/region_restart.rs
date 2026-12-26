@@ -525,11 +525,7 @@ impl App {
             Action::Landmark(asset) => {
                 // gAgent.teleportViaLandmark, without the confirmation of
                 // the landmark lists (LLFloaterRegionRestarting::onTeleportClicked)
-                self.request_user_teleport(
-                    NetCommand::TeleportLandmark(asset),
-                    hge_i18n::tr!("common-landmark").into(),
-                    false,
-                );
+                self.request_user_teleport(NetCommand::TeleportLandmark(asset), hge_i18n::tr!("common-landmark").into(), false);
             }
             Action::Neighbour => {
                 if let Some(((x, y), _)) = self.restart_neighbour() {

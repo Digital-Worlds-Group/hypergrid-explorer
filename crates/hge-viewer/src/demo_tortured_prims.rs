@@ -1,9 +1,9 @@
 //! Offline reproduction of #2138 using raw sphere parameters, without assets.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 
 pub fn events() -> Vec<NetEvent> {
     if std::env::var("HGE_DEMO_TORTURED_PRIMS").as_deref() != Ok("1") {

@@ -19,8 +19,8 @@ use super::{Dialog, LandUi, View, dim, text};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{EnvState, EnvSummary, MIN_PARCEL_AREA, powers};
-use hge_net::land::LandCommand;
 use egui::{RichText, Vec2};
+use hge_net::land::LandCommand;
 
 /// Altitude slider range (min_val / max_val of sld_altitudes).
 const ALT_MIN: f32 = 100.0;
@@ -44,9 +44,9 @@ pub(super) fn unavailable(v: &View, env: &EnvState) -> Option<&'static str> {
         (Some(pa), _) if !pa.region_allow_env_override => Some(hge_i18n::tr!(
             "ui-land-environment-the-estate-manager-does-not-allow-parcel-environment-changes"
         )),
-        (Some(pa), _) if pa.area < MIN_PARCEL_AREA => Some(hge_i18n::tr!(
-            "ui-land-environment-the-parcel-must-be-at-least-128-square-meters"
-        )),
+        (Some(pa), _) if pa.area < MIN_PARCEL_AREA => {
+            Some(hge_i18n::tr!("ui-land-environment-the-parcel-must-be-at-least-128-square-meters"))
+        }
         _ => None,
     }
 }

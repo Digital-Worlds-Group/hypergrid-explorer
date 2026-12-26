@@ -25,10 +25,8 @@ use super::texture_picker::TexturePicker;
 use super::widgets::{self, ActionKind, Floater, action_button_if, flat_button};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_net::experience::{
-    ExperienceDetails, ExperienceEdit, ExperiencePermission, ExperiencePermissionChange, MATURITIES, update_body,
-};
 use egui::{RichText, Vec2};
+use hge_net::experience::{ExperienceDetails, ExperienceEdit, ExperiencePermission, ExperiencePermissionChange, MATURITIES, update_body};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

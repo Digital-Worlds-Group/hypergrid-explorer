@@ -23,9 +23,9 @@ use super::{GroupAction, GroupWindow};
 use crate::theme::Palette;
 use crate::ui::place_details::Ctx;
 use crate::ui::widgets;
-use hge_net::experience::ExperienceDetails;
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
 use egui::{FontId, Pos2, Rect, Shape, Vec2};
+use hge_net::experience::ExperienceDetails;
 use uuid::Uuid;
 
 /// Side of a row's picture.

@@ -26,10 +26,10 @@
 use super::{DEMO_LOUP, HANDLE, IDLE_ANIM, floor_at, prim, shape, te};
 use crate::world::radar::{ANIM_AGENT_SIT_GROUND, ANIM_AGENT_TYPE};
 use crate::world::status::{ANIM_AWAY, ANIM_DO_NOT_DISTURB};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -221,13 +221,7 @@ pub fn local_blocks() -> Option<(Uuid, String, u8)> {
     }
     std::env::var("HGE_DEMO_PEOPLE")
         .is_ok_and(|value| value.split(':').next().is_some_and(|mode| mode.trim() == "blocked-parts"))
-        .then(|| {
-            (
-                LYRA,
-                format!("Lyra {}", hge_i18n::tr!("demo-example")),
-                SOUND_WORN | SOUND_GESTURE,
-            )
-        })
+        .then(|| (LYRA, format!("Lyra {}", hge_i18n::tr!("demo-example")), SOUND_WORN | SOUND_GESTURE))
 }
 
 /// HGE_DEMO_PEOPLE=blocked|groups: the block list (a set flag means "not
@@ -428,8 +422,7 @@ fn every_badge(state: &mut State) {
 fn legacy_tab() -> bool {
     static TAB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *TAB.get_or_init(|| {
-        std::env::var("HGE_DEMO_PEOPLE")
-            .is_ok_and(|v| matches!(v.split(':').next().map(str::trim), Some("friends-legacy" | "sets-legacy")))
+        std::env::var("HGE_DEMO_PEOPLE").is_ok_and(|v| matches!(v.split(':').next().map(str::trim), Some("friends-legacy" | "sets-legacy")))
     })
 }
 

@@ -35,8 +35,8 @@ use crate::director_capture::{self, Take, Tolerance};
 use crate::ui::director_capture::{CaptureAction, CaptureView};
 use crate::ui::director_key_rows::{self, AnimChoice, KeyRows};
 use crate::world::inventory::actions as rules;
-use hge_net::NetCommand;
 use glam::{Quat, Vec3};
+use hge_net::NetCommand;
 use std::time::Instant;
 use uuid::Uuid;
 

@@ -98,10 +98,7 @@ pub fn get() -> &'static Cli {
         let cli = parse(std::env::args().skip(1));
         hge_i18n::select("default", cli.language.as_deref());
         if cli.help {
-            let languages = hge_i18n::available_languages()
-                .map(|(code, _)| code)
-                .collect::<Vec<_>>()
-                .join(", ");
+            let languages = hge_i18n::available_languages().map(|(code, _)| code).collect::<Vec<_>>().join(", ");
             println!("{}", hge_i18n::tr!("cli-usage-text", languages = languages));
             std::process::exit(0);
         }
@@ -235,10 +232,7 @@ fn parse_login_uri(value: &str) -> Option<Grid> {
 fn parse_fps_limit(value: &str) -> Option<u32> {
     let limit = value.trim().parse::<u32>().ok().filter(|fps| (1..=500).contains(fps));
     if limit.is_none() {
-        eprintln!(
-            "{}",
-            hge_i18n::tr!("cli-fps-limit-requires-a-value-between-1-and-500").to_owned()
-        );
+        eprintln!("{}", hge_i18n::tr!("cli-fps-limit-requires-a-value-between-1-and-500").to_owned());
     }
     limit
 }
@@ -451,10 +445,7 @@ mod tests {
             Some(Grid::LoginUri("http://grid.example:8002/".into()))
         );
         assert_eq!(args(&["--grid", "nowhere"]).grid, Some(Grid::Named("nowhere".into())));
-        assert_eq!(
-            args(&["--loginuri", hge_net::login::SL_BETA_GRID]).grid,
-            Some(Grid::SecondLifeBeta)
-        );
+        assert_eq!(args(&["--loginuri", hge_net::login::SL_BETA_GRID]).grid, Some(Grid::SecondLifeBeta));
         assert_eq!(
             args(&["--loginuri=https://login.example/cgi"]).grid,
             Some(Grid::LoginUri("https://login.example/cgi".into()))

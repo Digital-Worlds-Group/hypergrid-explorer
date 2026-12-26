@@ -33,8 +33,8 @@
 
 use super::eep::{self, Settings, SkyFrame, WaterFrame};
 use super::env_select::SettingsKind;
-use hge_llsd::Llsd;
 use glam::{Quat, Vec2, Vec3};
+use hge_llsd::Llsd;
 
 /// LLSettingsBase flags (the `flags` key).
 pub const FLAG_NOCOPY: u32 = 1;

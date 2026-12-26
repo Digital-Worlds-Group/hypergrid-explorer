@@ -1432,41 +1432,34 @@ fn avatar_menu_reporting(
                 act(CtxAction::ModerationParcel(id));
             }
             if rights.allowed || rights.estate {
-                menu::submenu(
-                    ui,
-                    p,
-                    "shield-filled",
-                    hge_i18n::tr!("ui-context-moderation-options"),
-                    true,
-                    |ui| {
+                menu::submenu(ui, p, "shield-filled", hge_i18n::tr!("ui-context-moderation-options"), true, |ui| {
+                    if rights.allowed {
+                        if menu::item(ui, p, "snowflake", hge_i18n::tr!("ui-context-freeze")) {
+                            act(CtxAction::Freeze(id));
+                        }
+                        if menu::item(ui, p, "player-eject-filled", hge_i18n::tr!("ui-context-eject")) {
+                            act(CtxAction::Eject(id));
+                        }
+                    }
+                    if rights.estate {
                         if rights.allowed {
-                            if menu::item(ui, p, "snowflake", hge_i18n::tr!("ui-context-freeze")) {
-                                act(CtxAction::Freeze(id));
-                            }
-                            if menu::item(ui, p, "player-eject-filled", hge_i18n::tr!("ui-context-eject")) {
-                                act(CtxAction::Eject(id));
+                            menu::separator(ui, p);
+                        }
+                        for (icon, label, action) in [
+                            (
+                                "home-filled",
+                                hge_i18n::tr!("ui-context-estate-teleport-home"),
+                                CtxAction::EstateTeleportHome(id),
+                            ),
+                            ("door-exit", hge_i18n::tr!("ui-context-estate-kick"), CtxAction::EstateKick(id)),
+                            ("ban", hge_i18n::tr!("ui-context-estate-ban"), CtxAction::EstateBan(id)),
+                        ] {
+                            if menu::item(ui, p, icon, label) {
+                                act(action);
                             }
                         }
-                        if rights.estate {
-                            if rights.allowed {
-                                menu::separator(ui, p);
-                            }
-                            for (icon, label, action) in [
-                                (
-                                    "home-filled",
-                                    hge_i18n::tr!("ui-context-estate-teleport-home"),
-                                    CtxAction::EstateTeleportHome(id),
-                                ),
-                                ("door-exit", hge_i18n::tr!("ui-context-estate-kick"), CtxAction::EstateKick(id)),
-                                ("ban", hge_i18n::tr!("ui-context-estate-ban"), CtxAction::EstateBan(id)),
-                            ] {
-                                if menu::item(ui, p, icon, label) {
-                                    act(action);
-                                }
-                            }
-                        }
-                    },
-                );
+                    }
+                });
             }
             // menu_fs_radar.xml / menu_mini_map.xml: Avatar.Derender and
             // Avatar.DerenderPermanent (LLAvatarActions::derender), always enabled
@@ -1696,14 +1689,7 @@ pub fn group_settings_rows(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uu
     if !notices_and_chat {
         return;
     }
-    if menu::check(
-        ui,
-        p,
-        "bell-filled",
-        hge_i18n::tr!("people-groups-receive-notices"),
-        notices,
-        true,
-    ) {
+    if menu::check(ui, p, "bell-filled", hge_i18n::tr!("people-groups-receive-notices"), notices, true) {
         request(ui.ctx(), CtxAction::GroupNotices(id, !notices));
     }
     let chat = !world.mutes.group_chat_muted(&id);
@@ -2040,12 +2026,7 @@ pub fn teleport_confirm(ctx: &egui::Context, p: &Palette, id: &str, text: &str, 
     let mut answer = None;
     let modal = crate::ui::widgets::Modal::new(egui::Id::unique(id)).show(ctx, |ui| {
         ui.set_width(340.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("common-teleport-2"))
-                .size(15.0)
-                .strong()
-                .color(p.ink),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("common-teleport-2")).size(15.0).strong().color(p.ink));
         ui.add_space(6.0);
         crate::ui::widgets::dialog_text(ui, RichText::new(text).size(12.5).color(p.muted));
         ui.add_space(8.0);
@@ -2129,14 +2110,7 @@ pub fn suitcase_confirm(
                 });
         });
         ui.add_space(6.0);
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("ui-hypergrid-suitcase-hint"))
-                    .size(11.5)
-                    .color(p.muted),
-            )
-            .wrap(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("ui-hypergrid-suitcase-hint")).size(11.5).color(p.muted)).wrap());
         ui.add_space(8.0);
         super::widgets::checkbox(
             ui,
@@ -2237,11 +2211,7 @@ pub fn external_link_confirm(
                 p.amber,
                 hge_i18n::tr!("ui-context-open-in-your-web-browser"),
             ),
-            None => (
-                "alert-triangle-filled",
-                p.amber,
-                hge_i18n::tr!("ui-context-think-before-clicking"),
-            ),
+            None => ("alert-triangle-filled", p.amber, hge_i18n::tr!("ui-context-think-before-clicking")),
         };
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());

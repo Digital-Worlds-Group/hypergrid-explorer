@@ -8,8 +8,8 @@ use super::snapshot::{HISTORY, Point, Snapshot};
 use super::{Monitor, Tab, fmt, subsystems};
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::{Color32, Sense, Stroke, Vec2, pos2, vec2};
+use hge_i18n::tr;
 
 /// "3,05 Go" → ("3,05", "Go"): a tile's value large, its unit small.
 fn split_unit(s: &str) -> (String, String) {

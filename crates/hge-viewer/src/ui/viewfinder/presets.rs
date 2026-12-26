@@ -111,11 +111,7 @@ impl Viewfinder {
     /// The presets, a row each: applied with a click, deleted with the bin.
     fn presets_list(&mut self, ui: &mut egui::Ui, p: &Palette, f: &Frame, out: &mut Vec<Out>) {
         if f.presets.is_empty() {
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("camera-presets-none"))
-                    .size(12.0)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("camera-presets-none")).size(12.0).color(p.muted));
             return;
         }
         crate::ui::scroll_area::ScrollArea::vertical()

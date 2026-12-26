@@ -17,9 +17,7 @@ use hge_net::NetEvent;
 use uuid::Uuid;
 
 pub fn mode() -> Option<String> {
-    std::env::var("HGE_DEMO_TELEPORT_OFFER")
-        .ok()
-        .filter(|m| !m.is_empty() && m != "0")
+    std::env::var("HGE_DEMO_TELEPORT_OFFER").ok().filter(|m| !m.is_empty() && m != "0")
 }
 
 pub const FIRST_AT: u64 = 700;

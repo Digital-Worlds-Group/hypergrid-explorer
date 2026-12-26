@@ -298,11 +298,7 @@ fn requests_follow_the_legacy_viewer_and_refuse_unknown_files() {
         "keywords_lsl_default.xml",
     ] {
         let reply = ask(&mut subs, "language.syntax.get", json!({ "filename": name })).expect("answered");
-        assert_eq!(
-            reply.map_err(|e| e.code),
-            Err(hge_editor_sync::rpc::code::INVALID_PARAMS),
-            "{name}"
-        );
+        assert_eq!(reply.map_err(|e| e.code), Err(hge_editor_sync::rpc::code::INVALID_PARAMS), "{name}");
     }
     assert_eq!(
         ask(&mut subs, "language.syntax", json!({ "kind": "defs.cobol" }))

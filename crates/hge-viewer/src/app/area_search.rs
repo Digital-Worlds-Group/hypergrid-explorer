@@ -767,7 +767,8 @@ impl App {
             .filter_map(|(i, _)| self.world.objects.get(i).map(|o| o.key))
             .collect();
         for (handle, ids) in cost_batches {
-            let body = hge_llsd::llsd_map! { "object_ids" => hge_llsd::Llsd::Array(ids.iter().copied().map(hge_llsd::Llsd::from).collect()) };
+            let body =
+                hge_llsd::llsd_map! { "object_ids" => hge_llsd::Llsd::Array(ids.iter().copied().map(hge_llsd::Llsd::from).collect()) };
             let tag = self.build.cap(
                 handle,
                 "GetObjectCost",

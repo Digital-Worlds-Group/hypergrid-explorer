@@ -10,10 +10,10 @@
 //! measured again there and drops by half what the legs lost (#6044).
 
 use super::{DEMO_AGENT, DEMO_LOUP, IDLE_ANIM};
+use glam::Vec3;
 use hge_assets::Animation;
 use hge_assets::anim::{JointMotion, PosKey};
 use hge_net::NetEvent;
-use glam::Vec3;
 use uuid::Uuid;
 
 /// The pose that deforms.

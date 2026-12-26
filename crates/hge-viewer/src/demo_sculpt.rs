@@ -3,10 +3,10 @@
 //! HGE_DEMO_SCULPT_MISSING: a sculpt whose map is missing.
 
 use super::{HANDLE, floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 const MAP: Uuid = Uuid::from_u128(0xde7e_5c00_0000_4000_8000_0000_0000_0001);

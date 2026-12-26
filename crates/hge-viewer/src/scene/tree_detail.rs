@@ -29,8 +29,8 @@
 //! such a tree spans more than 30° at any factor of the slider, so the angle
 //! already gives it.
 
-use hge_prim::tree::TreeSpecies;
 use glam::Vec3;
+use hge_prim::tree::TreeSpecies;
 
 /// LLVOTree::sMAX_NUM_TREE_LOD_LEVELS: trunk levels 0 (finest) to 3; 4 is
 /// not drawn.

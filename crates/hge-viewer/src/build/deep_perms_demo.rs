@@ -11,10 +11,10 @@
 //! - `run-replace`: the same, the simulator replacing a saved item in place;
 //! - `run-refuse`: the simulator refuses every rez with an alert.
 
+use glam::{Quat, Vec3};
 use hge_net::build::{TaskItem, perm};
 use hge_net::{NetEvent, objects::ObjectUpdate};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams, te::TextureFace};
-use glam::{Quat, Vec3};
 use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -109,13 +109,7 @@ pub fn contents(
         ],
     );
     let heirloom = item(chest, 9, hge_i18n::tr!("content-perms-demo-heirloom"), 6, PERM_ALL & !perm::COPY);
-    let sealed = item(
-        chest,
-        10,
-        hge_i18n::tr!("content-perms-demo-sealed"),
-        6,
-        PERM_ALL & !perm::MODIFY,
-    );
+    let sealed = item(chest, 10, hge_i18n::tr!("content-perms-demo-sealed"), 6, PERM_ALL & !perm::MODIFY);
     stored.insert(heirloom.item_id, Vec::new());
     stored.insert(sealed.item_id, Vec::new());
     // the child prim's item ids are made when it is rezzed: `parent` is a

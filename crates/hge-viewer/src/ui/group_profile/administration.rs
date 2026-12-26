@@ -51,9 +51,9 @@ use crate::ui::widgets::{self, ActionKind};
 use crate::world::World;
 use crate::world::group_data::GroupData;
 use crate::world::names::NameScope;
+use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::groups::{GroupInfo, GroupRole, RoleUpdate, powers, role_change};
-use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
 
@@ -657,15 +657,7 @@ fn roles(st: &mut GroupWindow, ui: &mut egui::Ui, c: &mut Ctx, v: &View, d: &Gro
                     let name_ok = props && !is_owner_role && !role.id.is_nil();
                     // the built-in roles show their translated names (read only)
                     if name_ok {
-                        changed |= field(
-                            ui,
-                            p,
-                            hge_i18n::tr!("ui-group-admin-role-name"),
-                            &mut edited.name,
-                            true,
-                            20,
-                            false,
-                        );
+                        changed |= field(ui, p, hge_i18n::tr!("ui-group-admin-role-name"), &mut edited.name, true, 20, false);
                     } else {
                         let mut shown = role_name(&edited.name);
                         field(ui, p, hge_i18n::tr!("ui-group-admin-role-name"), &mut shown, false, 20, false);
@@ -1645,11 +1637,7 @@ fn invitations(st: &mut GroupWindow, ui: &mut egui::Ui, c: &mut Ctx) {
         hge_i18n::tr!("ui-group-admin-invitations"),
         None,
         |ui| {
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("ui-group-invite-help"))
-                    .size(12.5)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-invite-help")).size(12.5).color(p.muted));
             ui.add_space(6.0);
             if widgets::action_button(
                 ui,

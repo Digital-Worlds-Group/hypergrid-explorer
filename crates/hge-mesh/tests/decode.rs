@@ -2,15 +2,12 @@
 //! the same.
 
 mod common;
-use hge_mesh::*;
 use common::*;
+use hge_mesh::*;
 
 /// The documents tried for each kind; `HGE_MESH_TEST_ROUNDS` multiplies them.
 fn rounds(n: usize) -> usize {
-    n * std::env::var("HGE_MESH_TEST_ROUNDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(1)
+    n * std::env::var("HGE_MESH_TEST_ROUNDS").ok().and_then(|v| v.parse().ok()).unwrap_or(1)
 }
 
 struct Seen {

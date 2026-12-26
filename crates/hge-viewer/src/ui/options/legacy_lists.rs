@@ -6,8 +6,8 @@ use super::{OptionsResult, OptionsUi};
 use crate::theme::Palette;
 use crate::ui::widgets::{ActionKind, Modal, action_button, action_button_if, checkbox, radio};
 use crate::world::legacy_lists::{Folder, Parts};
-use hge_i18n::tr;
 use egui::{RichText, Vec2};
+use hge_i18n::tr;
 
 #[derive(Default)]
 pub struct State {

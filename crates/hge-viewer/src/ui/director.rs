@@ -372,16 +372,9 @@ pub fn window(
                             lighting,
                             out,
                         } = env;
-                        widgets::collapsing(
-                            ui,
-                            p,
-                            "director_environment",
-                            hge_i18n::tr!("director-environment"),
-                            false,
-                            |ui| {
-                                lists.selector_body(ui, p, view, loading, Some(time_of_day), LABEL_W, lighting, None, out);
-                            },
-                        );
+                        widgets::collapsing(ui, p, "director_environment", hge_i18n::tr!("director-environment"), false, |ui| {
+                            lists.selector_body(ui, p, view, loading, Some(time_of_day), LABEL_W, lighting, None, out);
+                        });
                     }
                     Tab::Output => {
                         super::director_output::output_section(ui, p, record, live, tracks.library, actions);
@@ -1106,8 +1099,7 @@ fn path_section(ui: &mut egui::Ui, p: &Palette, d: &mut Director) {
             }
         }
     });
-    widgets::checkbox(ui, p, &mut d.track.ease_ends, hge_i18n::tr!("director-ease"))
-        .on_hover_text(hge_i18n::tr!("director-ease-tip"));
+    widgets::checkbox(ui, p, &mut d.track.ease_ends, hge_i18n::tr!("director-ease")).on_hover_text(hge_i18n::tr!("director-ease-tip"));
     widgets::checkbox(ui, p, &mut d.show_path, hge_i18n::tr!("director-show-path"));
     let summary = hge_i18n::tr!(
         "director-summary",

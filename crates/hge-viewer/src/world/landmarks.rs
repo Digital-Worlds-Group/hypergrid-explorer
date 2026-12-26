@@ -23,8 +23,8 @@
 //! (indra/newview/lllandmarklist.cpp), originally LGPL 2.1.
 
 use crate::world::inventory::Inventory;
-use hge_net::{NetCommand, RegionHandle};
 use glam::{DVec3, Vec3};
+use hge_net::{NetCommand, RegionHandle};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 use uuid::Uuid;

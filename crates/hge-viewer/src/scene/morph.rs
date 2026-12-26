@@ -31,10 +31,10 @@
 
 use super::avatar::AvatarPart;
 use super::jobs::FaceGeom;
+use glam::Vec3;
 use hge_assets::LlmMesh;
 use hge_llsd::xml;
 use hge_render::Vertex;
-use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 /// NORMAL_SOFTEN_FACTOR (llpolymorph.cpp): a morph bends the normals less

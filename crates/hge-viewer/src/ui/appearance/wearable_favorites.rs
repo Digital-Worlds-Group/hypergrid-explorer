@@ -33,8 +33,8 @@ use crate::{
     ui::{icons, inventory, menu, widgets, widgets::reorder},
     world::{World, inventory::Inventory, wearable_favorites as model},
 };
-use hge_net::inventory::{InvItem, operations::Mutation};
 use egui::{FontId, Rect, RichText, Sense, Vec2, Widget as _};
+use hge_net::inventory::{InvItem, operations::Mutation};
 use model::SortOrder;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -437,11 +437,7 @@ fn filter_bar(
                         hge_i18n::tr!("wearable-favorites-sort-type"),
                     ),
                     // HGE's own: the order the rows were dragged into
-                    (
-                        SortOrder::Custom,
-                        "grip-vertical",
-                        hge_i18n::tr!("wearable-favorites-sort-custom"),
-                    ),
+                    (SortOrder::Custom, "grip-vertical", hge_i18n::tr!("wearable-favorites-sort-custom")),
                 ] {
                     if menu::check(ui, p, icon, label, *sort == order, true) {
                         *sort = order;

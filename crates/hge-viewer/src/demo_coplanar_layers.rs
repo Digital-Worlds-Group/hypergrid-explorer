@@ -21,8 +21,8 @@
 
 use super::*;
 use crate::scene::avatar::{AvatarLibrary, BAKES};
-use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 use glam::Mat4;
+use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 
 pub const MESH: Uuid = Uuid::from_u128(0xD0D0_C0D1_0000_0000_0000_0000_0000_0001);
 /// Local ids of the copies: skin of strip i at FIRST + 2i, layer at FIRST + 2i + 1.

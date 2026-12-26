@@ -276,14 +276,8 @@ fn the_checks_card_does_not_clear_a_row_that_may_be_in_the_inventory_already() {
     let id = f.imports.entries[1].id;
     f.settle();
     f.click_row(id);
-    let clear = [
-        hge_i18n::tr!("import-checks-all-good"),
-        hge_i18n::tr!("import-checks-nothing"),
-    ];
-    let unsure = [
-        hge_i18n::tr!("import-checks-unsure"),
-        hge_i18n::tr!("import-checks-nothing-unsure"),
-    ];
+    let clear = [hge_i18n::tr!("import-checks-all-good"), hge_i18n::tr!("import-checks-nothing")];
+    let unsure = [hge_i18n::tr!("import-checks-unsure"), hge_i18n::tr!("import-checks-nothing-unsure")];
     let output = f.settle();
     assert!(clear.iter().all(|said| has_text(&output, said)));
     assert!(!unsure.iter().any(|said| has_text(&output, said)));
@@ -1056,10 +1050,7 @@ fn the_same_fix_again_sits_right_of_undo_and_each_undo_takes_back_one() {
     }
     f.imports.entries[0].preview_not_before = None;
     let output = f.settle();
-    text_position(
-        &output,
-        &hge_i18n::tr!("import-li-fix-less", delta = hge_i18n::number(3.0, 2)),
-    );
+    text_position(&output, &hge_i18n::tr!("import-li-fix-less", delta = hge_i18n::number(3.0, 2)));
     // one Undo takes back the second fix only
     press(&mut f, text_position(&output, hge_i18n::tr!("import-check-undo")));
     let (source, triangles, baseline) = lowest(&f);

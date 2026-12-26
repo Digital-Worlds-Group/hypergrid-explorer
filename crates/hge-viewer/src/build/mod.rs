@@ -149,10 +149,10 @@ pub mod ui;
 use crate::scene::Scene;
 use crate::world::World;
 use crate::world::objects::{LocalAppearance, ObjKey};
-use hge_net::build::{BuildCmd, ObjectProps, TransformUpdate, derez};
-use hge_net::{NetCommand, RegionHandle};
 use geom::{Cam, RectCover, verts_in_rect};
 use glam::{Quat, Vec3};
+use hge_net::build::{BuildCmd, ObjectProps, TransformUpdate, derez};
+use hge_net::{NetCommand, RegionHandle};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
@@ -3936,14 +3936,7 @@ impl BuildTool {
             if s.create_aligns || (hit.prim.is_some() && (s.create_centers || s.create_rotates)) {
                 exact = Some((handle, center - off, rotation));
             }
-            (
-                hge_prim::params::LL_PCODE_VOLUME,
-                shape,
-                rotation,
-                0,
-                scale,
-                FLAGS_CREATE_SELECTED,
-            )
+            (hge_prim::params::LL_PCODE_VOLUME, shape, rotation, 0, scale, FLAGS_CREATE_SELECTED)
         };
         let p = hge_net::build::NewPrim {
             handle,

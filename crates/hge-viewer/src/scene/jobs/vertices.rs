@@ -1,9 +1,9 @@
 //! Mesh vertex preparation before the tangent cache. The comparison modes
 //! keep the same vertex layout, cache keys, skin weights and tangent code.
 
+use glam::Vec3;
 use hge_assets::MeshFace;
 use hge_render::Vertex;
-use glam::Vec3;
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

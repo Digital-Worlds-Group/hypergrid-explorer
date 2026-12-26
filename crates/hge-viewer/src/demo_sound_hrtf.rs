@@ -7,11 +7,11 @@
 //! between the ears.
 
 use super::{DEMO_AGENT, HANDLE, floor_at, prim, shape, te};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::{AttachedSound, TerseUpdate};
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use std::sync::OnceLock;
 use uuid::Uuid;
 
@@ -106,10 +106,7 @@ pub fn start() -> Vec3 {
 /// frame moves them.
 pub fn events() -> Vec<NetEvent> {
     let boxp = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 0, 0);
-    let labels = [
-        hge_i18n::tr!("demo-sound-hrtf-circle"),
-        hge_i18n::tr!("demo-sound-hrtf-updown"),
-    ];
+    let labels = [hge_i18n::tr!("demo-sound-hrtf-circle"), hge_i18n::tr!("demo-sound-hrtf-updown")];
     let colours = [[0.55, 0.36, 0.96, 1.0], [0.96, 0.62, 0.25, 1.0]];
     let objects = playing()
         .map(|k| {

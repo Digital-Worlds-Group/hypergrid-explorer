@@ -31,8 +31,8 @@ use crate::ui::inventory::item_icon;
 use crate::ui::inventory::permissions::{self, Permissions};
 use crate::ui::{menu, widgets};
 use crate::world::World;
-use hge_net::build::{TaskItem, perm};
 use egui::{RichText, Vec2};
+use hge_net::build::{TaskItem, perm};
 use uuid::Uuid;
 
 /// The Contents list's filtered, ordered rows, kept between frames: rebuilt

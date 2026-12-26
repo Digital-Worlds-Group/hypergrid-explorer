@@ -82,8 +82,8 @@
 use crate::login::{LoginRequest, LoginResponse};
 use crate::objects::{ObjectUpdate, TerseUpdate};
 use crate::terrain::TerrainPatch;
-use hge_prim::TextureEntry;
 use glam::{Quat, Vec3};
+use hge_prim::TextureEntry;
 use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;

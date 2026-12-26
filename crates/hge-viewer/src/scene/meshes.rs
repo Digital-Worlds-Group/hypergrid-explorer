@@ -6149,8 +6149,8 @@ mod tests {
         };
         let (asset, plain) = (encode(true), encode(false));
         let header = hge_assets::parse_mesh_header(&asset).expect("header");
-        let skin = hge_assets::decode_skin(hge_assets::mesh::section_bytes(&asset, header.skin.expect("skin")).expect("skin"))
-            .expect("skin");
+        let skin =
+            hge_assets::decode_skin(hge_assets::mesh::section_bytes(&asset, header.skin.expect("skin")).expect("skin")).expect("skin");
         let bind = skin.bind_shape;
         let mut s = mesh_streamer();
         let (rigged, still) = (Uuid::from_u128(1), Uuid::from_u128(2));

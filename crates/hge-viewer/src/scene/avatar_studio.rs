@@ -13,8 +13,8 @@
 //! Local circular podium and an ocean plane beneath the inspection avatar.
 //! Private GPU allocations, never simulator objects or inventory assets.
 
-use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, ParticleInstance, Renderer, ShadowCaster, Vertex, flags, particle_flags};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, ParticleInstance, Renderer, ShadowCaster, Vertex, flags, particle_flags};
 
 #[derive(Default)]
 pub struct Stage {

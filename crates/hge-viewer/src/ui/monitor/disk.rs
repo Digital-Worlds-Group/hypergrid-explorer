@@ -9,8 +9,8 @@ use super::{Action, Monitor, fmt};
 use crate::disk_io::Origin;
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::vec2;
+use hge_i18n::tr;
 
 fn folder_name(dir: &str) -> &'static str {
     match dir {

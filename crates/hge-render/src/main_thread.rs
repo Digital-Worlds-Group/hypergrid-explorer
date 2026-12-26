@@ -1101,11 +1101,7 @@ impl Renderer {
         let blend_exact_supported = backend.blend_exact_supported();
         let can_capture = backend.can_capture();
         let output_format = backend.output_format();
-        let host = Host::new(
-            backend,
-            window,
-            thread_wanted(std::env::var("HGE_RENDER_THREAD").ok().as_deref()),
-        );
+        let host = Host::new(backend, window, thread_wanted(std::env::var("HGE_RENDER_THREAD").ok().as_deref()));
         log::info!(
             "renderer: {}",
             if host.threaded() {

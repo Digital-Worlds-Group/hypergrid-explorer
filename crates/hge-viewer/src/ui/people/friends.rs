@@ -430,24 +430,15 @@ pub(super) fn sheet_toggle(ui: &mut egui::Ui, c: &mut Ctx, groups: bool) {
     let collapsed = c.friends.sheet_collapsed;
     let room = c.contact_sheet_room;
     let (icon, tip) = match (room, collapsed, groups) {
-        (false, _, false) => (
-            "layout-sidebar-right-expand-filled",
-            hge_i18n::tr!("people-contact-sheet-no-room"),
-        ),
+        (false, _, false) => ("layout-sidebar-right-expand-filled", hge_i18n::tr!("people-contact-sheet-no-room")),
         (false, _, true) => ("layout-sidebar-right-expand-filled", hge_i18n::tr!("people-group-sheet-no-room")),
-        (true, true, false) => (
-            "layout-sidebar-right-expand-filled",
-            hge_i18n::tr!("people-contact-sheet-expand"),
-        ),
+        (true, true, false) => ("layout-sidebar-right-expand-filled", hge_i18n::tr!("people-contact-sheet-expand")),
         (true, true, true) => ("layout-sidebar-right-expand-filled", hge_i18n::tr!("people-group-sheet-expand")),
         (true, false, false) => (
             "layout-sidebar-right-collapse-filled",
             hge_i18n::tr!("people-contact-sheet-collapse"),
         ),
-        (true, false, true) => (
-            "layout-sidebar-right-collapse-filled",
-            hge_i18n::tr!("people-group-sheet-collapse"),
-        ),
+        (true, false, true) => ("layout-sidebar-right-collapse-filled", hge_i18n::tr!("people-group-sheet-collapse")),
     };
     let resp = widgets::action_button_if(ui, c.p, icon, "", widgets::ActionKind::Flat, Vec2::splat(rows::TOOLBAR_H), room);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, room, tip));

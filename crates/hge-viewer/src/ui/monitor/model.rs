@@ -298,14 +298,7 @@ const GROUPS: &[(&str, RowId)] = &[
 ];
 
 /// Groups shared out by what they ran ([`attribute`]).
-const SHARED: [&str; 6] = [
-    "main",
-    "hge-render",
-    "hge-render-finish",
-    "hge-worker",
-    "hge-jobs",
-    "hge-net",
-];
+const SHARED: [&str; 6] = ["main", "hge-render", "hge-render-finish", "hge-worker", "hge-jobs", "hge-net"];
 
 /// The main thread's steps (ms per frame), each to the part it works for.
 fn main_steps(f: &Averages) -> Vec<(RowId, f64)> {

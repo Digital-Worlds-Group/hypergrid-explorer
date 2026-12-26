@@ -9,11 +9,11 @@ use crate::theme::Palette;
 use crate::ui::gift_moment::{Action, Env, Press, gifts};
 use crate::ui::moment::Turn;
 use crate::world::notifications::{Data, Response};
+use glam::Vec3;
 use hge_render::gift_light::GiftLight;
 use hge_render::projector_shadows::MAX_PROJECTOR_SHADOWS;
 use hge_render::ui_pulse::Wave;
 use hge_render::{PointLight, SpotShadow};
-use glam::Vec3;
 use std::collections::HashSet;
 
 /// How far its light reaches (m), and how strong it is at its middle.

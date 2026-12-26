@@ -1626,11 +1626,7 @@ impl Viewfinder {
                         Dial::Aperture,
                         &format!("f/{}", hge_i18n::number(f64::from(n), vf::aperture_decimals(n))),
                         !s.dof.enabled || dial_greyed(panel.pano, Dial::Aperture),
-                        if panel.pano {
-                            hint
-                        } else {
-                            hge_i18n::tr!("photo-vf-aperture-tip")
-                        },
+                        if panel.pano { hint } else { hge_i18n::tr!("photo-vf-aperture-tip") },
                         self.dial,
                     );
                     self.dial_input(ui, &resp, Dial::Aperture, s, panel, fov, f, out);
@@ -1738,11 +1734,7 @@ impl Viewfinder {
                         Dial::Distance,
                         &text,
                         dial_greyed(panel.pano, Dial::Distance),
-                        if panel.pano {
-                            hint
-                        } else {
-                            hge_i18n::tr!("photo-vf-distance-tip")
-                        },
+                        if panel.pano { hint } else { hge_i18n::tr!("photo-vf-distance-tip") },
                         self.dial,
                     );
                     self.dial_input(ui, &resp, Dial::Distance, s, panel, fov, f, out);
@@ -2202,10 +2194,7 @@ impl Viewfinder {
                             if let Some(k) = f.keys.first_person {
                                 v.push((k.to_owned(), hge_i18n::tr!("photo-vf-help-first-person-text")));
                             }
-                            v.push((
-                                hge_i18n::tr!("photo-vf-help-h").to_owned(),
-                                hge_i18n::tr!("photo-vf-help-h-text"),
-                            ));
+                            v.push((hge_i18n::tr!("photo-vf-help-h").to_owned(), hge_i18n::tr!("photo-vf-help-h-text")));
                             v.push((
                                 hge_i18n::tr!("photo-vf-help-escape").to_owned(),
                                 hge_i18n::tr!("photo-vf-help-escape-text"),
@@ -2618,10 +2607,7 @@ fn tiles(s: &Settings, panel: &SnapshotUi, f: &Frame) -> Vec<(&'static str, Stri
     ));
     v.push((
         hge_i18n::tr!("photo-vf-time"),
-        time_label(panel.light.env.time).replace(
-            hge_i18n::tr!("photo-vf-sky-current"),
-            hge_i18n::tr!("photo-light-time-current"),
-        ),
+        time_label(panel.light.env.time).replace(hge_i18n::tr!("photo-vf-sky-current"), hge_i18n::tr!("photo-light-time-current")),
         Box::new(|_, panel| {
             panel.light.env.set_time(next_time(panel.light.env.time));
             None

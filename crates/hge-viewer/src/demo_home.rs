@@ -2,10 +2,10 @@
 //! account settings of Preferences › Privacy (`HGE_DEMO_USERINFO`): the
 //! answers a Second Life region gives, without a grid.
 
+use glam::Vec3;
 use hge_net::NetEvent;
 use hge_net::home::{Alert, Reply};
 use hge_net::user_info::{self, UserInfo};
-use glam::Vec3;
 use std::sync::Mutex;
 
 /// What the demo region answers to Set Home to Here.

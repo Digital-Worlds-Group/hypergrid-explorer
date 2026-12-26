@@ -21,11 +21,11 @@ mod prepared;
 use super::jobs::{mesh_order_name, order_mesh};
 use super::mesh_pack;
 use super::tangents::{self, Welded};
+use face_key::{Content, Secret};
+use glam::Mat4;
 use hge_assets::MeshFace;
 use hge_render::Vertex;
 use hge_texture_pack::{Lent, Pack};
-use face_key::{Content, Secret};
-use glam::Mat4;
 use std::collections::VecDeque;
 use std::ops::Deref;
 use std::path::PathBuf;
@@ -278,8 +278,8 @@ mod tests {
     use super::super::jobs::{FaceData, serial_faces};
     use super::super::mesh_pack::Bench;
     use super::*;
-    use hge_render::SkinVertex;
     use glam::Vec3;
+    use hge_render::SkinVertex;
     use std::collections::HashSet;
     use std::time::Duration;
 

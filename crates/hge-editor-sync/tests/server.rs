@@ -2,8 +2,8 @@
 //! port: the handshake, the refusals and every limit. Nothing leaves the
 //! computer.
 
-use hge_editor_sync::{Config, Event, Hello, Limits, RpcError, Server};
 use futures_util::{SinkExt, StreamExt};
+use hge_editor_sync::{Config, Event, Hello, Limits, RpcError, Server};
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::net::TcpStream;

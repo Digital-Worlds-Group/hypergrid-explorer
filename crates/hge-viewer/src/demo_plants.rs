@@ -19,11 +19,11 @@
 //! quarter, as the species textures are laid out).
 
 use super::{HANDLE, height, prim};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::ObjectUpdate;
 use hge_prim::params::{LL_PCODE_LEGACY_GRASS, LL_PCODE_LEGACY_TREE};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams, grass, tree};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

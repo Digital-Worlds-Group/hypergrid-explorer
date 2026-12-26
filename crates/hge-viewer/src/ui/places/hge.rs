@@ -47,11 +47,11 @@ use crate::world::place_details::{Place as PlaceProfile, Source as Profile, Stag
 use crate::world::place_snapshots::Spot;
 use crate::world::tphistory::{self, HistoryItem};
 use crate::world::worldmap::WorldMap;
+use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
+use glam::DVec3;
 use hge_i18n::UiUpper;
 use hge_llsd::llsd_map;
 use hge_net::inventory::operations::{CopyItem, Mutation, Operation};
-use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
-use glam::DVec3;
 use std::collections::HashSet;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -852,18 +852,7 @@ impl PlacesUi {
                 }
             });
         }
-        if rail_row(
-            ui,
-            p,
-            "plus",
-            p.violet_light,
-            hge_i18n::tr!("ui-places-new-folder"),
-            None,
-            false,
-            0,
-        )
-        .clicked()
-        {
+        if rail_row(ui, p, "plus", p.violet_light, hge_i18n::tr!("ui-places-new-folder"), None, false, 0).clicked() {
             self.hge.new_folder = Some(String::new());
         }
     }

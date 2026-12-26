@@ -30,8 +30,8 @@
 //!
 //! The region's frame is x east, y north, z up.
 
-use hge_render::stars::{LEGACY, REAL, StarFrame};
 use glam::{DMat3, DVec3, Vec3};
+use hge_render::stars::{LEGACY, REAL, StarFrame};
 use serde::{Deserialize, Serialize};
 
 /// Latitude of Paris (degrees north).

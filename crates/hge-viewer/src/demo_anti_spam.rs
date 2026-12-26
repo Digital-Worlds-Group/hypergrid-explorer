@@ -3,8 +3,8 @@
 //! temporary prims do, then a resident alone 15 s later: one notice with
 //! the count, then one naming the resident (`world::anti_spam::burst_window`).
 
-use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent, SoundPreload};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent, SoundPreload};
 use uuid::Uuid;
 
 pub const DIALOG_SOURCE: Uuid = Uuid::from_u128(0xa6780001_0000_0000_0000_000000000001);

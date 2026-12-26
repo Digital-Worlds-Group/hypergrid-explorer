@@ -17,10 +17,10 @@
 //! (`build::demo_sim`, `demo::outfit_attachment`, `demo::sit_on_prim`).
 use super::super::appearance;
 use super::{FOLDER, World};
+use glam::Vec3;
 use hge_net::build::BuildCmd;
 use hge_net::outfits::{OutfitLink, OutfitMutation};
 use hge_net::{ChatMessage, ChatSourceType, ChatType, NetCommand, NetEvent};
-use glam::Vec3;
 use std::collections::HashSet;
 use uuid::Uuid;
 

@@ -29,18 +29,18 @@
 //! and its rating: the lists of the Legacy Viewer's places panels do the
 //! same for each landmark they show (LLRemoteParcelInfoProcessor).
 
-use super::{SearchAction, SearchUi, WebEnv, hge_details, combo, event_categories, status_text, unix_now};
+use super::{SearchAction, SearchUi, WebEnv, combo, event_categories, hge_details, status_text, unix_now};
 use crate::settings::ClockZone;
 use crate::theme::Palette;
 use crate::ui::place_card::{self, RowSize, Thumb};
 use crate::ui::place_details::Ctx;
 use crate::ui::widgets::{self, ActionKind};
 use crate::world::search::{Key, Request, Row, RowIcon, Search, SearchSettings, Status, Tab, Value};
+use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::search::{
     AgentAccess, EventsMode, LandFilter, LandKind, LandSort, PLACE_CATEGORY_ANY, SIM_ACCESS_ADULT, SIM_ACCESS_MATURE, SIM_ACCESS_PG,
 };
-use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -575,11 +575,7 @@ impl SearchUi {
                 }
                 match kind {
                     Kind::People => {
-                        ui.label(
-                            RichText::new(hge_i18n::tr!("search-hge-people-hint"))
-                                .size(12.0)
-                                .color(p.muted),
-                        );
+                        ui.label(RichText::new(hge_i18n::tr!("search-hge-people-hint")).size(12.0).color(p.muted));
                     }
                     Kind::Groups => {
                         let levels = [
@@ -610,13 +606,7 @@ impl SearchUi {
                         let cats = world.classified_categories();
                         let mut items = vec![(0, hge_i18n::tr!("search-all-categories"))];
                         items.extend(cats.iter().map(|(id, name)| (*id, name.as_str())));
-                        find |= combo(
-                            ui,
-                            "hge-search-classified-category",
-                            &mut self.classifieds_category,
-                            &items,
-                            180.0,
-                        );
+                        find |= combo(ui, "hge-search-classified-category", &mut self.classifieds_category, &items, 180.0);
                     }
                     Kind::Events => {
                         ui.add_space(6.0);
@@ -1143,10 +1133,7 @@ fn land_subtitle(row: &Row) -> String {
     if row.icon != RowIcon::Auction
         && let Some(Value::Real(per_meter)) = row.values.get(3)
     {
-        parts.push(hge_i18n::tr!(
-            "search-hge-per-meter",
-            value = hge_i18n::number(*per_meter, 2)
-        ));
+        parts.push(hge_i18n::tr!("search-hge-per-meter", value = hge_i18n::number(*per_meter, 2)));
     }
     parts.join(" · ")
 }
@@ -1172,12 +1159,8 @@ fn section_head(ui: &mut egui::Ui, p: &Palette, kind: Kind, count: &str, more: b
                 ui.add_space(8.0);
                 let see = ui
                     .add(
-                        egui::Label::new(
-                            RichText::new(hge_i18n::tr!("search-hge-see-all"))
-                                .size(12.0)
-                                .color(p.violet_light),
-                        )
-                        .sense(Sense::click()),
+                        egui::Label::new(RichText::new(hge_i18n::tr!("search-hge-see-all")).size(12.0).color(p.violet_light))
+                            .sense(Sense::click()),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
                 clicked = see.clicked();

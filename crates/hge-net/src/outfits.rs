@@ -1499,8 +1499,7 @@ pub(crate) mod tests {
                         Llsd::Undef
                     } else {
                         // a raw upload (a bake) is kept as its bytes
-                        hge_llsd::from_xml(&bytes[start..start + len])
-                            .unwrap_or_else(|_| Llsd::Binary(bytes[start..start + len].to_vec()))
+                        hge_llsd::from_xml(&bytes[start..start + len]).unwrap_or_else(|_| Llsd::Binary(bytes[start..start + len].to_vec()))
                     },
                 ));
                 let body = hge_llsd::to_xml(&reply);

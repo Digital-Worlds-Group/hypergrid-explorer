@@ -185,15 +185,7 @@ pub fn show(
         footer.add_enabled_ui(!busy, |ui| {
             ui.horizontal(|ui| {
                 let size = Vec2::new((ui.available_width() - ui.spacing().item_spacing.x * 2.0) / 3.0, 30.0);
-                let save = widgets::action_button_if(
-                    ui,
-                    p,
-                    "copy-filled",
-                    hge_i18n::tr!("common-save-as"),
-                    ActionKind::Flat,
-                    size,
-                    copy,
-                );
+                let save = widgets::action_button_if(ui, p, "copy-filled", hge_i18n::tr!("common-save-as"), ActionKind::Flat, size, copy);
                 if save.clicked() {
                     st.copy_name = Some(draft.item.name.clone());
                 }

@@ -17,8 +17,8 @@
 
 use crate::theme::Palette;
 use crate::world::inventory::{Inventory, actions};
-use hge_net::build::perm;
 use egui::{Color32, FontFamily, FontId, Stroke, TextFormat, text::LayoutJob};
+use hge_net::build::perm;
 use uuid::Uuid;
 
 /// The size of the letters, as in HGE's rights column.

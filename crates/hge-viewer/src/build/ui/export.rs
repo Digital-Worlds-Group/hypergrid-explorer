@@ -132,13 +132,7 @@ impl ExportWindow {
                 ui.add_enabled_ui(!busy, |ui| {
                     section(ui, p, hge_i18n::tr!("object-export-format"));
                     ui.horizontal(|ui| {
-                        widgets::radio_value(
-                            ui,
-                            p,
-                            &mut settings.format,
-                            Format::Collada,
-                            hge_i18n::tr!("object-export-collada"),
-                        );
+                        widgets::radio_value(ui, p, &mut settings.format, Format::Collada, hge_i18n::tr!("object-export-collada"));
                         ui.add_space(12.0);
                         widgets::radio_value(ui, p, &mut settings.format, Format::Obj, hge_i18n::tr!("object-export-obj"));
                         ui.add_space(12.0);
@@ -180,12 +174,7 @@ impl ExportWindow {
                         &mut settings.skip_transparent,
                         hge_i18n::tr!("object-export-skip-transparent"),
                     );
-                    widgets::checkbox(
-                        ui,
-                        p,
-                        &mut settings.texture_params,
-                        hge_i18n::tr!("object-export-texture-params"),
-                    );
+                    widgets::checkbox(ui, p, &mut settings.texture_params, hge_i18n::tr!("object-export-texture-params"));
                     ui.add_enabled_ui(settings.format == Format::Collada, |ui| {
                         widgets::checkbox(ui, p, &mut settings.single_uv_map, hge_i18n::tr!("object-export-single-uv"))
                             .on_hover_text(hge_i18n::tr!("object-export-single-uv-tip"));

@@ -15,8 +15,8 @@
 
 use super::parcel_icons::{SLOT_HEIGHT, SLOT_WIDTH, glyph_rect};
 use crate::theme::Palette;
-use hge_render::ShaderWork;
 use egui::RichText;
+use hge_render::ShaderWork;
 
 /// A notice stays at least that long (seconds): a set the cache holds loads
 /// in a few tens of milliseconds, which would only flash.

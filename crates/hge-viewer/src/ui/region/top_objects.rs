@@ -28,8 +28,8 @@ use crate::theme::Palette;
 use crate::ui::sheet::semibold;
 use crate::ui::widgets::{self, ActionKind, DialogButton, Floater};
 use crate::world::World;
-use hge_net::estate::{EstateCommand, TopObject, land_stat};
 use egui::{RichText, Sense, Vec2};
+use hge_net::estate::{EstateCommand, TopObject, land_stat};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -330,16 +330,8 @@ pub(super) fn show(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View,
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let can = v.manages() && !rows.is_empty();
-                    if widgets::action_button_if(
-                        ui,
-                        p,
-                        "",
-                        hge_i18n::tr!("region-top-return-all"),
-                        ActionKind::SoftDanger,
-                        size,
-                        can,
-                    )
-                    .clicked()
+                    if widgets::action_button_if(ui, p, "", hge_i18n::tr!("region-top-return-all"), ActionKind::SoftDanger, size, can)
+                        .clicked()
                     {
                         s.top.ask_return_all = true;
                     }
@@ -544,14 +536,7 @@ fn return_all(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, worl
             ui.label(semibold(ui, hge_i18n::tr!("region-top-return-all-title"), 13.5, p.ink));
         });
         ui.add_space(8.0);
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("region-top-return-all-text"))
-                    .size(12.5)
-                    .color(p.ink),
-            )
-            .wrap(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("region-top-return-all-text")).size(12.5).color(p.ink)).wrap());
         ui.add_space(14.0);
         let buttons = [
             DialogButton {

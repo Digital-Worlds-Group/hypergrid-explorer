@@ -324,10 +324,7 @@ fn groups_window(world: &mut World, classic: bool) -> Window {
     let mut w = Window::new("hge");
     w.classic = classic;
     w.st.open_tab(Tab::Groups);
-    apply(
-        world,
-        w.st.hge_requests(&w.settings).into_iter().map(SearchAction::Find).collect(),
-    );
+    apply(world, w.st.hge_requests(&w.settings).into_iter().map(SearchAction::Find).collect());
     w
 }
 
@@ -611,10 +608,7 @@ fn a_place_is_for_sale_by_its_row_not_by_its_parcel_price() {
     let texts = w.settle(&mut world);
     let for_sale = |r: &crate::world::search::Row| r.icon == RowIcon::ForSale;
     let expected = list.rows.iter().filter(|r| for_sale(r)).count() + usize::from(for_sale(&selected));
-    let drawn = texts
-        .iter()
-        .filter(|(_, t)| t == hge_i18n::tr!("search-hge-for-sale"))
-        .count();
+    let drawn = texts.iter().filter(|(_, t)| t == hge_i18n::tr!("search-hge-for-sale")).count();
     assert_eq!(drawn, expected, "only the rows the search reply marked for sale, and their details");
 }
 

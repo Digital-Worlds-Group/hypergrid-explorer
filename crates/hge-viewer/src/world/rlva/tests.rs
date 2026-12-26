@@ -1588,11 +1588,7 @@ fn rlva_editing_and_permissions_are_enforced_on_linksets_and_wire_commands() {
     });
     assert!(!w.rlva_contents_locked(root) && w.rlva_allows_command(&material, Uuid::nil()));
     for (cap, put, body) in [
-        (
-            "ObjectMedia",
-            false,
-            hge_llsd::llsd_map! { "object_id" => id, "verb" => "UPDATE" },
-        ),
+        ("ObjectMedia", false, hge_llsd::llsd_map! { "object_id" => id, "verb" => "UPDATE" }),
         (
             "RenderMaterials",
             true,

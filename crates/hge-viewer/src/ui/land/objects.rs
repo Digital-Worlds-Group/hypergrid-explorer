@@ -17,8 +17,8 @@ use super::{Dialog, LandUi, View, button, row, text};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{OwnerList, PrimUsage, powers};
-use hge_net::land::{LandCommand, ObjectOwner, RT_GROUP, RT_LIST, RT_OTHER, RT_OWNER};
 use egui::{RichText, Vec2};
+use hge_net::land::{LandCommand, ObjectOwner, RT_GROUP, RT_LIST, RT_OTHER, RT_OWNER};
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, world: &mut World) {
     let Some(parcel) = v.parcel.clone() else {
@@ -72,11 +72,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, wor
         },
     );
     line(ui, hge_i18n::tr!("ui-land-objects-parcel-capacity"), max.to_string());
-    line(
-        ui,
-        hge_i18n::tr!("ui-land-objects-parcel-impact"),
-        parcel.total_prims.to_string(),
-    );
+    line(ui, hge_i18n::tr!("ui-land-objects-parcel-impact"), parcel.total_prims.to_string());
 
     let can_owned = v.can(powers::LAND_RETURN_GROUP_OWNED);
     let can_group = v.can(powers::LAND_RETURN_GROUP_SET);

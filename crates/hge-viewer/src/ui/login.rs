@@ -328,16 +328,9 @@ pub(crate) fn create_account_button(ui: &mut egui::Ui, p: &Palette, settings: &S
         super::signup::SignupPage::SecondLife => hge_i18n::tr!("ui-login-create-account-hint").to_owned(),
         super::signup::SignupPage::Grid(url) => url.clone(),
     };
-    if widgets::action_button(
-        ui,
-        p,
-        "user-plus",
-        hge_i18n::tr!("ui-login-create-account"),
-        ActionKind::Flat,
-        size,
-    )
-    .on_hover_text(hint)
-    .clicked()
+    if widgets::action_button(ui, p, "user-plus", hge_i18n::tr!("ui-login-create-account"), ActionKind::Flat, size)
+        .on_hover_text(hint)
+        .clicked()
     {
         form.create_account = Some(page);
     }
@@ -997,11 +990,7 @@ fn store_notice(ui: &mut egui::Ui, p: &Palette, form: &mut LoginForm, remember: 
         ui.label(RichText::new(hge_i18n::tr!("ui-login-store-refused")).size(12.0).color(p.warn));
         Some(widgets::flat_button(ui, p, hge_i18n::tr!("ui-login-store-retry")))
     } else if form.mfa_waiting(key) {
-        ui.label(
-            RichText::new(hge_i18n::tr!("ui-login-store-waiting-mfa"))
-                .size(12.0)
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("ui-login-store-waiting-mfa")).size(12.0).color(p.muted));
         if !form.show_mfa && widgets::flat_button(ui, p, hge_i18n::tr!("ui-login-store-mfa-code")).clicked() {
             form.show_mfa = true;
             // the code field takes the keyboard
@@ -1009,11 +998,7 @@ fn store_notice(ui: &mut egui::Ui, p: &Palette, form: &mut LoginForm, remember: 
         }
         None
     } else if form.mfa_refused(key, !typed && form.store_refused && remember) {
-        ui.label(
-            RichText::new(hge_i18n::tr!("ui-login-store-refused-mfa"))
-                .size(12.0)
-                .color(p.warn),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("ui-login-store-refused-mfa")).size(12.0).color(p.warn));
         let retry = widgets::flat_button(ui, p, hge_i18n::tr!("ui-login-store-retry"));
         form.store_retry_button = Some(retry.id);
         // the authorization alone: a typed password is not read over
@@ -1754,12 +1739,8 @@ pub fn show(
                     });
                     ui.horizontal(|ui| {
                         super::widgets::switch(ui, p, &mut settings.remember_password);
-                        ui.label(
-                            RichText::new(hge_i18n::tr!("ui-login-remember-password"))
-                                .size(12.5)
-                                .color(p.muted),
-                        )
-                        .on_hover_text(remember_password_hint());
+                        ui.label(RichText::new(hge_i18n::tr!("ui-login-remember-password")).size(12.5).color(p.muted))
+                            .on_hover_text(remember_password_hint());
                     });
                     ui.add_space(10.0);
                     let can = form.block_reason.is_none()

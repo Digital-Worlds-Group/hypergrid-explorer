@@ -50,11 +50,7 @@ impl Viewfinder {
                     if f.placed.is_some() {
                         let pages = [
                             (hge_i18n::tr!("photo-light-sky"), !self.studio, ""),
-                            (
-                                hge_i18n::tr!("photo-placed-title"),
-                                self.studio,
-                                hge_i18n::tr!("photo-placed-none"),
-                            ),
+                            (hge_i18n::tr!("photo-placed-title"), self.studio, hge_i18n::tr!("photo-placed-none")),
                         ];
                         if let Some(page) = segmented(ui, p, &pages, Some(ui.available_width())) {
                             self.studio = page == 1;

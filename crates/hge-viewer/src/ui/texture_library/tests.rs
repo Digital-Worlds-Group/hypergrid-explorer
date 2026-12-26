@@ -903,10 +903,7 @@ fn only_wide_two_to_one_textures_offer_the_panorama_and_the_marker_turns_it_on()
     assert_eq!(panorama_state(Some((2048, 1024)), "360 Snapshot : HGE", None), (true, true));
     assert_eq!(panorama_state(Some((2048, 1024)), "Wide sky", None), (true, false));
     assert_eq!(panorama_state(Some((2048, 1024)), "Wide sky", Some(true)), (true, true));
-    assert_eq!(
-        panorama_state(Some((2048, 1024)), "360 Snapshot : HGE", Some(false)),
-        (true, false)
-    );
+    assert_eq!(panorama_state(Some((2048, 1024)), "360 Snapshot : HGE", Some(false)), (true, false));
     assert_eq!(panorama_state(Some((1024, 1024)), "360 Snapshot : HGE", None), (false, false));
     assert_eq!(panorama_state(Some((128, 64)), "360 Snapshot : x", Some(true)), (false, false));
     assert_eq!(panorama_state(None, "360 Snapshot : x", None), (false, false), "size not known yet");

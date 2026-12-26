@@ -15,10 +15,10 @@
 //! the log names each switch and the stop.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::*;
 use hge_prim::{ExtraParams, LightParams};
-use glam::{Quat, Vec3};
 
 const LOCAL_ID: u32 = 81_600;
 /// How far to each side the lamp is carried (m).

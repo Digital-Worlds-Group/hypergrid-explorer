@@ -21,8 +21,8 @@ use crate::theme::Palette;
 use crate::ui::inventory::{self, task_selection::Selection};
 use crate::ui::{icons::Icons, menu, widgets};
 use crate::world::World;
-use hge_net::inventory::InvItem;
 use egui::{Id, Key, Vec2};
+use hge_net::inventory::InvItem;
 use uuid::Uuid;
 
 pub(super) fn state_id() -> Id {

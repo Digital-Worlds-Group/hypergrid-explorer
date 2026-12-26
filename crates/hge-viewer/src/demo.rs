@@ -19,6 +19,7 @@
 //! Offline demo scene (`HGE_DEMO=1`): a synthetic region fed through the
 //! same event path as the network, used to test rendering without a grid.
 
+use glam::{Quat, Vec3};
 use hge_llsd::Llsd;
 use hge_net::objects::ObjectUpdate;
 use hge_net::terrain::TerrainPatch;
@@ -26,7 +27,6 @@ use hge_net::{LoginResponse, NetEvent, RegionInfo, SunInfo};
 use hge_prim::params::*;
 use hge_prim::te::{BLANK_TEXTURE, TextureEntry};
 use hge_prim::{ExtraParams, LightParams, RawShape};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -1650,8 +1650,7 @@ pub fn previews_offline() -> bool {
 /// links is one of the picture sites (#1063), without being added to the
 /// user's settings.
 pub fn picture_sites() -> &'static [&'static str] {
-    let on =
-        std::env::var_os("HGE_DEMO").is_some() && std::env::var("HGE_DEMO_CONV_PREVIEWS").is_ok_and(|v| v.starts_with("services"));
+    let on = std::env::var_os("HGE_DEMO").is_some() && std::env::var("HGE_DEMO_CONV_PREVIEWS").is_ok_and(|v| v.starts_with("services"));
     if on { &["cloud.example.org"] } else { &[] }
 }
 
@@ -2082,13 +2081,7 @@ pub fn bubbles_lines(world: &mut crate::world::World, view: Bubbles) {
                 ]
             });
             let mut lines = vec![
-                line(
-                    ago(26 * 60),
-                    &me,
-                    Uuid::nil(),
-                    ChatKind::OWN,
-                    hge_i18n::tr!("demo-bubbles-concert"),
-                ),
+                line(ago(26 * 60), &me, Uuid::nil(), ChatKind::OWN, hge_i18n::tr!("demo-bubbles-concert")),
                 line(ago(26 * 60 - 3), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-cant")),
                 line(ago(12), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-sorry")),
                 line(ago(11), name, friend, ChatKind::Im, hge_i18n::tr!("demo-bubbles-join")),
@@ -2539,23 +2532,11 @@ pub fn hge_lines(world: &mut crate::world::World, scene: HgeScene) {
     }
     world.conversation_line(
         DEMO_LOUP,
-        line(
-            ago(70),
-            &names(DEMO_LOUP),
-            DEMO_LOUP,
-            ChatKind::Im,
-            hge_i18n::tr!("demo-hge-loup"),
-        ),
+        line(ago(70), &names(DEMO_LOUP), DEMO_LOUP, ChatKind::Im, hge_i18n::tr!("demo-hge-loup")),
     );
     world.conversation_line(
         DEMO_TESS,
-        line(
-            ago(40),
-            &names(DEMO_TESS),
-            DEMO_TESS,
-            ChatKind::Im,
-            hge_i18n::tr!("demo-hge-tess"),
-        ),
+        line(ago(40), &names(DEMO_TESS), DEMO_TESS, ChatKind::Im, hge_i18n::tr!("demo-hge-tess")),
     );
     // a second group, with its insignia (HGE Builders has none)
     let wolves = world.groups.sessions.entry(DEMO_GROUP2).or_default();
@@ -2922,11 +2903,7 @@ pub fn slurls_text() -> String {
             (60.0, 200.0, 21.0),
         ),
         link("secondlife://", "Nordheim", (100.0, 100.0, 30.0)),
-        link(
-            "secondlife:///app/region/",
-            hge_i18n::tr!("common-pine-grove"),
-            (40.0, 80.0, 22.0),
-        ),
+        link("secondlife:///app/region/", hge_i18n::tr!("common-pine-grove"), (40.0, 80.0, 22.0)),
         link("https://slurl.com/secondlife/", "Atlantide", (1.0, 2.0, 3.0)),
     ]
     .join(" · ")
@@ -3894,10 +3871,7 @@ mod profile_pick_tests {
         let NetEvent::PickInfo(info) = answer else {
             panic!("expected the pick")
         };
-        assert_eq!(
-            info.parcel,
-            place::parcel_id(hge_net::origin_to_handle(256_256, 256_000)).unwrap()
-        );
+        assert_eq!(info.parcel, place::parcel_id(hge_net::origin_to_handle(256_256, 256_000)).unwrap());
         assert_ne!(info.parcel, land::PARCEL_UUID);
         assert_eq!(
             (info.pos_global, info.name.as_str(), info.desc.as_str()),
@@ -4213,10 +4187,7 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
         hge_net::NetCommand::AgentAnimation { anim, start: false }
             if *anim == SEAT_ANIM
                 || (*anim == CROWD_DANCE_ANIM
-                    && matches!(
-                        std::env::var("HGE_DEMO_WORN").as_deref(),
-                        Ok("temporary-detach" | "temporary-drop")
-                    )) =>
+                    && matches!(std::env::var("HGE_DEMO_WORN").as_deref(), Ok("temporary-detach" | "temporary-drop"))) =>
         {
             vec![NetEvent::AvatarAnimations {
                 avatar: DEMO_AGENT,
@@ -4642,12 +4613,7 @@ pub fn demo_reply(cmd: &hge_net::NetCommand) -> Vec<NetEvent> {
                         hge_llsd::llsd_map! { "from_id" => from, "from" => name, "message" => text, "time" => t as f64 }
                     };
                     let history = hge_llsd::Llsd::Array(vec![
-                        line(
-                            DEMO_TESS,
-                            "Tess Touch",
-                            hge_i18n::tr!("demo-has-anyone-seen-the-new-eep-sky"),
-                            3600,
-                        ),
+                        line(DEMO_TESS, "Tess Touch", hge_i18n::tr!("demo-has-anyone-seen-the-new-eep-sky"), 3600),
                         line(
                             DEMO_LOUP,
                             hge_i18n::tr!("demo-violet-wolf"),
@@ -5327,14 +5293,7 @@ pub fn action_events() -> Vec<NetEvent> {
         table.position.z = floor_at(138.0, 126.0) + 0.7;
         table.volume = shape(LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE, 100, 35000, 0);
         table.update_flags = 1 << 7;
-        let mut chair = action_object(
-            986,
-            1,
-            138.0,
-            126.0,
-            [0.3, 0.75, 0.55, 1.0],
-            hge_i18n::tr!("demo-linked-child-sit"),
-        );
+        let mut chair = action_object(986, 1, 138.0, 126.0, [0.3, 0.75, 0.55, 1.0], hge_i18n::tr!("demo-linked-child-sit"));
         chair.parent_id = table.local_id;
         chair.position = Vec3::ZERO;
         chair.scale = Vec3::new(3.0, 3.0, 1.2);
@@ -5355,14 +5314,7 @@ pub fn action_events() -> Vec<NetEvent> {
             [0.35, 0.65, 0.8, 1.0],
             hge_i18n::tr!("demo-buy-copy-for-l-10"),
         ),
-        (
-            972,
-            3,
-            135.0,
-            130.0,
-            [0.3, 0.75, 0.55, 1.0],
-            hge_i18n::tr!("demo-pay-pay-object"),
-        ),
+        (972, 3, 135.0, 130.0, [0.3, 0.75, 0.55, 1.0], hge_i18n::tr!("demo-pay-pay-object")),
         (
             975,
             0,
@@ -5372,14 +5324,7 @@ pub fn action_events() -> Vec<NetEvent> {
             hge_i18n::tr!("status-none-touch-touch"),
         ),
         (976, 4, 138.0, 134.0, [0.8, 0.7, 0.4, 1.0], hge_i18n::tr!("demo-open-contents")),
-        (
-            977,
-            5,
-            142.0,
-            122.0,
-            [0.3, 0.65, 0.7, 1.0],
-            hge_i18n::tr!("extra-play-play-pause"),
-        ),
+        (977, 5, 142.0, 122.0, [0.3, 0.65, 0.7, 1.0], hge_i18n::tr!("extra-play-play-pause")),
         (
             978,
             6,
@@ -8900,8 +8845,8 @@ pub fn sound_events(chime: Uuid) -> Vec<NetEvent> {
 }
 
 pub fn idle_animation() -> hge_assets::Animation {
-    use hge_assets::anim::{JointMotion, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, RotKey};
     let k = |t: f32, q: Quat| RotKey { time: t, rotation: q };
     let joint = |name: &str, keys: Vec<RotKey>| JointMotion {
         joint_name: name.into(),
@@ -11050,8 +10995,8 @@ pub fn far_animation() -> hge_assets::Animation {
 
 /// Offline seam test: different first/last poses, first key at 1/15 s.
 pub fn loop_animation() -> hge_assets::Animation {
-    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     let mut anim = idle_animation();
     anim.duration = 1.0;
     anim.loop_out = 1.0;
@@ -12227,8 +12172,7 @@ mod particle_tests {
     fn particle_wind_demo_emitters_only_differ_by_the_wind_mask() {
         use hge_prim::particles as ps;
         let parse = |wind| {
-            let Some(hge_net::objects::ParticleUpdate::Set(block)) = compressed_particle_block(&region_wind_particles(wind), true)
-            else {
+            let Some(hge_net::objects::ParticleUpdate::Set(block)) = compressed_particle_block(&region_wind_particles(wind), true) else {
                 panic!("compressed particle update");
             };
             ps::parse(&block).expect("region wind particle data")

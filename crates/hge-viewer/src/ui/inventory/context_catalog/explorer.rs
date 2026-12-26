@@ -180,12 +180,7 @@ pub(super) fn build(
         false,
     );
     for (key, icon, label, mode) in [
-        (
-            "view-list",
-            "list-filled",
-            hge_i18n::tr!("inventory-view-list"),
-            ExplorerView::List,
-        ),
+        ("view-list", "list-filled", hge_i18n::tr!("inventory-view-list"), ExplorerView::List),
         (
             "view-gallery",
             "layout-grid-filled",

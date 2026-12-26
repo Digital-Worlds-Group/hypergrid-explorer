@@ -12,12 +12,12 @@
 //! balls follow the body without bouncing.
 
 use super::{DEMO_AGENT, DEMO_LOUP, HANDLE, IDLE_ANIM, prim, te};
+use glam::{Quat, Vec3};
 use hge_assets::Animation;
 use hge_assets::anim::{JointMotion, PosKey, RotKey};
 use hge_net::NetEvent;
 use hge_prim::params::LL_SCULPT_TYPE_MESH;
 use hge_prim::{ExtraParams, SculptParams};
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 /// The hops.

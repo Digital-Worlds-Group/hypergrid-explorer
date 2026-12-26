@@ -30,8 +30,8 @@
 //! no action, walk or teleport; "run" is the walk with running on
 //! (SetAlwaysRun), HGE's own.
 
-use hge_net::control;
 use glam::Vec3;
+use hge_net::control;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
@@ -1862,10 +1862,7 @@ mod tests {
         use crate::{demo, scene::avatar::AvatarLibrary, world::World};
         use hge_net::NetEvent;
         use std::sync::Arc;
-        let (main, neighbour) = (
-            hge_net::origin_to_handle(256000, 256000),
-            hge_net::origin_to_handle(256256, 256000),
-        );
+        let (main, neighbour) = (hge_net::origin_to_handle(256000, 256000), hge_net::origin_to_handle(256256, 256000));
         let mut world = World::new(Arc::new(AvatarLibrary::load()));
         world.agent_id = demo::DEMO_AGENT;
         world.main_region = Some(main);

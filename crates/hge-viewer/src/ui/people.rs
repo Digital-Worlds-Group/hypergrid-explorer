@@ -1064,13 +1064,7 @@ fn friends_tab(
                             if widgets::icon_button(ui, p, "send-filled", hge_i18n::tr!("common-offer-teleport"), f.online) {
                                 actions.push(PeopleAction::OfferTeleport(f.id));
                             }
-                            if widgets::icon_button(
-                                ui,
-                                p,
-                                "message-circle-filled",
-                                hge_i18n::tr!("ui-people-instant-message-im"),
-                                true,
-                            ) {
+                            if widgets::icon_button(ui, p, "message-circle-filled", hge_i18n::tr!("ui-people-instant-message-im"), true) {
                                 actions.push(PeopleAction::OpenIm(f.id));
                             }
                             if widgets::icon_button(ui, p, "user-filled", hge_i18n::tr!("common-view-profile"), true) {
@@ -1101,11 +1095,7 @@ fn friends_tab(
                 });
             }
             if shown == 0 {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-people-nobody-here-yet"))
-                        .size(12.0)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("ui-people-nobody-here-yet")).size(12.0).color(p.muted));
             }
         });
 }
@@ -1159,12 +1149,9 @@ fn groups_tab(ui: &mut egui::Ui, p: &Palette, world: &World, filter: &str, actio
             }
             if let Some(query) = &plan.no_match {
                 ui.label(
-                    RichText::new(hge_i18n::tr!(
-                        "ui-contacts-no-group-containing-was-found",
-                        value0 = query.clone(),
-                    ))
-                    .size(12.0)
-                    .color(p.muted),
+                    RichText::new(hge_i18n::tr!("ui-contacts-no-group-containing-was-found", value0 = query.clone(),))
+                        .size(12.0)
+                        .color(p.muted),
                 );
             }
             for &g in &plan.items {

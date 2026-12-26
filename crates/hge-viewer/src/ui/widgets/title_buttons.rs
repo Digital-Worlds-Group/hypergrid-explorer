@@ -537,47 +537,40 @@ pub(super) fn menu(ui: &mut egui::Ui, p: &crate::theme::Palette, w: &MenuWindow)
         pick = Some(Pick::Reset);
     }
     menu::separator(ui, p);
-    menu::submenu(
-        ui,
-        p,
-        "layout-navbar-filled",
-        hge_i18n::tr!("ui-title-buttons-menu"),
-        true,
-        |ui| {
-            let choices = current();
-            let kind = window_kind(w.id).to_owned();
-            let buttons = w.buttons();
-            for (key, icon, label) in &buttons {
-                let shown = choices.shown(w.id, key);
-                if menu::check(ui, p, icon, label, shown, true) {
-                    // synced: the change is every window's
-                    ask(if choices.sync {
-                        Edit::All {
-                            key: key.clone(),
-                            shown: !shown,
-                        }
-                    } else {
-                        Edit::Window {
-                            kind: kind.clone(),
-                            key: key.clone(),
-                            shown: !shown,
-                        }
-                    });
-                }
-            }
-            menu::separator(ui, p);
-            let mut sync = choices.sync;
-            if menu::toggle(ui, p, "versions-filled", hge_i18n::tr!("ui-title-buttons-sync"), &mut sync) {
-                ask(Edit::Sync {
-                    on: sync,
-                    from: Some((kind.clone(), buttons.into_iter().map(|(key, _, _)| key).collect())),
+    menu::submenu(ui, p, "layout-navbar-filled", hge_i18n::tr!("ui-title-buttons-menu"), true, |ui| {
+        let choices = current();
+        let kind = window_kind(w.id).to_owned();
+        let buttons = w.buttons();
+        for (key, icon, label) in &buttons {
+            let shown = choices.shown(w.id, key);
+            if menu::check(ui, p, icon, label, shown, true) {
+                // synced: the change is every window's
+                ask(if choices.sync {
+                    Edit::All {
+                        key: key.clone(),
+                        shown: !shown,
+                    }
+                } else {
+                    Edit::Window {
+                        kind: kind.clone(),
+                        key: key.clone(),
+                        shown: !shown,
+                    }
                 });
             }
-            if menu::item(ui, p, "settings-filled", hge_i18n::tr!("ui-title-buttons-preferences")) {
-                PREFERENCES_ASKED.store(true, std::sync::atomic::Ordering::Relaxed);
-            }
-        },
-    );
+        }
+        menu::separator(ui, p);
+        let mut sync = choices.sync;
+        if menu::toggle(ui, p, "versions-filled", hge_i18n::tr!("ui-title-buttons-sync"), &mut sync) {
+            ask(Edit::Sync {
+                on: sync,
+                from: Some((kind.clone(), buttons.into_iter().map(|(key, _, _)| key).collect())),
+            });
+        }
+        if menu::item(ui, p, "settings-filled", hge_i18n::tr!("ui-title-buttons-preferences")) {
+            PREFERENCES_ASKED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
     if w.closable {
         menu::separator(ui, p);
         if menu::item(ui, p, "x", hge_i18n::tr!("common-close")) {

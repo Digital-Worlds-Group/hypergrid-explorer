@@ -149,11 +149,7 @@ const NO_COLOR: &[&str] = &["TRANSPARENT", "PLACEHOLDER"];
 
 /// (file under `src/`, rule it may break, why).
 const ALLOWED: &[(&str, &str, &str)] = &[
-    (
-        "ui/scroll_area.rs",
-        "egui::ScrollArea",
-        "HGE's scroll area itself: it wraps egui's",
-    ),
+    ("ui/scroll_area.rs", "egui::ScrollArea", "HGE's scroll area itself: it wraps egui's"),
     (
         "ui/widgets.rs",
         "egui::Window::new",

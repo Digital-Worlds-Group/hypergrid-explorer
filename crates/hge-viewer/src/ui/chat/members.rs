@@ -33,8 +33,8 @@
 use super::{ChatUi, ConvAction, presence};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_i18n::UiUpper;
 use egui::RichText;
+use hge_i18n::UiUpper;
 use std::collections::HashMap;
 use uuid::Uuid;
 

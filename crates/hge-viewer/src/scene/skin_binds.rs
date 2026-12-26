@@ -20,9 +20,9 @@
 //! the list used to grow with every rigged mesh met until the viewer closed.
 
 use super::anim::Rig;
+use glam::{Mat4, Vec4};
 use hge_render::SkinBind;
 use hge_render::arena::RangeAllocator;
-use glam::{Mat4, Vec4};
 use std::collections::HashMap;
 use std::ops::Range;
 use uuid::Uuid;

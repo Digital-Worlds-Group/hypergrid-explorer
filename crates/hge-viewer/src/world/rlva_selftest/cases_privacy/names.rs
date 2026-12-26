@@ -72,8 +72,7 @@ pub(super) fn cases() -> Vec<Case> {
                     "the made-up resident's stand-in",
                     holds(
                         |w, c| {
-                            w.social.avatar_names.anonymous(&c.other).display_name
-                                == anonym_in(hge_i18n::language(), &c.other.to_string())
+                            w.social.avatar_names.anonymous(&c.other).display_name == anonym_in(hge_i18n::language(), &c.other.to_string())
                         },
                         "another stand-in",
                     ),

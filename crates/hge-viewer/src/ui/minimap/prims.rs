@@ -63,13 +63,13 @@ use crate::settings::MapSettings;
 use crate::world::World;
 use crate::world::footprints::{Footprint, Ground, kept_axes};
 use crate::world::objects::{MAP_MIN_SIZE, Object};
+use egui::epaint::{Mesh, Vertex, WHITE_UV};
+use egui::{Color32, Pos2, Rect, pos2};
+use glam::{Quat, Vec2, Vec3};
 use hge_prim::params::{
     LL_PCODE_PATH_CIRCLE, LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, LL_PCODE_PROFILE_CIRCLE_HALF, LL_PCODE_PROFILE_MASK,
 };
 use hge_render::ui_kept::{Kept, Place, Slot};
-use egui::epaint::{Mesh, Vertex, WHITE_UV};
-use egui::{Color32, Pos2, Rect, pos2};
-use glam::{Quat, Vec2, Vec3};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;

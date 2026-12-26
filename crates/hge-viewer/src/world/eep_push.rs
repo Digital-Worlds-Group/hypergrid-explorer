@@ -284,8 +284,8 @@ impl PushLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hge_llsd::llsd_map;
     use glam::Vec3;
+    use hge_llsd::llsd_map;
 
     fn exp(n: u128) -> Uuid {
         Uuid::from_u128(n)

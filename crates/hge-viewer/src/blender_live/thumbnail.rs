@@ -17,8 +17,8 @@
 
 use super::protocol::{PreparedImage, PreparedSource};
 use crate::scene::{anim::Rig, avatar::AvatarLibrary};
-use hge_render::preview::{Image, Model, Part, Pose, Skin, Vertex};
 use glam::Vec3;
+use hge_render::preview::{Image, Model, Part, Pose, Skin, Vertex};
 use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};

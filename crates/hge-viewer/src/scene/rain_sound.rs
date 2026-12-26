@@ -20,8 +20,8 @@
 //! lightest share of the mix at equal power (`drizzle_share`).
 
 use super::sound_reverb::Sky;
-use hge_audio::{AudioEngine, Channel, SoundClip};
 use glam::{Vec2, Vec3};
+use hge_audio::{AudioEngine, Channel, SoundClip};
 use std::sync::{Once, OnceLock};
 
 const LIGHT: &[u8] = include_bytes!("../../../../assets/rain/rain-light.ogg");

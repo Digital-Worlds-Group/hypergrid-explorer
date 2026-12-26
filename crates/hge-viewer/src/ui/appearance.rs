@@ -34,8 +34,8 @@ use crate::{
     theme::Palette,
     world::{World, appearance as model, outfit_folders::Entry},
 };
-use hge_net::inventory::InvItem;
 use egui::{RichText, Vec2};
+use hge_net::inventory::InvItem;
 use model::Action;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -513,12 +513,7 @@ impl AppearanceUi {
     /// only when the inventory changed, and then only those of the folders
     /// whose version or item count moved: a wardrobe of thousands of outfits
     /// cost tens of milliseconds a frame when it was walked whole each time.
-    pub fn prepare(
-        &mut self,
-        inv: &mut crate::world::inventory::Inventory,
-        agent: Uuid,
-        worn: &HashSet<Uuid>,
-    ) -> Vec<hge_net::NetCommand> {
+    pub fn prepare(&mut self, inv: &mut crate::world::inventory::Inventory, agent: Uuid, worn: &HashSet<Uuid>) -> Vec<hge_net::NetCommand> {
         let filtering_contents = self.tab < 2 && !self.search.trim().is_empty();
         let scope_changed = self.prepared.as_ref().is_none_or(|p| p.filtering_contents != filtering_contents);
         self.stamps.update(inv);
@@ -759,12 +754,7 @@ impl AppearanceUi {
     /// lost while the agent changed region): what it needs is asked again,
     /// the link targets included, so that the next try goes through even
     /// with this window closed.
-    pub fn reload(
-        &mut self,
-        inv: &mut crate::world::inventory::Inventory,
-        agent: Uuid,
-        worn: &HashSet<Uuid>,
-    ) -> Vec<hge_net::NetCommand> {
+    pub fn reload(&mut self, inv: &mut crate::world::inventory::Inventory, agent: Uuid, worn: &HashSet<Uuid>) -> Vec<hge_net::NetCommand> {
         self.requested_items.clear();
         self.prepared = None;
         for id in model::prepare_folders(inv) {
@@ -1243,14 +1233,7 @@ fn outfit_label(
 
 /// The worn tag after the current outfit's name, which ends at `name_end`.
 fn worn_tag(ui: &egui::Ui, p: &Palette, name_end: f32, center_y: f32) {
-    widgets::paint_row_tag(
-        ui,
-        p,
-        hge_i18n::tr!("ui-appearance-worn"),
-        true,
-        name_end + WORN_TAG_GAP,
-        center_y,
-    );
+    widgets::paint_row_tag(ui, p, hge_i18n::tr!("ui-appearance-worn"), true, name_end + WORN_TAG_GAP, center_y);
 }
 
 /// A group's header in the list: a click opens or closes it, a right click
@@ -1969,12 +1952,7 @@ pub fn show(
                         let can_locate = locatable(inv).is_some();
                         let locate = ui
                             .add_enabled_ui(can_locate, |ui| {
-                                icon_button(
-                                    ui,
-                                    p,
-                                    "current-location-filled",
-                                    hge_i18n::tr!("ui-appearance-show-current-outfit"),
-                                )
+                                icon_button(ui, p, "current-location-filled", hge_i18n::tr!("ui-appearance-show-current-outfit"))
                             })
                             .inner
                             .on_disabled_hover_text(hge_i18n::tr!("ui-appearance-current-outfit-not-in-my-outfits"));
@@ -3198,12 +3176,7 @@ mod tests {
             for _ in 0..4 {
                 draw(&ctx, &mut world, &mut st, None);
             }
-            let pos = menu_label_position(
-                &ctx,
-                &mut world,
-                &mut st,
-                hge_i18n::tr!("ui-appearance-gallery-add-to-your-outfit"),
-            );
+            let pos = menu_label_position(&ctx, &mut world, &mut st, hge_i18n::tr!("ui-appearance-gallery-add-to-your-outfit"));
             let actions = modified_click(&ctx, &mut world, &mut st, pos, egui::Modifiers::NONE, egui::PointerButton::Primary);
             assert!(
                 matches!(actions.as_slice(), [Action::WearOutfits { folders, append: true }] if folders == &order[1..=2]),
@@ -4249,12 +4222,7 @@ mod tests {
             egui::Modifiers::NONE,
             egui::PointerButton::Secondary,
         );
-        let actions = click_menu(
-            &ctx,
-            &mut world,
-            &mut st,
-            hge_i18n::tr!("ui-appearance-items-remove-from-outfit"),
-        );
+        let actions = click_menu(&ctx, &mut world, &mut st, hge_i18n::tr!("ui-appearance-items-remove-from-outfit"));
         let [Action::DeleteFromOutfit { folder: from, items }] = actions.as_slice() else {
             panic!("{actions:?}");
         };

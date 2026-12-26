@@ -8,9 +8,7 @@
 /// The sizes, sorted by frame; empty when the variable is unset (a bad
 /// entry is skipped and logged).
 pub fn from_env() -> Vec<(u64, (u32, u32))> {
-    std::env::var("HGE_DEMO_WINDOW_SIZE_SWITCH")
-        .map(|v| parse(&v))
-        .unwrap_or_default()
+    std::env::var("HGE_DEMO_WINDOW_SIZE_SWITCH").map(|v| parse(&v)).unwrap_or_default()
 }
 
 fn parse(v: &str) -> Vec<(u64, (u32, u32))> {

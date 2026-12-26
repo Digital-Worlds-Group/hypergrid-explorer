@@ -268,10 +268,7 @@ fn restart_failure(error: &hge_render::RenderError) -> crate::crash::RestartFail
 /// A card that refuses a device for good (a feature it lacks) is refused
 /// again: the viewer closes `RESTART_WAIT` later than it did.
 fn start_retried(error: &hge_render::RenderError) -> bool {
-    matches!(
-        error,
-        hge_render::RenderError::DeviceLost | hge_render::RenderError::Device(_)
-    )
+    matches!(error, hge_render::RenderError::DeviceLost | hge_render::RenderError::Device(_))
 }
 
 /// `HGE_DEMO_GPU_RESTART_FAIL` (docs/TESTING.md): which starts of the

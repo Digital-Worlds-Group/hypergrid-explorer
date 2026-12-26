@@ -359,8 +359,7 @@ fn remove_from(installations: Vec<Installation>, mut run: impl FnMut(&Path) -> R
             i.report.plugin_version.is_some() || i.report.enabled
         })
         .map(|i| {
-            let backups =
-                Some(i.report.profile.join("hge-backups")).filter(|dir| !i.report.profile.as_os_str().is_empty() && dir.is_dir());
+            let backups = Some(i.report.profile.join("hge-backups")).filter(|dir| !i.report.profile.as_os_str().is_empty() && dir.is_dir());
             match run(&i.executable) {
                 Ok(report) => Removal {
                     executable: i.executable,

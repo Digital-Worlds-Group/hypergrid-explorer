@@ -12,8 +12,8 @@
 //! Named teleports return through the common action boundary after map lookup.
 //! RlvHandler::onTeleportCallback retains the issuing object around the delayed
 //! teleport. Tickets also discard replies superseded by another destination.
-use hge_net::{NetCommand, RegionHandle};
 use glam::Vec3;
+use hge_net::{NetCommand, RegionHandle};
 use uuid::Uuid;
 
 #[derive(Default)]

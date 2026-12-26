@@ -35,8 +35,8 @@ use super::widgets::{self, Floater};
 use crate::ao::{Account, Cycle, Set, State, inventory, runtime::Runtime};
 use crate::theme::Palette;
 use crate::world::inventory::{FetchState, Inventory};
-use hge_net::inventory::operations::Mutation;
 use egui::{RichText, Vec2};
+use hge_net::inventory::operations::Mutation;
 use uuid::Uuid;
 
 mod category;

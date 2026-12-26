@@ -24,8 +24,8 @@
 //! viewer is still waiting for the region, not frozen.
 
 use crate::theme::Palette;
-use hge_net::login::StartLocation;
 use egui::{Align2, Id, RichText, Vec2};
+use hge_net::login::StartLocation;
 
 /// Silence of the agent's region after which the pill shows (s).
 pub const STALL_AFTER: f32 = 5.0;

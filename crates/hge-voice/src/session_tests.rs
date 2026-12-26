@@ -8,8 +8,8 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::AtomicBool;
 
-use hge_audio::{MicCapture, PcmSink};
 use glam::{DVec3, Quat};
+use hge_audio::{MicCapture, PcmSink};
 use rtc::ice::network_type::NetworkType;
 use uuid::Uuid;
 

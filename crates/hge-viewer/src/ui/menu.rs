@@ -35,8 +35,8 @@ pub use command::command;
 
 use super::widgets::dyn_once;
 use crate::theme::Palette;
-use hge_i18n::UiUpper;
 use egui::{Color32, FontId, Id, LayerId, Popup, PopupAnchor, PopupCloseBehavior, PopupKind, Sense, Stroke, Ui, Vec2};
+use hge_i18n::UiUpper;
 
 /// Row height and paddings (LLMenuItemGL: 20 px rows with a check column;
 /// a bit taller here for the icons).
@@ -1835,13 +1835,7 @@ pub fn voice_volume(ui: &mut Ui, p: &Palette, v: VoiceVolume) -> Option<VoiceEdi
         };
         super::widgets::icon_toggle(&mut child, p, "microphone-off", tip, v.muted)
     } else {
-        super::widgets::icon_button(
-            &mut child,
-            p,
-            "microphone-off",
-            hge_i18n::tr!("ui-call-mute-voice-linden"),
-            false,
-        )
+        super::widgets::icon_button(&mut child, p, "microphone-off", hge_i18n::tr!("ui-call-mute-voice-linden"), false)
     };
     if clicked {
         edit = Some(VoiceEdit::ToggleMute);

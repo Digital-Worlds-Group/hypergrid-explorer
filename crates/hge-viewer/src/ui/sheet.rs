@@ -10,8 +10,8 @@
 use crate::theme::Palette;
 use crate::ui::{presence, widgets};
 use crate::world::World;
-use hge_i18n::UiUpper;
 use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Vec2};
+use hge_i18n::UiUpper;
 use uuid::Uuid;
 
 /// The tint of a pill: allowed, for the group only, refused, or a plain fact.
@@ -344,12 +344,8 @@ pub fn page_tabs<P: Copy + PartialEq>(
                 if widgets::segmented(ui, p, &mut choice, &options) {
                     *as_visitor = choice == 1;
                 }
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-land-overview-view-as"))
-                        .size(12.0)
-                        .color(p.muted),
-                )
-                .on_hover_text(r.tip);
+                ui.label(RichText::new(hge_i18n::tr!("ui-land-overview-view-as")).size(12.0).color(p.muted))
+                    .on_hover_text(r.tip);
             });
         }
     });

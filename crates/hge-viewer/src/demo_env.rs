@@ -35,9 +35,9 @@
 
 use crate::world::eep::{Settings, SkyFrame};
 use crate::world::env_select::{AT_SETTINGS, SettingsKind};
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::inventory::{FolderContents, InvFolder, InvItem};
-use glam::{Quat, Vec3};
 use std::sync::OnceLock;
 use uuid::Uuid;
 
@@ -292,12 +292,7 @@ fn items() -> &'static Vec<(u128, &'static str, SettingsKind, u128)> {
             (LIB_DAYS, "Default Day Cycle", SettingsKind::Day, 0x401),
             (LIB_DAYS, "Dynamic Day", SettingsKind::Day, 0x402),
             (USER_SETTINGS, hge_i18n::tr!("demo-env-my-purple-sky"), SettingsKind::Sky, 0x501),
-            (
-                USER_SETTINGS,
-                hge_i18n::tr!("demo-env-turquoise-water"),
-                SettingsKind::Water,
-                0x502,
-            ),
+            (USER_SETTINGS, hge_i18n::tr!("demo-env-turquoise-water"), SettingsKind::Water, 0x502),
             (USER_SETTINGS, hge_i18n::tr!("demo-env-my-day-cycle"), SettingsKind::Day, 0x503),
         ]
     })

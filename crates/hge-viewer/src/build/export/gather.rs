@@ -31,10 +31,10 @@ use crate::scene::jobs::SculptMap;
 use crate::scene::meshes::MeshView;
 use crate::world::World;
 use crate::world::objects::{ObjKey, Object};
+use glam::{Quat, Vec3};
 use hge_net::build::ObjectProps;
 use hge_prim::params::VolumeParams;
 use hge_prim::te::{TextureEntry, TextureFace};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use std::time::Instant;
 use uuid::Uuid;
@@ -341,11 +341,7 @@ fn generate(input: PrimInput) -> std::io::Result<SourcePrim> {
     })
 }
 
-fn volume_faces(
-    mesh: hge_prim::VolumeMesh,
-    te: &dyn Fn(usize) -> TextureFace,
-    pbr: &dyn Fn(usize) -> Option<Arc<Pbr>>,
-) -> Vec<SourceFace> {
+fn volume_faces(mesh: hge_prim::VolumeMesh, te: &dyn Fn(usize) -> TextureFace, pbr: &dyn Fn(usize) -> Option<Arc<Pbr>>) -> Vec<SourceFace> {
     mesh.faces
         .into_iter()
         .enumerate()

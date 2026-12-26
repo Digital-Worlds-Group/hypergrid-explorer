@@ -232,12 +232,7 @@ impl App {
     /// five Ctrl + wheel clicks do, which the window's Z shows at once. The
     /// log gives the offsets before and after.
     fn camera_position_demo(&mut self) {
-        if !self.demo
-            || !matches!(
-                std::env::var("HGE_DEMO_CONTROLS").as_deref(),
-                Ok("position" | "classic-position")
-            )
-        {
+        if !self.demo || !matches!(std::env::var("HGE_DEMO_CONTROLS").as_deref(), Ok("position" | "classic-position")) {
             return;
         }
         match self.frame_count {

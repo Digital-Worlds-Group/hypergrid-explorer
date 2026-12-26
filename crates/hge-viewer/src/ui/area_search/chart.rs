@@ -167,11 +167,7 @@ pub(super) fn bars(ui: &mut egui::Ui, p: &Palette, rect: Rect, chart: &Chart, f:
     let font = egui::FontId::proportional(11.0);
     for n in 0..=4 {
         let d = chart.reach * n as f32 / 4.0;
-        let text = if n == 4 {
-            metres(d)
-        } else {
-            hge_i18n::integer(d.round() as i64)
-        };
+        let text = if n == 4 { metres(d) } else { hge_i18n::integer(d.round() as i64) };
         let galley = ui.painter().layout_no_wrap(text, font.clone(), p.muted);
         let w = galley.size().x;
         let x = match n {

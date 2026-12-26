@@ -203,9 +203,7 @@ pub fn reply_message(status: i32, content: &hge_llsd::Llsd) -> Result<String, St
     // known error tags (notifications.xml)
     let tag = content["error_tag"].to_string_value();
     let known = match tag.as_str() {
-        "SetDisplayNameBlocked" => Some(hge_i18n::tr!(
-            "ui-display-name-cannot-change-your-display-name-if-you-think-this"
-        )),
+        "SetDisplayNameBlocked" => Some(hge_i18n::tr!("ui-display-name-cannot-change-your-display-name-if-you-think-this")),
         "SetDisplayNameMismatch" => Some(hge_i18n::tr!("ui-display-name-the-display-names-do-not-match-please-enter-them")),
         "AgentDisplayNameUpdateThresholdExceeded" => {
             Some(hge_i18n::tr!("ui-display-name-you-cannot-change-your-display-name-yet-see-http"))

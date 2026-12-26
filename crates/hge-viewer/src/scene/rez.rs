@@ -71,9 +71,9 @@
 //! in a burst.
 
 use super::Scene;
+use glam::{Quat, Vec3};
 use hge_net::RegionHandle;
 use hge_render::{Renderer, rez_mode};
-use glam::{Quat, Vec3};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;

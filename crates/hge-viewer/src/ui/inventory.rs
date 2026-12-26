@@ -54,8 +54,8 @@ use super::widgets;
 use crate::theme::Palette;
 use crate::world::inventory::{FetchState, Inventory};
 use crate::world::{World, inventory::actions as rules};
-use hge_net::inventory::operations::{Mutation, NewItem};
 use egui::{RichText, Vec2};
+use hge_net::inventory::operations::{Mutation, NewItem};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -134,8 +134,7 @@ pub use hge::{DEMO_FOLDER_WINDOW as HGE_DEMO_FOLDER_WINDOW, demo_place as hge_de
 /// A demo scenario written for the Legacy Viewer's window (its tabs, its
 /// footer): every `HGE_DEMO_INVENTORY` mode but HGE's own.
 pub fn legacy_demo() -> bool {
-    (delete::demo_enabled() && !hge::demo_active())
-        || std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| !mode.starts_with("hge"))
+    (delete::demo_enabled() && !hge::demo_active()) || std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| !mode.starts_with("hge"))
 }
 
 /// HGE's own demo scenarios show its window whatever the preference.
@@ -3151,10 +3150,7 @@ fn status(
             value1 = hge_i18n::integer(inv.total_count() as i64)
         )
     } else {
-        hge_i18n::tr!(
-            "ui-inventory-objects-loaded",
-            value0 = hge_i18n::integer(inv.total_count() as i64)
-        )
+        hge_i18n::tr!("ui-inventory-objects-loaded", value0 = hge_i18n::integer(inv.total_count() as i64))
     };
     ui.horizontal(|ui| {
         let (to, in_all) = st.new_folder_target(inv, root, None);
@@ -7132,10 +7128,7 @@ mod tests {
         world.social.names.insert(near, "Nora Example".into());
         let real = creator_label(&world, near, me);
         assert_eq!(real.as_deref(), Some("Nora Example"));
-        assert_eq!(
-            creator_label(&world, me, me),
-            Some(hge_i18n::tr!("inventory-owner-you").to_owned())
-        );
+        assert_eq!(creator_label(&world, me, me), Some(hge_i18n::tr!("inventory-owner-you").to_owned()));
         assert_eq!(creator_label(&world, unknown, me), None, "not known yet");
         world.rlva.configure(true);
         world.apply(hge_net::NetEvent::Chat(hge_net::ChatMessage {

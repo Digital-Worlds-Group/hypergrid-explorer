@@ -400,22 +400,12 @@ pub fn show(ctx: &egui::Context, p: &Palette, world: &mut World, st: &mut State,
             footer.add_enabled_ui(!busy, |ui| {
                 ui.horizontal(|ui| {
                     let size = Vec2::new((ui.available_width() - 16.0) / 3.0, 30.0);
-                    if widgets::action_button_if(
-                        ui,
-                        p,
-                        "copy-filled",
-                        hge_i18n::tr!("common-save-as"),
-                        ActionKind::Flat,
-                        size,
-                        copy,
-                    )
-                    .clicked()
+                    if widgets::action_button_if(ui, p, "copy-filled", hge_i18n::tr!("common-save-as"), ActionKind::Flat, size, copy)
+                        .clicked()
                     {
                         st.copy_name = Some(draft.item.name.clone());
                     }
-                    if widgets::action_button_if(ui, p, "restore", hge_i18n::tr!("common-cancel"), ActionKind::Flat, size, true)
-                        .clicked()
-                    {
+                    if widgets::action_button_if(ui, p, "restore", hge_i18n::tr!("common-cancel"), ActionKind::Flat, size, true).clicked() {
                         reset = true;
                         close = true;
                     }
@@ -493,13 +483,7 @@ pub fn show(ctx: &egui::Context, p: &Palette, world: &mut World, st: &mut State,
                                                         ambient: [0.42; 3],
                                                         ..Default::default()
                                                     };
-                                                    hge_render::preview::paint_hint(
-                                                        ui,
-                                                        ui.scope_id().with(max),
-                                                        model.clone(),
-                                                        view,
-                                                        size,
-                                                    )
+                                                    hge_render::preview::paint_hint(ui, ui.scope_id().with(max), model.clone(), view, size)
                                                 } else {
                                                     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
                                                     ui.painter().rect_filled(rect, ui.visuals().window_corner_radius, p.field);

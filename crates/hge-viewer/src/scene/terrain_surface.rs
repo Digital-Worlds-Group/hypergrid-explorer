@@ -696,7 +696,11 @@ mod crossing_tests {
         // 8 x 8 chunks, 100 m reaches the chunks within three of it
         let near = terrain_chunk_order(&heightmap, &dirty, Vec3::new(240.0, 240.0, 30.0), 100.0);
         assert!(near.contains(&63) && near.len() <= 8 && near.iter().all(|&c| c % 8 >= 4 && c / 8 >= 4));
-        assert!(terrain_chunk_order(&heightmap, &dirty, Vec3::new(8.0, 8.0, 30.0), 20.0).iter().all(|&c| c <= 9));
+        assert!(
+            terrain_chunk_order(&heightmap, &dirty, Vec3::new(8.0, 8.0, 30.0), 20.0)
+                .iter()
+                .all(|&c| c <= 9)
+        );
     }
     #[test]
     fn terrain_crossing_fresh_renderer_requeues_heightmaps_after_gpu_recovery() {

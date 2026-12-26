@@ -34,9 +34,9 @@ use crate::{
     ui::{fonts, icons, menu, widgets},
     world::{World, outfit_folders::Entry},
 };
+use egui::{Rect, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::outfits::categories::Update;
-use egui::{Rect, Sense, Vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

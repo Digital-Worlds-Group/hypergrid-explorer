@@ -51,9 +51,9 @@ use crate::scene::legacy_mat::{LegacyMaterial, alpha_mode};
 use crate::theme::Palette;
 use crate::ui::widgets::tabs;
 use crate::world::World;
+use egui::RichText;
 use hge_assets::material::{AlphaMode, OVERRIDE_NULL_UUID, PbrOverride, TextureTransform};
 use hge_prim::te::{DEFAULT_TEXTURE, TextureFace};
-use egui::RichText;
 use uuid::Uuid;
 
 /// IMG_ALPHA_GRAD: the diffuse of a "hide water" face.
@@ -863,8 +863,7 @@ fn uv_controls(
                             // FSPanelFace::onCommitFlip negates the shown value
                             // and forces the spinner's commit.
                             if column == 0
-                                && super::compact::icon_button(ui, p, "arrows-exchange", hge_i18n::tr!("common-rotate"), enabled)
-                                    .clicked()
+                                && super::compact::icon_button(ui, p, "arrows-exchange", hge_i18n::tr!("common-rotate"), enabled).clicked()
                             {
                                 values[index] = -values[index];
                                 write[index] = true;

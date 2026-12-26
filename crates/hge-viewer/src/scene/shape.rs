@@ -36,9 +36,9 @@
 //! mesh are in `morph.rs`.
 
 use super::anim::Rig;
+use glam::Vec3;
 use hge_assets::Skeleton;
 use hge_llsd::xml;
-use glam::Vec3;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 

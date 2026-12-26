@@ -1886,8 +1886,7 @@ mod tests {
             entries: vec![entry],
             ..Default::default()
         };
-        let mut streamer =
-            crate::scene::meshes::MeshStreamer::new(std::env::temp_dir().join(format!("hge-local-mesh-{}", Uuid::new_v4())));
+        let mut streamer = crate::scene::meshes::MeshStreamer::new(std::env::temp_dir().join(format!("hge-local-mesh-{}", Uuid::new_v4())));
         let mut looks =
             crate::scene::meshes::MaterialStreamer::new(std::env::temp_dir().join(format!("hge-local-look-{}", Uuid::new_v4())));
         let receive = |imports: &mut Imports| {

@@ -726,10 +726,7 @@ fn a_friend_is_chosen_for_the_allowed_list() {
         let mut harness = Harness::on_people(compact, &[VESPER]);
         harness.land.people_list = AL_ACCESS;
         harness.frame(vec![]);
-        assert!(
-            harness.drawn(hge_i18n::tr!("common-choose")) > 0,
-            "no button (compact: {compact})"
-        );
+        assert!(harness.drawn(hge_i18n::tr!("common-choose")) > 0, "no button (compact: {compact})");
         harness.click(hge_i18n::tr!("common-choose"));
         assert!(harness.land.picker.open, "compact: {compact}");
         harness.click(hge_i18n::tr!("common-friends"));
@@ -846,11 +843,7 @@ fn a_name_left_in_the_field_leaves_the_picker_its_search() {
         harness.frame(vec![]);
     }
     assert_eq!(searched(&harness).as_deref(), Some("orion"), "the picker's");
-    assert_eq!(
-        harness.drawn(hge_i18n::tr!("ui-land-p-searching")),
-        0,
-        "the field is not searching"
-    );
+    assert_eq!(harness.drawn(hge_i18n::tr!("ui-land-p-searching")), 0, "the field is not searching");
     harness.land.picker.open = false;
     harness.frame(vec![]);
     assert_eq!(searched(&harness).as_deref(), Some("vesper"), "the field's again");

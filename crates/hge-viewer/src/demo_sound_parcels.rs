@@ -1,8 +1,8 @@
 //! Offline parcel sound boundaries: HGE_DEMO_SOUND=parcel-open|parcel-local|parcel-source.
 
 use super::{DEMO_AGENT, HANDLE, prim};
-use hge_net::{NetEvent, objects::AttachedSound, parcel_flags};
 use glam::{Quat, Vec3};
+use hge_net::{NetEvent, objects::AttachedSound, parcel_flags};
 use std::sync::Arc;
 use uuid::Uuid;
 

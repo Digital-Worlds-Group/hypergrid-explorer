@@ -362,13 +362,7 @@ pub fn dirty(inv: &Inventory) -> bool {
             // read as the Legacy Viewer holds them (LLInventoryItem::fromLLSD):
             // an outfit saved before the links went out in plain ASCII is
             // not a change
-            .map(|l| {
-                (
-                    l.target,
-                    hge_net::outfits::link_name(&l.name),
-                    hge_net::outfits::link_desc(&l.desc),
-                )
-            })
+            .map(|l| (l.target, hge_net::outfits::link_name(&l.name), hge_net::outfits::link_desc(&l.desc)))
             .collect();
         keys.sort();
         keys
@@ -851,8 +845,7 @@ pub fn plan(inv: &Inventory, action: Action, worn: &HashMap<Uuid, u8>) -> Result
                     links.push(old.clone());
                 }
             }
-            let parent =
-                system_folder(inv, FT_MY_OUTFITS).ok_or(hge_i18n::tr!("world-appearance-the-my-outfits-folder-is-unavailable"))?;
+            let parent = system_folder(inv, FT_MY_OUTFITS).ok_or(hge_i18n::tr!("world-appearance-the-my-outfits-folder-is-unavailable"))?;
             let id = Uuid::new_v4();
             let name = name.trim().to_owned();
             change.folder = id;
@@ -2256,11 +2249,7 @@ pub(super) fn demo_replace(inv: &mut Inventory, agent: Uuid, id: Uuid, links: &[
     }]);
 }
 
-pub fn demo_mutate(
-    inv: &mut Inventory,
-    agent: Uuid,
-    change: &OutfitMutation,
-) -> Result<Vec<hge_net::inventory::FolderContents>, String> {
+pub fn demo_mutate(inv: &mut Inventory, agent: Uuid, change: &OutfitMutation) -> Result<Vec<hge_net::inventory::FolderContents>, String> {
     if let Some(cat) = &change.create {
         inv.folders.insert(
             cat.id,
@@ -2992,14 +2981,7 @@ mod tests {
         let trash = system_folder(&inv, 14).expect("Trash");
         let current = base(&inv).expect("base");
         assert!(category_plan(&inv, current, Update::Trash(trash)).is_err());
-        assert!(
-            category_plan(
-                &inv,
-                cof(&inv).expect("COF"),
-                Update::Rename(hge_i18n::tr!("common-name").into())
-            )
-            .is_err()
-        );
+        assert!(category_plan(&inv, cof(&inv).expect("COF"), Update::Rename(hge_i18n::tr!("common-name").into())).is_err());
         assert!(category_plan(&inv, Uuid::from_u128(704), Update::Rename("  ".into())).is_err());
         let selected = Uuid::from_u128(704);
         let links = folder_links(&inv, selected);

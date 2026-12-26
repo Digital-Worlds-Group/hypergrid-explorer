@@ -30,9 +30,9 @@
 //! will add (`own_motion.rs`) and fades corrections of 0.5 to 3 m slowly.
 
 use crate::own_motion::{self, Intent, Prediction, Step};
+use glam::{Quat, Vec3};
 use hge_net::AgentControls;
 use hge_net::control;
-use glam::{Quat, Vec3};
 use std::time::Instant;
 use uuid::Uuid;
 

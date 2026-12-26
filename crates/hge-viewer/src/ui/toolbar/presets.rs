@@ -24,8 +24,7 @@ use crate::{settings::Settings, ui::skin::Layout};
 // locale. The HGE Builder interface is gone with them.
 static HGE: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/hge.json")));
 static OLD_SCHOOL: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/hge-old-school.json")));
-static PHOTOGRAPHER: LazyLock<ToolbarSettings> =
-    LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/hge-photographer.json")));
+static PHOTOGRAPHER: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/hge-photographer.json")));
 static LEGACY: LazyLock<ToolbarSettings> = LazyLock::new(|| bundled(include_str!("../../../assets/toolbar/legacy.json")));
 
 fn bundled(text: &str) -> ToolbarSettings {
@@ -247,10 +246,7 @@ mod tests {
         let files = [
             (Preset::Light, include_str!("../../../assets/toolbar/hge.json")),
             (Preset::OldSchool, include_str!("../../../assets/toolbar/hge-old-school.json")),
-            (
-                Preset::Photographer,
-                include_str!("../../../assets/toolbar/hge-photographer.json"),
-            ),
+            (Preset::Photographer, include_str!("../../../assets/toolbar/hge-photographer.json")),
             (Preset::Legacy, include_str!("../../../assets/toolbar/legacy.json")),
         ];
         assert_eq!(files.map(|(preset, _)| preset), Preset::ALL);

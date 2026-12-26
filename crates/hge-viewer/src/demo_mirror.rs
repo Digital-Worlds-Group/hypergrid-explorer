@@ -28,10 +28,10 @@
 //! the room keeps its dim warm light, the sun stopped at the roof.
 
 use super::{floor_at, height, prim, shape, te};
+use glam::{Mat3, Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Mat3, Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

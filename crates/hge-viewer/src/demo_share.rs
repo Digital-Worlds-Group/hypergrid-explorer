@@ -7,11 +7,11 @@
 //! the Friends or Nearby tab (or search "ori").
 
 use super::{HANDLE, IDLE_ANIM, floor_at, prim, shape, te};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::NetEvent;
 use hge_net::land::FoundAvatar;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use uuid::Uuid;
 
 /// Prefix of the synthetic agents (low 48 bits are 1..=n).

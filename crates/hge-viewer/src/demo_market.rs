@@ -3,10 +3,10 @@
 //! of several owners, creators, land impacts and kinds.
 
 use super::{prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, LL_PCODE_PROFILE_SQUARE};
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 const FIRST: u32 = 60_000;

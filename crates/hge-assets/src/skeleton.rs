@@ -33,8 +33,8 @@
 //! (LL's quaternion product is reversed relative to Hamilton order; the
 //! quaternions here are standard glam ones).
 
-use hge_llsd::xml::{self, Element};
 use glam::{Mat4, Quat, Vec3};
+use hge_llsd::xml::{self, Element};
 
 use crate::AssetError;
 

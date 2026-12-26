@@ -17,8 +17,8 @@
 //! cursor's target or where it comes from changes, and a `hover trace
 //! cost` line every 5 s with the time spent on the CPU (docs/TESTING.md).
 
-use hge_render::{DrawnMode, Renderer};
 use glam::Vec3;
+use hge_render::{DrawnMode, Renderer};
 use std::time::{Duration, Instant};
 
 const REFRESH: Duration = crate::scene::hover::REFRESH;

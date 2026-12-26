@@ -30,9 +30,9 @@
 use super::widgets::{self, Floater, Modal, flat_button_sized, primary_button_sized};
 use crate::theme::Palette;
 use crate::world::World;
+use egui::{RichText, Vec2};
 use hge_net::NetCommand;
 use hge_net::currency::{CurrencyError, CurrencyQuote, Password};
-use egui::{RichText, Vec2};
 use std::time::{Duration, Instant};
 
 /// Pause in typing before an estimate is asked (CURRENCY_ESTIMATE_FREQUENCY).
@@ -372,10 +372,7 @@ impl BuyCurrencyUi {
                     ui.add_space(4.0);
                 }
                 Stage::Unavailable => {
-                    wrapped(
-                        ui,
-                        RichText::new(hge_i18n::tr!("currency-unavailable-on-this-grid")).color(p.ink),
-                    );
+                    wrapped(ui, RichText::new(hge_i18n::tr!("currency-unavailable-on-this-grid")).color(p.ink));
                     ui.add_space(10.0);
                     let size = Vec2::new((WIDTH - ui.spacing().item_spacing.x) / 2.0, BUTTON_HEIGHT);
                     ui.horizontal(|ui| {
@@ -428,11 +425,7 @@ impl BuyCurrencyUi {
                 egui::Layout::right_to_left(egui::Align::Center),
                 |ui| {
                     if buying {
-                        ui.label(
-                            RichText::new(hge_i18n::tr!("currency-contacting-lindex"))
-                                .size(12.0)
-                                .color(p.muted),
-                        );
+                        ui.label(RichText::new(hge_i18n::tr!("currency-contacting-lindex")).size(12.0).color(p.muted));
                         ui.add(egui::Spinner::new().size(12.0).color(p.violet));
                     } else if let Some(cost) = self.estimate_text() {
                         ui.label(
@@ -485,9 +478,7 @@ impl BuyCurrencyUi {
         let size = Vec2::new((ui.available_width() - ui.spacing().item_spacing.x) / 2.0, BUTTON_HEIGHT);
         ui.horizontal(|ui| {
             let buy = ui
-                .add_enabled_ui(self.can_buy(), |ui| {
-                    primary_button_sized(ui, p, hge_i18n::tr!("common-buy"), size)
-                })
+                .add_enabled_ui(self.can_buy(), |ui| primary_button_sized(ui, p, hge_i18n::tr!("common-buy"), size))
                 .inner;
             if buy.clicked() {
                 out.extend(self.buy());
@@ -514,9 +505,7 @@ impl BuyCurrencyUi {
                 ui.add_space(4.0);
                 wrapped(
                     ui,
-                    RichText::new(hge_i18n::tr!("currency-add-payment-steps"))
-                        .size(12.0)
-                        .color(p.muted),
+                    RichText::new(hge_i18n::tr!("currency-add-payment-steps")).size(12.0).color(p.muted),
                 );
             });
         });

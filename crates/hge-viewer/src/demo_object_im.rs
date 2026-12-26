@@ -8,8 +8,8 @@
 //! hides that message for the run (FSDisableReturnObjectNotification).
 
 use crate::world::object_im_filter::{Scope, Settings};
-use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent};
 use uuid::Uuid;
 
 /// The filter of this run, if the scenario is on.

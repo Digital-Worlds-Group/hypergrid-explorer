@@ -2729,10 +2729,7 @@ mod imp {
     /// The folder the viewer looks in for the user's two files.
     /// `HGE_DLSS_DIR`, else [`default_folder`].
     pub(crate) fn folder_named() -> Option<String> {
-        std::env::var("HGE_DLSS_DIR")
-            .ok()
-            .filter(|d| !d.is_empty())
-            .or_else(default_folder)
+        std::env::var("HGE_DLSS_DIR").ok().filter(|d| !d.is_empty()).or_else(default_folder)
     }
 
     /// The folder the viewer creates for them when `HGE_DLSS_DIR` names

@@ -28,8 +28,8 @@
 
 use super::World;
 use super::land::{AgentRights, owned_by_agent, powers};
-use hge_net::{ParcelInfo, RegionHandle};
 use glam::Vec3;
+use hge_net::{ParcelInfo, RegionHandle};
 use uuid::Uuid;
 
 /// The ownership of a ParcelOverlay cell (its low three bits, PARCEL_* of

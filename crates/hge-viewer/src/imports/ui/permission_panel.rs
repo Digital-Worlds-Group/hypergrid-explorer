@@ -12,22 +12,14 @@ pub(crate) fn defaults(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences) 
 fn rights(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences, notes: bool) {
     widgets::section_header(ui, p, "shield-lock-filled", hge_i18n::tr!("import-permissions"));
     if notes {
-        ui.label(
-            RichText::new(hge_i18n::tr!("import-permissions-basic-help"))
-                .small()
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("import-permissions-basic-help")).small().color(p.muted));
     }
     ui.add_space(10.0);
     let columns = [
         (64.0, hge_i18n::tr!("common-modify"), hge_i18n::tr!("common-modify")),
         (64.0, hge_i18n::tr!("common-copy-2"), hge_i18n::tr!("common-copy-2")),
         (70.0, hge_i18n::tr!("common-transfer"), hge_i18n::tr!("common-transfer")),
-        (
-            72.0,
-            hge_i18n::tr!("import-permissions-group"),
-            hge_i18n::tr!("import-share-group"),
-        ),
+        (72.0, hge_i18n::tr!("import-permissions-group"), hge_i18n::tr!("import-share-group")),
         (
             80.0,
             hge_i18n::tr!("import-permissions-everyone"),
@@ -75,11 +67,7 @@ fn rights(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences, notes: bool) 
         });
     if notes {
         ui.add_space(8.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("import-permissions-fair-use"))
-                .small()
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("import-permissions-fair-use")).small().color(p.muted));
     }
 }
 
@@ -263,11 +251,7 @@ const MATRIX_ROW: f32 = 38.0;
 /// off, saying why.
 fn matrix(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences) {
     let rights = [
-        (
-            "pencil-filled",
-            hge_i18n::tr!("common-modify"),
-            hge_i18n::tr!("common-modify"),
-        ),
+        ("pencil-filled", hge_i18n::tr!("common-modify"), hge_i18n::tr!("common-modify")),
         ("copy-filled", hge_i18n::tr!("common-copy-2"), hge_i18n::tr!("common-copy-2")),
         (
             "arrows-exchange",

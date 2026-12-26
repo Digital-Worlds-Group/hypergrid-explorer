@@ -1121,8 +1121,7 @@ impl App {
         // list is the whole object): the handler's own target rules
         let target = |index: usize| {
             self.world.objects.get(index).is_some_and(|object| {
-                object.pcode == hge_prim::params::LL_PCODE_VOLUME
-                    && self.build.faces.get(&object.key).is_none_or(|faces| !faces.is_empty())
+                object.pcode == hge_prim::params::LL_PCODE_VOLUME && self.build.faces.get(&object.key).is_none_or(|faces| !faces.is_empty())
             })
         };
         let objects: Vec<usize> = self

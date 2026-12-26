@@ -1174,8 +1174,7 @@ fn vr_view_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction) {
 /// (without "Advanced" unless `advanced`). An entry carries the icon its
 /// function has in the bottom toolbar and in the world menus.
 fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusInfo, action: &mut BarAction, advanced: bool) {
-    if menu::command(ui, p, "toolbar-interface-edit")
-        .item(super::toolbar::drawers::CUSTOMIZE_ICON, hge_i18n::tr!("toolbar-interface-edit"))
+    if menu::command(ui, p, "toolbar-interface-edit").item(super::toolbar::drawers::CUSTOMIZE_ICON, hge_i18n::tr!("toolbar-interface-edit"))
     {
         *action = BarAction::CustomizeBars;
     }
@@ -1425,11 +1424,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             }
             for (zoom, icon, label) in [
                 (1.0, "restore", hge_i18n::tr!("ui-bars-normal-size")),
-                (
-                    (st.hud_zoom / 1.2).max(0.1),
-                    "zoom-out-filled",
-                    hge_i18n::tr!("ui-bars-zoom-out"),
-                ),
+                ((st.hud_zoom / 1.2).max(0.1), "zoom-out-filled", hge_i18n::tr!("ui-bars-zoom-out")),
                 ((st.hud_zoom * 1.2).min(1.0), "zoom-in-filled", hge_i18n::tr!("ui-bars-zoom-in")),
             ] {
                 if menu::command(ui, p, format!("entry-{icon}")).item(icon, label) {
@@ -1503,24 +1498,10 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             *action = BarAction::Marketplace;
         }
         menu::identified(ui, "common-mini-map", |ui| {
-            flip(
-                ui,
-                p,
-                "compass-filled",
-                hge_i18n::tr!("common-mini-map"),
-                &mut panels.minimap,
-                true,
-            )
+            flip(ui, p, "compass-filled", hge_i18n::tr!("common-mini-map"), &mut panels.minimap, true)
         });
         menu::identified(ui, "common-world-map", |ui| {
-            flip_window(
-                ui,
-                p,
-                "map",
-                hge_i18n::tr!("common-world-map"),
-                "worldmap",
-                &mut panels.world_map,
-            )
+            flip_window(ui, p, "map", hge_i18n::tr!("common-world-map"), "worldmap", &mut panels.world_map)
         });
         menu::identified(ui, "toolbar-command-region-tracker", |ui| {
             flip_window(
@@ -1694,11 +1675,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             menu::separator(ui, p);
             // Firestorm's quick preferences lists, and World > Environment >
             // Personal Lighting...
-            if menu::command(ui, p, "ui-bars-environment-picker").item_if(
-                "sun-filled",
-                hge_i18n::tr!("ui-bars-environment-picker"),
-                free,
-            ) {
+            if menu::command(ui, p, "ui-bars-environment-picker").item_if("sun-filled", hge_i18n::tr!("ui-bars-environment-picker"), free) {
                 super::widgets::open_floater(ui.ctx(), "environment_selector", &mut panels.environment);
             }
             if menu::command(ui, p, "common-personal-lighting").item_if(
@@ -2043,9 +2020,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
         menu::identified(ui, "grid_status", |ui| {
             flip_window(ui, p, tower, grid_status, super::grid_status::WINDOW, &mut panels.grid_status)
         });
-        if crate::updater::checks_enabled()
-            && menu::command(ui, p, "update-check").item("download-filled", hge_i18n::tr!("update-check"))
-        {
+        if crate::updater::checks_enabled() && menu::command(ui, p, "update-check").item("download-filled", hge_i18n::tr!("update-check")) {
             *action = BarAction::CheckUpdates;
         }
         if menu::command(ui, p, "bug-title").item("bug-filled", hge_i18n::tr!("bug-title")) {
@@ -2183,13 +2158,7 @@ fn build_menu(
             hge_i18n::tr!("toolbar-command-build-focus"),
             "Digit1",
         ),
-        (
-            5,
-            "build_grab",
-            "build_grab",
-            hge_i18n::tr!("toolbar-command-build-grab"),
-            "Digit2",
-        ),
+        (5, "build_grab", "build_grab", hge_i18n::tr!("toolbar-command-build-grab"), "Digit2"),
         (
             1,
             "entry-pencil-filled",
@@ -2269,11 +2238,7 @@ fn import_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction) {
             hge_i18n::tr!("import-menu-animations"),
         ),
         ("import_sound", "import-menu-sounds", hge_i18n::tr!("import-menu-sounds")),
-        (
-            "import_material",
-            "import-menu-materials",
-            hge_i18n::tr!("import-menu-materials"),
-        ),
+        ("import_material", "import-menu-materials", hge_i18n::tr!("import-menu-materials")),
         ("import_mesh", "import-menu-meshes", hge_i18n::tr!("import-menu-meshes")),
     ];
     for (id, key, label) in types {
@@ -2292,12 +2257,8 @@ fn import_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction) {
     ) {
         *action = BarAction::ImportAdvanced;
     }
-    if menu::command(ui, p, "toolbar-import-local").toolbar_command_keys_if(
-        "import_local",
-        hge_i18n::tr!("toolbar-import-local"),
-        true,
-        "",
-    ) && let Some(choice) = super::toolbar::presets::import_choice("import_local")
+    if menu::command(ui, p, "toolbar-import-local").toolbar_command_keys_if("import_local", hge_i18n::tr!("toolbar-import-local"), true, "")
+        && let Some(choice) = super::toolbar::presets::import_choice("import_local")
     {
         *action = BarAction::ImportType(choice);
     }
@@ -2321,11 +2282,7 @@ fn build_options_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction, op
         hge_i18n::tr!("build-compact-movable-only"),
         &mut o.movable_only,
     );
-    menu::command(ui, p, "build-options-locked-only").toggle(
-        "lock-filled",
-        hge_i18n::tr!("build-options-locked-only"),
-        &mut o.locked_only,
-    );
+    menu::command(ui, p, "build-options-locked-only").toggle("lock-filled", hge_i18n::tr!("build-options-locked-only"), &mut o.locked_only);
     menu::command(ui, p, "build-options-copyable-only").toggle(
         "copy-filled",
         hge_i18n::tr!("build-options-copyable-only"),
@@ -2333,11 +2290,7 @@ fn build_options_menu(ui: &mut egui::Ui, p: &Palette, action: &mut BarAction, op
     );
     menu::command(ui, p, "build-compact-probes").toggle("sphere", hge_i18n::tr!("build-compact-probes"), &mut o.probes);
     menu::command(ui, p, "build-compact-surrounding").toggle("focus-2", hge_i18n::tr!("build-compact-surrounding"), &mut o.surrounding);
-    menu::command(ui, p, "build-options-group-owned").toggle(
-        "users-group",
-        hge_i18n::tr!("build-options-group-owned"),
-        &mut o.group_owned,
-    );
+    menu::command(ui, p, "build-options-group-owned").toggle("users-group", hge_i18n::tr!("build-options-group-owned"), &mut o.group_owned);
     menu::separator(ui, p);
     menu::command(ui, p, "build-compact-highlight").toggle("eye-filled", hge_i18n::tr!("build-compact-highlight"), &mut o.highlight);
     menu::command(ui, p, "build-options-hidden-selection").toggle(
@@ -2661,9 +2614,7 @@ fn voice_light(ui: &mut egui::Ui, p: &Palette, icons: &Icons, light: crate::voic
         if resp.hovered() { p.ink } else { p.muted },
     );
     let color = if resp.hovered() { p.ink } else { p.muted };
-    let label = ui
-        .painter()
-        .layout_no_wrap(hge_i18n::tr!("common-voice").to_owned(), font, color);
+    let label = ui.painter().layout_no_wrap(hge_i18n::tr!("common-voice").to_owned(), font, color);
     super::widgets::paint_ink_left(ui.painter(), label, egui::pos2(rect.left() + LABEL_AT, rect.center().y), color);
     let tip = if why.is_empty() || why == state {
         state.to_owned()
@@ -2953,15 +2904,7 @@ pub fn top_bars(
                         action = a;
                     }
                 }
-                let (home, go) = icon_button_greyable(
-                    ui,
-                    p,
-                    icons,
-                    "Home_Off",
-                    hge_i18n::tr!("common-go-home"),
-                    TOP_ICON,
-                    st.can_go_home,
-                );
+                let (home, go) = icon_button_greyable(ui, p, icons, "Home_Off", hge_i18n::tr!("common-go-home"), TOP_ICON, st.can_go_home);
                 if go {
                     action = BarAction::TeleportHome;
                 }

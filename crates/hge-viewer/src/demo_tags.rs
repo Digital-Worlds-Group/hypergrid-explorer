@@ -16,10 +16,10 @@
 //! not shimmer under temporal anti-aliasing).
 
 use super::{HANDLE, IDLE_ANIM, floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 

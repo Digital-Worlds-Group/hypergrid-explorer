@@ -48,8 +48,8 @@
 //! server's motion is all that is drawn.
 
 use crate::world::PlayingAnimation;
-use hge_net::control;
 use glam::Vec3;
+use hge_net::control;
 use std::collections::VecDeque;
 use std::time::Instant;
 use uuid::Uuid;

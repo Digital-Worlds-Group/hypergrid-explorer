@@ -133,8 +133,8 @@ pub fn page(cx: &mut Cx) {
 /// The sites the user added (each removable), a field to add one, then the
 /// built-in sites, each of which can stop being trusted. True on a change.
 fn trusted_sites(ui: &mut egui::Ui, p: &Palette, sites: &mut crate::link_trust::TrustedSites, typed: &mut String) -> bool {
-    use hge_i18n::tr;
     use egui::RichText;
+    use hge_i18n::tr;
     let mut changed = false;
     ui.vertical(|ui| {
         if sites.added.is_empty() {

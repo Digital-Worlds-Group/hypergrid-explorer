@@ -22,10 +22,10 @@
 //! Formats from `LLViewerObject::processUpdateMessage` and
 //! `LLViewerObjectList::processCompressedObjectUpdate` (originally LGPL 2.1).
 
+use glam::{Quat, Vec3, Vec4};
 use hge_msg::msgs;
 use hge_prim::params::{LL_PCODE_LEGACY_AVATAR, RawShape};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams, parse_extra_params, parse_texture_entry};
-use glam::{Quat, Vec3, Vec4};
 use std::sync::Arc;
 use uuid::Uuid;
 

@@ -780,12 +780,7 @@ fn a_halted_script_is_detected_and_reinstalled_without_disabling_movelock() {
     sim.ready();
     assert_eq!(sim.uploads, uploads + 1, "the halted script is recompiled");
     assert!(sim.bridge.available() && sim.bridge.watch.silent_since.is_none());
-    assert!(
-        sim.world
-            .chat
-            .iter()
-            .any(|line| line.text == hge_i18n::tr!("bridge-reinstalling"))
-    );
+    assert!(sim.world.chat.iter().any(|line| line.text == hge_i18n::tr!("bridge-reinstalling")));
 }
 
 #[test]
@@ -2475,10 +2470,7 @@ fn a_new_bridge_takes_its_look_as_soon_as_the_library_container_is_worn() {
     let volume = shape.to_params();
     assert_eq!(
         (volume.profile.curve_type, volume.path.curve_type),
-        (
-            hge_prim::params::LL_PCODE_PROFILE_SQUARE,
-            hge_prim::params::LL_PCODE_PATH_LINE
-        )
+        (hge_prim::params::LL_PCODE_PROFILE_SQUARE, hge_prim::params::LL_PCODE_PATH_LINE)
     );
     assert_eq!((volume.profile.hollow, volume.path.scale, volume.sculpt), (0.0, [1.0, 1.0], None));
     assert_eq!(*local_id, worn.local_id);

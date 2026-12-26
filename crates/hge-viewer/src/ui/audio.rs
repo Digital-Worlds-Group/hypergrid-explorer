@@ -129,8 +129,8 @@ fn error_reason(error: hge_audio::StreamError) -> String {
 /// What is wrong with the certificate of a station played anyway, and that
 /// its connection is not secure. An expiry says when, in local time.
 pub fn certificate_warning(issue: hge_audio::CertificateIssue) -> String {
-    use hge_audio::CertificateIssue;
     use chrono::{Datelike, Timelike};
+    use hge_audio::CertificateIssue;
     let reason = match issue {
         CertificateIssue::Expired { not_after: Some(secs) } => match chrono::DateTime::from_timestamp(secs, 0) {
             Some(at) => {
@@ -502,8 +502,7 @@ fn controls(
                                 action = AudioAction::Changed;
                             }
                             if i == 0 {
-                                if icon_toggle(ui, p, icons, "settings-filled", hge_i18n::tr!("common-preferences"), false, true)
-                                    .clicked()
+                                if icon_toggle(ui, p, icons, "settings-filled", hge_i18n::tr!("common-preferences"), false, true).clicked()
                                 {
                                     action = AudioAction::OpenPreferences;
                                 }

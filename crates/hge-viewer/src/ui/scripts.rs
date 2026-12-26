@@ -16,8 +16,8 @@
 
 use super::widgets::{Floater, flat_button};
 use crate::theme::Palette;
-use hge_net::scripts::{CompileTarget, MAX_SOURCE, ScriptOptions, ScriptSaved, ScriptTarget};
 use egui::Vec2;
+use hge_net::scripts::{CompileTarget, MAX_SOURCE, ScriptOptions, ScriptSaved, ScriptTarget};
 use uuid::Uuid;
 
 pub mod backup;

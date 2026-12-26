@@ -6,8 +6,8 @@ use super::draw::{self, Line, Segment};
 use super::snapshot::{HISTORY, RegionHealth, Snapshot};
 use super::{Action, Monitor, fmt};
 use crate::theme::Palette;
-use hge_i18n::tr;
 use egui::vec2;
+use hge_i18n::tr;
 
 /// Smooth, slowed or struggling, as the Region window says it
 /// (`ui/region/overview.rs`): by the time dilation and the spare time.

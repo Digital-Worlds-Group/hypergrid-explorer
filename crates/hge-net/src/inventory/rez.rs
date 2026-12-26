@@ -16,8 +16,8 @@
 
 use super::InvItem;
 use crate::types::RegionHandle;
-use hge_msg::msgs::{RezObject, RezObjectFromNotecard, rez_object, rez_object_from_notecard};
 use glam::Vec3;
+use hge_msg::msgs::{RezObject, RezObjectFromNotecard, rez_object, rez_object_from_notecard};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]

@@ -3295,14 +3295,10 @@ fn the_editor_shows_every_saved_interface() {
             ..Default::default()
         };
         bench.state.open = true;
-        let ids = bench.state.notecards.test_interfaces(&[
-            "HGE",
-            "HGE Builder",
-            "HGE OldSchool",
-            "HGE Photographer",
-            "Legacy",
-            "Legacy2",
-        ]);
+        let ids = bench
+            .state
+            .notecards
+            .test_interfaces(&["HGE", "HGE Builder", "HGE OldSchool", "HGE Photographer", "Legacy", "Legacy2"]);
         for _ in 0..8 {
             bench.frame(vec![]);
         }

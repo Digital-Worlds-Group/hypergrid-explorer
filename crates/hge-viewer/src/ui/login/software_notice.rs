@@ -11,8 +11,8 @@ use crate::ui::{
     icons::Icons,
     widgets::{self, ActionKind},
 };
-use hge_render::adapter_choice::{Lack, Software};
 use egui::{RichText, Sense, Vec2};
+use hge_render::adapter_choice::{Lack, Software};
 
 /// The longest reason shown: Vulkan's errors can run to several lines.
 const REASON_CHARS: usize = 240;

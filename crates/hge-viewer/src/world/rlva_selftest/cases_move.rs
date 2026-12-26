@@ -25,8 +25,8 @@
 //! asked. Nothing they restrict is ever sent.
 use super::cases::{holds, skip_if};
 use super::{Case, Ctx, Step, Who, World};
-use hge_net::NetCommand;
 use glam::Vec3;
+use hge_net::NetCommand;
 use uuid::Uuid;
 
 fn case(id: &'static str, title: &'static str, steps: Vec<Step>) -> Case {

@@ -117,13 +117,7 @@ pub(super) fn contents(
         if crate::ui::widgets::icon_button(ui, p, "arrow-left", hge_i18n::tr!("inventory-folder-back"), nav.can_back()) {
             go = nav.back();
         }
-        if crate::ui::widgets::icon_button(
-            ui,
-            p,
-            "arrow-right",
-            hge_i18n::tr!("inventory-folder-forward"),
-            nav.can_forward(),
-        ) {
+        if crate::ui::widgets::icon_button(ui, p, "arrow-right", hge_i18n::tr!("inventory-folder-forward"), nav.can_forward()) {
             go = nav.forward();
         }
         let parent = up(inv, st.browse);

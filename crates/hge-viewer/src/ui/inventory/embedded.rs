@@ -22,8 +22,8 @@
 //! use egui's editor while the icon and name reserve their actual width.
 
 use super::*;
-use hge_net::inventory::notecard::Notecard;
 use egui::text::{CCursor, CCursorRange, LayoutJob, TextFormat};
+use hge_net::inventory::notecard::Notecard;
 
 /// The native key handler must leave Ctrl+S to the focused document editor.
 pub fn save_focused(ctx: &egui::Context) -> bool {

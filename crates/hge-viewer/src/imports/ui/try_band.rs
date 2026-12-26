@@ -583,10 +583,7 @@ pub(super) mod tests {
         );
         assert_eq!(f.status(), hge_i18n::tr!("import-try-live"));
         let count = f.ctx.data(|data| data.get_temp::<String>(egui::Id::unique("import_try_count")));
-        assert_eq!(
-            count.as_deref(),
-            Some(hge_i18n::tr!("import-try-shown-count", count = 1).as_str())
-        );
+        assert_eq!(count.as_deref(), Some(hge_i18n::tr!("import-try-shown-count", count = 1).as_str()));
         assert_eq!(f.imports.visible_indices().len(), 1, "the twin is not a row of the queue");
         let button = f
             .ctx
@@ -623,8 +620,7 @@ pub(super) mod tests {
     fn a_rigged_row_is_tried_on_a_worn_prim_only() {
         let mut f = Fixture::new();
         if let Some(Source::Mesh(draft)) = &mut f.imports.entries[0].source {
-            let skeleton =
-                hge_assets::Skeleton::parse(include_bytes!("../../../assets/character/avatar_skeleton.xml")).expect("skeleton");
+            let skeleton = hge_assets::Skeleton::parse(include_bytes!("../../../assets/character/avatar_skeleton.xml")).expect("skeleton");
             **draft = crate::imports::mesh::Draft::new(
                 hge_assets::import_mesh::collada::parse(crate::imports::demo::tail_dae().as_bytes(), &skeleton).expect("rigged"),
                 HashMap::new(),

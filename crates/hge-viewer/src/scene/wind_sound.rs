@@ -19,8 +19,8 @@
 //! The Legacy Viewer mutes the wind when not flying and, since FIRE-12819,
 //! under water; it fades in and out over two seconds.
 
-use hge_audio::{AudioEngine, WindTarget};
 use glam::{Mat4, Vec3};
+use hge_audio::{AudioEngine, WindTarget};
 
 /// AudioLevelWind: share of the region's wind heard, so that the world does
 /// not feel desolate when hovering still (a debug setting with no

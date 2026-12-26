@@ -11,10 +11,10 @@
 //! What the tangents must be: the reference generator (Bevy MikkTSpace, a dependency of the tests only) on every corner, then the split of
 //! the vertices whose corners differ, in the plainest way.
 
+use glam::{Mat4, Vec2, Vec3};
 use hge_mesh::MeshFace;
 use hge_mesh::tangents::Welded;
 use hge_mesh::vertex::{self, Vertex};
-use glam::{Mat4, Vec2, Vec3};
 use std::collections::HashMap;
 
 struct Face<'a> {

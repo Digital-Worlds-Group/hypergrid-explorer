@@ -410,11 +410,7 @@ impl EnvEditorUi {
             } else if self.saving.is_some() {
                 ui.label(RichText::new(hge_i18n::tr!("ui-env-editor-saving")).size(11.5).color(p.muted));
             } else if !can_inventory {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-env-editor-no-inventory"))
-                        .size(11.5)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("ui-env-editor-no-inventory")).size(11.5).color(p.muted));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let size = Vec2::new(0.0, 26.0);
@@ -438,13 +434,7 @@ impl EnvEditorUi {
                     if super::menu::item(ui, p, "user-filled", hge_i18n::tr!("common-apply-to-myself-only")) {
                         out.push(EditorAction::ApplyLocal);
                     }
-                    if super::menu::item_if(
-                        ui,
-                        p,
-                        "map-pin-filled",
-                        hge_i18n::tr!("ui-env-editor-apply-parcel"),
-                        access.parcel,
-                    ) {
+                    if super::menu::item_if(ui, p, "map-pin-filled", hge_i18n::tr!("ui-env-editor-apply-parcel"), access.parcel) {
                         out.push(EditorAction::ApplyParcel);
                     }
                     if super::menu::item_if(ui, p, "world-filled", hge_i18n::tr!("ui-env-editor-apply-region"), access.region) {
@@ -665,20 +655,8 @@ impl EnvEditorUi {
                 ui.end_row();
             });
         ui.add_space(4.0);
-        slider(
-            ui,
-            p,
-            hge_i18n::tr!("ui-environment-haze-horizon"),
-            &mut s.haze_horizon,
-            0.0..=5.0,
-        );
-        slider(
-            ui,
-            p,
-            hge_i18n::tr!("ui-environment-haze-density"),
-            &mut s.haze_density,
-            0.0..=5.0,
-        );
+        slider(ui, p, hge_i18n::tr!("ui-environment-haze-horizon"), &mut s.haze_horizon, 0.0..=5.0);
+        slider(ui, p, hge_i18n::tr!("ui-environment-haze-density"), &mut s.haze_density, 0.0..=5.0);
         for (key, label, range) in [
             (env_edit::MOISTURE_LEVEL, hge_i18n::tr!("ui-env-editor-moisture"), 0.0..=1.0),
             (
@@ -696,15 +674,7 @@ impl EnvEditorUi {
         }
         // shown divided by SLIDER_SCALE_DENSITY_MULTIPLIER
         let mut density = s.density_multiplier / SLIDER_SCALE_DENSITY_MULTIPLIER;
-        if slider(
-            ui,
-            p,
-            hge_i18n::tr!("ui-env-editor-density-multiplier"),
-            &mut density,
-            0.0001..=2.0,
-        )
-        .changed()
-        {
+        if slider(ui, p, hge_i18n::tr!("ui-env-editor-density-multiplier"), &mut density, 0.0001..=2.0).changed() {
             s.density_multiplier = density * SLIDER_SCALE_DENSITY_MULTIPLIER;
         }
         slider(
@@ -775,11 +745,7 @@ impl EnvEditorUi {
         ui.add_space(4.0);
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-env-editor-cloud-scroll"))
-                        .size(12.0)
-                        .color(p.ink),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("ui-env-editor-cloud-scroll")).size(12.0).color(p.ink));
                 xy_pad(ui, p, "cloud_scroll", &mut s.cloud_scroll_rate, 30.0, true);
             });
             ui.add_space(16.0);
@@ -897,13 +863,7 @@ impl EnvEditorUi {
                     color(ui, p, hge_i18n::tr!("ui-env-editor-fog-color"), &mut w.fog_color, 1.0);
                     ui.end_row();
                 });
-                slider(
-                    ui,
-                    p,
-                    hge_i18n::tr!("ui-env-editor-fog-density"),
-                    &mut w.fog_density,
-                    0.0..=100.0,
-                );
+                slider(ui, p, hge_i18n::tr!("ui-env-editor-fog-density"), &mut w.fog_density, 0.0..=100.0);
                 slider(
                     ui,
                     p,
@@ -911,13 +871,7 @@ impl EnvEditorUi {
                     &mut w.underwater_fog_mod,
                     0.0..=20.0,
                 );
-                slider(
-                    ui,
-                    p,
-                    hge_i18n::tr!("ui-env-editor-fresnel-scale"),
-                    &mut w.fresnel_scale,
-                    0.0..=1.0,
-                );
+                slider(ui, p, hge_i18n::tr!("ui-env-editor-fresnel-scale"), &mut w.fresnel_scale, 0.0..=1.0);
                 slider(
                     ui,
                     p,

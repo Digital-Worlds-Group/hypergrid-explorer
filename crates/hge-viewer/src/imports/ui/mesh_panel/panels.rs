@@ -203,9 +203,9 @@ mod tests {
             super::super::cards::rigging(ui, &p, Uuid::nil(), &mut draft);
         }));
         assert!(!draft.options.skin && !draft.options.joints);
-        let warned = output.shapes.iter().any(|shape| {
-            matches!(&shape.shape, egui::Shape::Text(text) if text.galley.text().contains(hge_i18n::tr!("import-avatar-unknown")))
-        });
+        let warned = output.shapes.iter().any(
+            |shape| matches!(&shape.shape, egui::Shape::Text(text) if text.galley.text().contains(hge_i18n::tr!("import-avatar-unknown"))),
+        );
         assert!(warned, "the card says why");
     }
 }

@@ -34,8 +34,8 @@ use crate::ui::context::{self, AvatarList, CtxAction};
 use crate::ui::{menu, presence, widgets};
 use crate::world::World;
 use crate::world::radar::{ChatRanges, chat_ranges};
-use hge_i18n::UiUpper;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
+use hge_i18n::UiUpper;
 use uuid::Uuid;
 
 /// Height of a rich row (a 30 px picture and its margins), of a compact
@@ -209,11 +209,7 @@ fn badges(p: &Palette, settings: &RadarSettings, row: &Row) -> Vec<(&'static str
         }
     }
     if settings.shows(Column::Region) && row.same_region {
-        out.push((
-            Column::Region.icon(),
-            p.violet_light,
-            hge_i18n::tr!("radar-col-region").to_owned(),
-        ));
+        out.push((Column::Region.icon(), p.violet_light, hge_i18n::tr!("radar-col-region").to_owned()));
     }
     if settings.shows(Column::Typing) && row.typing {
         out.push(("keyboard-filled", p.violet_light, hge_i18n::tr!("radar-col-typing").to_owned()));

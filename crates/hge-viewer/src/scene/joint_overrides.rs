@@ -18,8 +18,8 @@
 //! LLAvatarAppearance::hasPelvisFixup (llavatarappearance.cpp), originally LGPL 2.1.
 
 use super::anim::Rig;
-use hge_assets::SkinInfo;
 use glam::Vec3;
+use hge_assets::SkinInfo;
 use uuid::Uuid;
 
 pub(crate) struct JointOverrides {
@@ -131,8 +131,8 @@ mod tests {
     use super::*;
     use crate::scene::{Scene, anchors, anim, avatar::AvatarLibrary, shape};
     use crate::world::World;
-    use hge_net::NetEvent;
     use glam::{Mat4, Quat};
+    use hge_net::NetEvent;
     use std::{sync::Arc, time::Instant};
 
     fn skin(joints: &[(&str, Vec3)], lock: bool, pelvis_offset: f32) -> SkinInfo {

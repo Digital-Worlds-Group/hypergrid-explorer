@@ -24,10 +24,10 @@
 //! worn skirt's floor needs: "179.5,81").
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE, LL_PCODE_PROFILE_SQUARE};
 use hge_prim::{ExtraParams, TextureEntry};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

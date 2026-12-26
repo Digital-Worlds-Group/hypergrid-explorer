@@ -37,8 +37,8 @@
 
 use crate::settings::{ColorSettings, Rgba};
 use crate::world::{ChatKind, ChatLine, Speaker, World};
-use hge_net::ChatType;
 use egui::Color32;
+use hge_net::ChatType;
 use uuid::Uuid;
 
 static GLOBAL: std::sync::RwLock<Option<ColorSettings>> = std::sync::RwLock::new(None);

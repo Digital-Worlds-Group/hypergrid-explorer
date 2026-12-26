@@ -89,10 +89,7 @@ thread_local! {
 /// window to show it in.
 pub fn start() {
     let (canvas, canvases) = mpsc::channel();
-    match std::thread::Builder::new()
-        .name("hge-splash".into())
-        .spawn(move || draw(&canvases))
-    {
+    match std::thread::Builder::new().name("hge-splash".into()).spawn(move || draw(&canvases)) {
         Ok(_) => *CANVAS.lock().unwrap_or_else(|e| e.into_inner()) = Some(canvas),
         Err(e) => eprintln!("startup splash: no thread ({e})"),
     }

@@ -70,12 +70,7 @@ fn read_file(path: impl AsRef<std::path::Path>) -> Result<Vec<u8>, String> {
     let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
     read_bounded(file, document::MAX_PROJECT_BYTES)
 }
-pub(super) fn load_document(
-    bytes: &[u8],
-    extension: &str,
-    rig: &Rig,
-    skeleton: Option<&hge_assets::Skeleton>,
-) -> Result<Document, String> {
+pub(super) fn load_document(bytes: &[u8], extension: &str, rig: &Rig, skeleton: Option<&hge_assets::Skeleton>) -> Result<Document, String> {
     let animation = if extension.eq_ignore_ascii_case("bvh") {
         let skeleton = skeleton.ok_or_else(|| hge_i18n::text("anim-edit-bvh-unavailable").to_owned())?;
         hge_assets::import_animation::parse_bvh_for_edit(bytes, skeleton)

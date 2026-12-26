@@ -74,21 +74,13 @@ fn view_button(ui: &mut egui::Ui, p: &Palette, prefs: &mut InventoryPreferences,
     use super::super::view::ExplorerView;
     let views = [
         (ExplorerView::List, "list-filled", hge_i18n::tr!("inventory-view-list")),
-        (
-            ExplorerView::Gallery,
-            "layout-grid-filled",
-            hge_i18n::tr!("inventory-view-gallery"),
-        ),
+        (ExplorerView::Gallery, "layout-grid-filled", hge_i18n::tr!("inventory-view-gallery")),
         (
             ExplorerView::Combination,
             "layout-board-split-filled",
             hge_i18n::tr!("inventory-view-combination"),
         ),
-        (
-            ExplorerView::Compact,
-            "columns-3-filled",
-            hge_i18n::tr!("inventory-view-compact"),
-        ),
+        (ExplorerView::Compact, "columns-3-filled", hge_i18n::tr!("inventory-view-compact")),
         (ExplorerView::Tiles, "layout-cards-filled", hge_i18n::tr!("inventory-view-tiles")),
     ];
     let current = prefs.view_in(folder);

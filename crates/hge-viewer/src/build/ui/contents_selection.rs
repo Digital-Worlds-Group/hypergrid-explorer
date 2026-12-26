@@ -21,8 +21,8 @@
 use crate::build::contents::item_renameable;
 use crate::build::{BuildTool, Tool};
 use crate::world::World;
-use hge_net::build::TaskItem;
 use egui::{Id, Key};
+use hge_net::build::TaskItem;
 use std::collections::HashMap;
 use uuid::Uuid;
 

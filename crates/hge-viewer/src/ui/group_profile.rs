@@ -172,15 +172,9 @@ pub enum GroupAction {
     ShowInPeople(String),
     /// The "Land and L$" tab shown (LLPanelGroupLandMoney::activate): the
     /// parcels and the page shown asked.
-    LoadLand {
-        group: Uuid,
-        ledger: hge_net::group_money::Ledger,
-    },
+    LoadLand { group: Uuid, ledger: hge_net::group_money::Ledger },
     /// Another page of the accounts shown (onClickTab).
-    LandPage {
-        group: Uuid,
-        ledger: hge_net::group_money::Ledger,
-    },
+    LandPage { group: Uuid, ledger: hge_net::group_money::Ledger },
     /// A week earlier or later (onClickEarlier / onClickLater).
     LandStep {
         group: Uuid,
@@ -645,14 +639,7 @@ impl GroupWindow {
     }
 
     /// The HGE look: the header, the tabs, the tab.
-    fn hge(
-        &mut self,
-        ui: &mut egui::Ui,
-        c: &mut Ctx,
-        env: &Env,
-        v: &view::View,
-        actions: &mut Vec<GroupAction>,
-    ) -> Option<view::Header> {
+    fn hge(&mut self, ui: &mut egui::Ui, c: &mut Ctx, env: &Env, v: &view::View, actions: &mut Vec<GroupAction>) -> Option<view::Header> {
         let header = view::header(ui, c, v, env, &mut self.tab, actions);
         // members only: back home after leaving the group
         if (self.tab == Tab::Land && !land::visible(v)) || (self.tab == Tab::Experiences && !experiences::visible(v)) {
@@ -838,8 +825,7 @@ impl GroupProfileUi {
                         }
                     }
                     None => {
-                        if widgets::action_button(ui, p, "check", hge_i18n::tr!("common-ok"), widgets::ActionKind::Primary, size)
-                            .clicked()
+                        if widgets::action_button(ui, p, "check", hge_i18n::tr!("common-ok"), widgets::ActionKind::Primary, size).clicked()
                         {
                             done = Some(false);
                         }

@@ -341,14 +341,7 @@ fn hero(ui: &mut egui::Ui, p: &Palette, logo: Option<&egui::TextureHandle>) {
                 )
                 .wrap(),
             );
-            ui.add(
-                egui::Label::new(
-                    RichText::new(hge_i18n::tr!("about-third-party-viewer"))
-                        .size(11.5)
-                        .color(p.muted),
-                )
-                .wrap(),
-            );
+            ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("about-third-party-viewer")).size(11.5).color(p.muted)).wrap());
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);

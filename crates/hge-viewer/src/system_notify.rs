@@ -206,9 +206,7 @@ pub fn toast_xml(title: &str, body: &str) -> String {
     if !body.is_empty() {
         texts.push_str(&format!("<text>{}</text>", escape(body)));
     }
-    format!(
-        "<toast launch=\"hge\"><visual><binding template=\"ToastGeneric\">{texts}</binding></visual><audio silent=\"true\"/></toast>"
-    )
+    format!("<toast launch=\"hge\"><visual><binding template=\"ToastGeneric\">{texts}</binding></visual><audio silent=\"true\"/></toast>")
 }
 
 /// A Windows toast's Tag and Group: this run's mark and its id, its

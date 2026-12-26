@@ -1224,13 +1224,7 @@ impl Editor {
             if menu::item_if(ui, palette, "file-import", hge_i18n::tr!("anim-edit-open-file"), can_open) {
                 action = Some(files::Action::Load);
             }
-            if menu::item_if(
-                ui,
-                palette,
-                "folder-open-filled",
-                hge_i18n::tr!("anim-edit-open-project"),
-                can_open,
-            ) {
+            if menu::item_if(ui, palette, "folder-open-filled", hge_i18n::tr!("anim-edit-open-project"), can_open) {
                 action = Some(files::Action::LoadProject);
             }
             if menu::item_tip(

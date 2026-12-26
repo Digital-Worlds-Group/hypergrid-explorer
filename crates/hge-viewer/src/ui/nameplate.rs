@@ -31,9 +31,9 @@ use egui::{Color32, Pos2, Rect, Vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-pub(crate) mod hge;
 pub(crate) mod combo;
 mod fidget;
+pub(crate) mod hge;
 mod linden;
 pub(crate) mod mark;
 mod mesh;

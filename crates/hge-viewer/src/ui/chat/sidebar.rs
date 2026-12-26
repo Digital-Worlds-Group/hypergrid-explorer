@@ -32,8 +32,8 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::contact_sets::appearance::ICONS;
 use crate::world::names::NameScope;
-use hge_i18n::UiUpper;
 use egui::{Color32, RichText};
+use hge_i18n::UiUpper;
 use std::collections::HashMap;
 use uuid::Uuid;
 

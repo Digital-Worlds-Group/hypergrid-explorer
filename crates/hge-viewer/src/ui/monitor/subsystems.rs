@@ -11,8 +11,8 @@ use super::snapshot::{HISTORY, Snapshot};
 use super::{Action, Monitor, Page, Selected, fmt};
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::{Rect, Sense, pos2, vec2};
+use hge_i18n::tr;
 
 pub fn row_name(r: RowId) -> &'static str {
     match r {

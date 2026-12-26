@@ -36,8 +36,8 @@ use crate::ui::menu;
 use crate::ui::place_card::{self, Extras, Row, RowSize, Thumb};
 use crate::ui::widgets::{self, ActionKind};
 use crate::world::tphistory::HistoryItem;
-use hge_net::search::AgentAccess;
 use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Vec2};
+use hge_net::search::AgentAccess;
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -853,9 +853,7 @@ impl HgeState {
         ui.add_space(4.0);
         if ui
             .add(egui::Link::new(
-                RichText::new(hge_i18n::tr!("common-about-land"))
-                    .size(12.0)
-                    .color(p.violet_light),
+                RichText::new(hge_i18n::tr!("common-about-land")).size(12.0).color(p.violet_light),
             ))
             .clicked()
         {

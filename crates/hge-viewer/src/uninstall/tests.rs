@@ -118,8 +118,14 @@ fn the_store_entries_are_the_ones_the_viewer_writes() {
     assert_eq!(password.0, hge_version::brand::CREDENTIAL_SERVICE);
     assert_eq!(mfa.0, "HyperGrid Explorer MFA");
     assert_eq!(password.1, format!("{AGNI}|jane resident"));
-    assert_eq!(Secret::CacheKey.entry(), ("HyperGrid Explorer cache", "disk cache key v1".to_owned()));
-    assert_eq!(Secret::CrashReports.entry(), ("HyperGrid Explorer GitHub", "crash-reports".to_owned()));
+    assert_eq!(
+        Secret::CacheKey.entry(),
+        ("HyperGrid Explorer cache", "disk cache key v1".to_owned())
+    );
+    assert_eq!(
+        Secret::CrashReports.entry(),
+        ("HyperGrid Explorer GitHub", "crash-reports".to_owned())
+    );
     assert_eq!(Secret::Proxy.entry(), ("HyperGrid Explorer Proxy", "SOCKS5".to_owned()));
 }
 

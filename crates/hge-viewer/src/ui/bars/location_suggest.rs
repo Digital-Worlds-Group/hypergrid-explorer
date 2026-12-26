@@ -30,9 +30,9 @@ use crate::theme::Palette;
 use crate::ui::menu;
 use crate::world::landmarks::Named;
 use crate::world::tphistory::TpEntry;
-use hge_net::RegionHandle;
 use egui::{Rect, Vec2};
 use glam::Vec3;
+use hge_net::RegionHandle;
 use std::cmp::Ordering;
 use uuid::Uuid;
 

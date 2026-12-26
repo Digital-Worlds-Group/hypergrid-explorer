@@ -21,10 +21,10 @@
 //! waves carry it. The Sea panel's Spray scales all three, and brings the
 //! crests' to calmer seas.
 
+use glam::{Vec2, Vec3};
 use hge_render::WaterEvent;
 use hge_render::water_effects::WaterGround;
 use hge_render::water_sea::Sea;
-use glam::{Vec2, Vec3};
 
 /// The wind (m/s) spindrift starts at, and where it is at its fullest.
 const START: f32 = 12.0;

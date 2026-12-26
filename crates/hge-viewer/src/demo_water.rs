@@ -3,8 +3,8 @@
 use crate::camera::Camera;
 use crate::settings::Settings;
 use crate::world::World;
-use hge_net::NetEvent;
 use glam::{Quat, Vec3};
+use hge_net::NetEvent;
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicBool, Ordering},

@@ -7,10 +7,10 @@
 //! demo's procedural textures do not.
 
 use super::{HANDLE, MAT_MASK_255, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::path::Path;
 use std::sync::Arc;
 use uuid::Uuid;

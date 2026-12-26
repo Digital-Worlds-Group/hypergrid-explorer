@@ -36,8 +36,8 @@ use super::widgets::{self, ActionKind, Floater};
 use crate::camera::{CameraPreset, CameraSettings};
 use crate::settings::Settings;
 use crate::theme::Palette;
-use hge_i18n::tr;
 use egui::{Pos2, RichText, Vec2};
+use hge_i18n::tr;
 
 /// The window's id.
 pub const WINDOW: &str = "camera_position";

@@ -74,8 +74,7 @@ impl State {
             id,
         });
         self.picker.open_from(literal.rgb, false, parent);
-        if std::env::var("HGE_DEMO_SCRIPTS").is_ok_and(|mode| matches!(mode.as_str(), "color-picker" | "color-accept" | "color-cancel"))
-        {
+        if std::env::var("HGE_DEMO_SCRIPTS").is_ok_and(|mode| matches!(mode.as_str(), "color-picker" | "color-accept" | "color-cancel")) {
             self.picker.track_controls();
         }
     }
@@ -203,8 +202,8 @@ mod tests {
     use super::*;
     use crate::theme::Theme;
     use crate::ui::color_picker::Control;
-    use hge_net::scripts::ScriptTarget;
     use egui::{Event as Input, Modifiers, PointerButton, Pos2};
+    use hge_net::scripts::ScriptTarget;
     use uuid::Uuid;
 
     fn literal(source: &str) -> ColorLiteral {

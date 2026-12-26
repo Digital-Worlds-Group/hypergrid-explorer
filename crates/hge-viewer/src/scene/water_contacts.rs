@@ -18,8 +18,8 @@
 //! Per-part visual water contacts. Fitted collision volumes follow the displayed
 //! skeleton and shape; they are read only and never change simulator physics.
 
-use hge_render::{WaterEffects, WaterEvent};
 use glam::{Mat3, Mat4, Vec2, Vec3};
+use hge_render::{WaterEffects, WaterEvent};
 use std::collections::HashMap;
 use uuid::Uuid;
 

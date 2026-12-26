@@ -620,11 +620,7 @@ mod tests {
                     bottom_texts = frames.run(Vec::new(), &mut draw);
                 }
                 let status = hge_i18n::tr!("ui-environment-skies-waters-day-cycles", value0 = "0", value1 = "0", value2 = "0");
-                for label in [
-                    hge_i18n::tr!("common-personal-lighting"),
-                    hge_i18n::tr!("ui-weather-hge"),
-                    &status,
-                ] {
+                for label in [hge_i18n::tr!("common-personal-lighting"), hge_i18n::tr!("ui-weather-hge"), &status] {
                     let text = crate::ui::widgets::elide_tests::painted(&bottom_texts, label);
                     assert!(
                         !text.cut && window.contains_rect(text.rect),

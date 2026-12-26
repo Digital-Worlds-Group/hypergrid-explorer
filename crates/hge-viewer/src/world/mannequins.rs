@@ -584,9 +584,7 @@ mod tests {
         let (handle, avatar) = crate::demo::events()
             .into_iter()
             .find_map(|ev| match ev {
-                hge_net::NetEvent::ObjectUpdates { handle, objects } => {
-                    objects.into_iter().find(|o| o.full_id == me).map(|o| (handle, o))
-                }
+                hge_net::NetEvent::ObjectUpdates { handle, objects } => objects.into_iter().find(|o| o.full_id == me).map(|o| (handle, o)),
                 _ => None,
             })
             .expect("demo contains our avatar");

@@ -369,21 +369,20 @@ fn legacy_object_keeps_vertical_vectors_left_of_the_shape_and_native_copy_paste(
         .center();
     click(&mut inspector, paste);
     assert_eq!(inspector.world.objects.get(index).unwrap().position, original);
-    assert!(inspector.tool.out.iter().any(|command| matches!(
-        command,
-        hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })
-    )));
+    assert!(
+        inspector
+            .tool
+            .out
+            .iter()
+            .any(|command| matches!(command, hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })))
+    );
 }
 
 #[test]
 fn legacy_general_places_sale_before_permissions_and_features_exposes_both_columns() {
     let mut inspector = legacy();
     let (_, texts) = inspector.show(vec![]);
-    let sale = texts
-        .iter()
-        .find(|(text, _)| text == hge_i18n::tr!("common-for-sale"))
-        .unwrap()
-        .1;
+    let sale = texts.iter().find(|(text, _)| text == hge_i18n::tr!("common-for-sale")).unwrap().1;
     let permissions = texts
         .iter()
         .find(|(text, _)| text == hge_i18n::tr!("build-ui-general-anyone"))
@@ -428,12 +427,8 @@ fn legacy_texture_exposes_material_tabs_vertical_maps_and_three_uv_columns() {
         inspector.show(vec![]);
     }
     let (_, texts) = inspector.show(vec![]);
-    let modes = [
-        "PBR",
-        hge_i18n::tr!("build-ui-texture-blinn-phong"),
-        hge_i18n::tr!("extra-media"),
-    ]
-    .map(|label| texts.iter().find(|(text, _)| text == label).unwrap().1);
+    let modes = ["PBR", hge_i18n::tr!("build-ui-texture-blinn-phong"), hge_i18n::tr!("extra-media")]
+        .map(|label| texts.iter().find(|(text, _)| text == label).unwrap().1);
     assert!(modes.windows(2).all(|pair| pair[0].right() < pair[1].left()));
     assert!(modes.iter().all(|rect| (rect.top() - modes[0].top()).abs() < 1.0));
     let maps = ["Diffuse", "Normal", "Specular"].map(|target| {
@@ -478,11 +473,7 @@ fn legacy_texture_material_choices_remain_visible_without_editable_faces_and_swi
     inspector.scene.materials.insert(asset, Default::default());
     for mode in [1, 2, 0] {
         let (_, texts) = inspector.show(vec![]);
-        let labels = [
-            hge_i18n::tr!("build-ui-texture-blinn-phong"),
-            "PBR",
-            hge_i18n::tr!("extra-media"),
-        ];
+        let labels = [hge_i18n::tr!("build-ui-texture-blinn-phong"), "PBR", hge_i18n::tr!("extra-media")];
         let target = texts.iter().find(|(text, _)| text == labels[mode]).unwrap().1.center();
         click(&mut inspector, target);
         assert_eq!(inspector.tool.ui.tex_tab, mode);
@@ -491,11 +482,7 @@ fn legacy_texture_material_choices_remain_visible_without_editable_faces_and_swi
     }
     inspector.tool.selection.clear();
     let (_, texts) = inspector.show(vec![]);
-    for label in [
-        hge_i18n::tr!("build-ui-texture-blinn-phong"),
-        "PBR",
-        hge_i18n::tr!("extra-media"),
-    ] {
+    for label in [hge_i18n::tr!("build-ui-texture-blinn-phong"), "PBR", hge_i18n::tr!("extra-media")] {
         assert!(texts.iter().any(|(text, _)| text == label));
     }
 }

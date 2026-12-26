@@ -5,9 +5,9 @@
 use crate::object_stage::{Absent, Frame, Stage, StageModel, Standing, Steady, mixed};
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_render::preview::{Highlight, Pose, Studio, View};
 use egui::{Color32, PointerButton, Rect, RichText, Sense, Vec2};
 use glam::Mat4;
+use hge_render::preview::{Highlight, Pose, Studio, View};
 use std::sync::Arc;
 use std::time::Duration;
 use uuid::Uuid;

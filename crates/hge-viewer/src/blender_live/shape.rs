@@ -15,9 +15,9 @@
 //! Modify checks follow LLPanelEditWearable; body deformation follows
 //! LLPolyMorphTarget / LLPolySkeletalDistortion (indra/llappearance, LGPL 2.1).
 use crate::{scene::avatar::AvatarLibrary, world::World};
+use glam::{Mat4, Vec3};
 use hge_assets::wearable::Wearable;
 use hge_net::inventory::InvItem;
-use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, mpsc},

@@ -160,12 +160,7 @@ pub(super) fn body(ui: &mut egui::Ui, p: &Palette, f: &mut Filters, scopes: &[Sc
         hge_i18n::tr!("area-search-kind-tip"),
     );
     kinds(ui, p, f, None, 50.0 * crate::ui::fonts::scale(ui.ctx()).max(1.0));
-    heading(
-        ui,
-        p,
-        hge_i18n::tr!("area-search-click-action"),
-        model::click_label(f.click_action),
-    );
+    heading(ui, p, hge_i18n::tr!("area-search-click-action"), model::click_label(f.click_action));
     click_row(ui, p, f);
     let wide = ui.available_width() > 460.0;
     if wide {

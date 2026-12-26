@@ -13,8 +13,8 @@ use crate::theme::Palette;
 use crate::ui::weather_window as card;
 use crate::ui::widgets;
 use crate::weather::sea::{self, SeaSettings, SeaSource, SeaStyle};
-use hge_render::water_sea::Sea;
 use egui::{Align, Layout, RichText, Vec2};
+use hge_render::water_sea::Sea;
 
 fn source_label(source: SeaSource) -> &'static str {
     match source {
@@ -378,8 +378,7 @@ fn presets_card(ui: &mut egui::Ui, p: &Palette, s: &mut SeaSettings, name: &mut 
             );
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let ok = !name.trim().is_empty();
-            if (widgets::icon_button(ui, p, "device-floppy-filled", hge_i18n::tr!("ui-sea-save-tip"), ok) || entered)
-                && s.save_preset(name)
+            if (widgets::icon_button(ui, p, "device-floppy-filled", hge_i18n::tr!("ui-sea-save-tip"), ok) || entered) && s.save_preset(name)
             {
                 name.clear();
             }
@@ -400,13 +399,7 @@ fn shape_card(ui: &mut egui::Ui, p: &Palette, s: &mut SeaSettings) {
         ];
         ui.horizontal(|ui| {
             let label_w = (ui.available_width() * 0.3).min(90.0);
-            card::label(
-                ui,
-                p,
-                hge_i18n::tr!("ui-sea-style"),
-                hge_i18n::tr!("ui-sea-style-tip"),
-                label_w,
-            );
+            card::label(ui, p, hge_i18n::tr!("ui-sea-style"), hge_i18n::tr!("ui-sea-style-tip"), label_w);
             if widgets::segmented(ui, p, &mut i, &options) {
                 s.shape.style = styles[i.min(2)];
             }

@@ -24,9 +24,9 @@
 //! a time.
 
 use super::place_details::remote_request_at;
+use glam::{DVec3, Vec3};
 use hge_net::land::RemoteParcelError;
 use hge_net::{NetCommand, ParcelSummary, RegionHandle};
-use glam::{DVec3, Vec3};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;

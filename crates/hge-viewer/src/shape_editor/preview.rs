@@ -21,8 +21,8 @@ use crate::{
     },
     world::World,
 };
-use hge_render::preview::{Image, Material, Model, Part, Skin, Vertex};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::preview::{Image, Material, Model, Part, Skin, Vertex};
 use rayon::prelude::*;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -730,8 +730,7 @@ mod tests {
         assert_eq!(blank.rgba.as_ref(), &[255; 4]);
         let id = Uuid::from_u128(142);
         let mut source = scene.textures.preview_source(&id);
-        source.bytes =
-            Arc::new(hge_assets::j2k::encode_texture_j2k(64, 64, 4, &[200, 100, 50, 255].repeat(64 * 64), true).expect("jpeg"));
+        source.bytes = Arc::new(hge_assets::j2k::encode_texture_j2k(64, 64, 4, &[200, 100, 50, 255].repeat(64 * 64), true).expect("jpeg"));
         source.decoded = Some(3);
         let pixels = source.image(id).expect("same resolution as world");
         assert_eq!(pixels.size, [8, 8]);

@@ -136,10 +136,7 @@ impl Inspector {
         for level in (0..4).rev() {
             let models: Vec<_> = prepared.lods.iter().filter_map(|lods| lods[level].as_ref()).collect();
             let triangles: usize = models.iter().map(|model| model.triangles()).sum();
-            self.push(
-                hge_i18n::tr!("import-log-lod-ready", level = level, triangles = triangles),
-                false,
-            );
+            self.push(hge_i18n::tr!("import-log-lod-ready", level = level, triangles = triangles), false);
             if self.verbose {
                 for model in models {
                     let vertices: usize = model.faces.iter().map(|face| face.vertices.len()).sum();
@@ -194,8 +191,8 @@ mod tests {
 
     #[test]
     fn repeated_model_names_keep_every_joint_position_and_conflict() {
-        use hge_assets::import_mesh::{Model, Skin};
         use glam::{Mat4, Vec3};
+        use hge_assets::import_mesh::{Model, Skin};
         let scene = Scene {
             models: [0.02, 0.04]
                 .into_iter()

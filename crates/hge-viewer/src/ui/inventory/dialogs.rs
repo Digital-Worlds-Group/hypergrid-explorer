@@ -294,9 +294,7 @@ pub(super) fn show(
                 }
             }
             EditDialog::Empty(id) => {
-                ui.label(hge_i18n::tr!(
-                    "ui-inventory-dialogs-all-items-in-trash-will-be-permanently-deleted"
-                ));
+                ui.label(hge_i18n::tr!("ui-inventory-dialogs-all-items-in-trash-will-be-permanently-deleted"));
                 ui.label(hge_i18n::tr!("inventory-purge-no-undo"));
                 if confirmation_buttons(
                     ui,
@@ -324,9 +322,7 @@ pub(super) fn show(
                 }
             }
             EditDialog::Ungroup(id) => {
-                ui.label(hge_i18n::tr!(
-                    "ui-inventory-dialogs-move-the-contents-to-the-parent-folder-and-put"
-                ));
+                ui.label(hge_i18n::tr!("ui-inventory-dialogs-move-the-contents-to-the-parent-folder-and-put"));
                 if ui
                     .add_enabled(
                         st.pending.is_none(),
@@ -813,11 +809,7 @@ pub(super) fn preview(
             } else {
                 ui.label(hge_i18n::tr!("ui-inventory-dialogs-loading-image"));
             }
-            ui.label(
-                RichText::new(hge_i18n::tr!("texture-library-drag-hint"))
-                    .size(10.0)
-                    .color(p.muted),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("texture-library-drag-hint")).size(10.0).color(p.muted));
         } else if it.asset_type == 1 {
             // LLPreviewSound::{playSound,auditionSound} (indra/newview/llpreviewsound.cpp,
             // floater_preview_sound.xml): "Play Inworld" first, through the inventory
@@ -846,8 +838,7 @@ pub(super) fn preview(
                     })
                 });
             }
-            if it.asset_type == 56 && !it.asset_id.is_nil() && flat_button(ui, p, hge_i18n::tr!("common-apply-to-myself-only")).clicked()
-            {
+            if it.asset_type == 56 && !it.asset_id.is_nil() && flat_button(ui, p, hge_i18n::tr!("common-apply-to-myself-only")).clicked() {
                 actions.push(InvAction::Environment(it.asset_id, it.flags));
             }
             let mut edited = super::embedded::EditorResult::default();
@@ -1258,10 +1249,7 @@ fn animation(
                             })
                             .to_string()
                         ));
-                        ui.label(hge_i18n::tr!(
-                            "ui-inventory-dialogs-joints",
-                            value0 = format!("{}", stats.joints)
-                        ));
+                        ui.label(hge_i18n::tr!("ui-inventory-dialogs-joints", value0 = format!("{}", stats.joints)));
                         ui.end_row();
                     });
             } else {
@@ -2331,12 +2319,7 @@ mod tests {
             assert_eq!(st.preview_text, Some(Ok("Source".into())));
             assert!(!st.preview_dirty);
             let (output, _) = document_frame(&ctx, &inv, &mut st, vec![]);
-            click_document(
-                &ctx,
-                &inv,
-                &mut st,
-                label_center(&output, hge_i18n::tr!("notecard-markdown-help")),
-            );
+            click_document(&ctx, &inv, &mut st, label_center(&output, hge_i18n::tr!("notecard-markdown-help")));
             let (output, _) = document_frame(&ctx, &inv, &mut st, vec![]);
             assert!(output.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(text)
                 if text.galley.text() == hge_i18n::tr!("notecard-markdown-help-extra"))));
@@ -3347,11 +3330,7 @@ mod tests {
         for _ in 0..3 {
             texts = frame(&mut st, Vec::new()).0;
         }
-        assert!(
-            texts
-                .iter()
-                .any(|text| text == hge_i18n::tr!("inventory-give-transfer-required"))
-        );
+        assert!(texts.iter().any(|text| text == hge_i18n::tr!("inventory-give-transfer-required")));
         let disabled_give = ctx
             .data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(("inventory_share_give", st.ui_id))))
             .expect("give button")

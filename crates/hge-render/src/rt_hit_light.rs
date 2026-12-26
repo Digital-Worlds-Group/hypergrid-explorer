@@ -201,11 +201,7 @@ pub(crate) fn sky_rows(s: &SkyParams, shadow_lift: f32) -> SkyRows {
             s.sun_moon_glow_factor,
             shadow_lift,
             s.dome_offset,
-            if s.studio_hge[0][3] > 0.0 {
-                0.0
-            } else {
-                s.dome_radius.max(100.0)
-            },
+            if s.studio_hge[0][3] > 0.0 { 0.0 } else { s.dome_radius.max(100.0) },
         ],
         s.sunlight.extend(s.cloud_shadow).to_array(),
         s.ambient.extend(s.density_multiplier).to_array(),

@@ -2,8 +2,8 @@
 //! attached to the spine, with a much lower triangle NOT weighted to feet.
 use super::*;
 use crate::scene::{Scene, avatar::AvatarLibrary};
-use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 use glam::Mat4;
+use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 
 pub const LEFT: u32 = 9350;
 pub const RIGHT: u32 = 9351;

@@ -121,12 +121,8 @@ pub fn narrow(ctx: &egui::Context, id: &str) {
 /// each width also with `-no-details`.
 fn demo_mode() -> Option<&'static str> {
     static MODE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    MODE.get_or_init(|| {
-        std::env::var("HGE_DEMO_INVENTORY")
-            .ok()
-            .filter(|mode| mode.starts_with("hge"))
-    })
-    .as_deref()
+    MODE.get_or_init(|| std::env::var("HGE_DEMO_INVENTORY").ok().filter(|mode| mode.starts_with("hge")))
+        .as_deref()
 }
 
 /// Whether one of HGE's inventory scenarios runs.
@@ -1347,16 +1343,11 @@ mod tests {
                         ..Default::default()
                     },
                     |ui| {
-                        widgets::Floater::new(
-                            "hge_inventory_test",
-                            "Inventory",
-                            egui::pos2(20.0, 20.0),
-                            egui::vec2(width, 720.0),
-                        )
-                        .silent()
-                        .show(ui.ctx(), &palette, &mut true, |ui| {
-                            contents(ui, &palette, &Icons::default(), inv, st, prefs, facts, &Default::default(), actions);
-                        });
+                        widgets::Floater::new("hge_inventory_test", "Inventory", egui::pos2(20.0, 20.0), egui::vec2(width, 720.0))
+                            .silent()
+                            .show(ui.ctx(), &palette, &mut true, |ui| {
+                                contents(ui, &palette, &Icons::default(), inv, st, prefs, facts, &Default::default(), actions);
+                            });
                     },
                 ),
             ));

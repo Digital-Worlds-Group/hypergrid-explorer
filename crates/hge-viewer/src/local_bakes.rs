@@ -790,10 +790,7 @@ mod tests {
             baked: [8, 9, 10, 20].into_iter().map(|te| (te, Uuid::from_u128(te as u128))).collect(),
             ..Default::default()
         };
-        let mut scene = Scene::new(
-            std::env::temp_dir().join(format!("hge-bake-{texture}")),
-            world.avatar_lib.clone(),
-        );
+        let mut scene = Scene::new(std::env::temp_dir().join(format!("hge-bake-{texture}")), world.avatar_lib.clone());
         scene.textures.test_used(texture, 1, Some(0));
         (world, scene, bakes, texture)
     }

@@ -15,8 +15,8 @@
 //! (LLVOWater / LLVOVoidWater).
 
 use crate::world::World;
-use hge_render::{DrawCmd, DrawRecord, MeshAlloc, Renderer, Vertex};
 use glam::{Mat4, Vec2, Vec3};
+use hge_render::{DrawCmd, DrawRecord, MeshAlloc, Renderer, Vertex};
 
 /// Void water: region-sized cells within this many regions of the main
 /// one, then four large slabs out to `VOID_EXTENT`, or as far as the

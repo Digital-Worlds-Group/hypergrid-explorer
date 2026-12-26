@@ -548,10 +548,7 @@ impl Viewfinder {
                             ui.set_width(32.0);
                             ui.spacing_mut().item_spacing.y = 4.0;
                             let (in_tip, out_tip) = if mode == CamMode::Free {
-                                (
-                                    hge_i18n::tr!("photo-vf-pad-forward-tip"),
-                                    hge_i18n::tr!("photo-vf-pad-back-tip"),
-                                )
+                                (hge_i18n::tr!("photo-vf-pad-forward-tip"), hge_i18n::tr!("photo-vf-pad-back-tip"))
                             } else {
                                 (hge_i18n::tr!("photo-vf-pad-in-tip"), hge_i18n::tr!("photo-vf-pad-out-tip"))
                             };

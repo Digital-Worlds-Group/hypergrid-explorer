@@ -896,11 +896,7 @@ impl DayEditorUi {
             } else if self.saving.is_some() {
                 ui.label(RichText::new(hge_i18n::tr!("ui-env-editor-saving")).size(11.5).color(p.muted));
             } else if !can_inventory {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-env-editor-no-inventory"))
-                        .size(11.5)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("ui-env-editor-no-inventory")).size(11.5).color(p.muted));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let size = Vec2::new(0.0, 26.0);
@@ -946,13 +942,7 @@ impl DayEditorUi {
                         out.push(DayAction::ApplyLocal);
                     }
                     if commit.is_none() {
-                        if super::menu::item_if(
-                            ui,
-                            p,
-                            "map-pin-filled",
-                            hge_i18n::tr!("ui-env-editor-apply-parcel"),
-                            access.parcel,
-                        ) {
+                        if super::menu::item_if(ui, p, "map-pin-filled", hge_i18n::tr!("ui-env-editor-apply-parcel"), access.parcel) {
                             out.push(DayAction::ApplyParcel);
                         }
                         if super::menu::item_if(ui, p, "world-filled", hge_i18n::tr!("ui-env-editor-apply-region"), access.region) {
@@ -1041,14 +1031,7 @@ impl DayEditorUi {
             let mut answer = None;
             let modal = widgets::Modal::new(egui::Id::unique("env_day_editor_no_trans")).show(ctx, |ui| {
                 ui.set_width(400.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(hge_i18n::tr!("ui-day-editor-make-no-trans"))
-                            .size(13.0)
-                            .color(p.ink),
-                    )
-                    .wrap(),
-                );
+                ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("ui-day-editor-make-no-trans")).size(13.0).color(p.ink)).wrap());
                 ui.add_space(8.0);
                 // okcancelignore: the box saved once "Yes" is chosen
                 widgets::checkbox(ui, p, &mut self.no_trans_dont_ask, hge_i18n::tr!("ui-context-do-not-show-again"));
@@ -1123,16 +1106,7 @@ impl DayEditorUi {
                     }
                 }
                 ui.add_space(6.0);
-                if widgets::action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::tr!("common-cancel"),
-                    ActionKind::Flat,
-                    Vec2::new(0.0, 26.0),
-                )
-                .clicked()
-                {
+                if widgets::action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 26.0)).clicked() {
                     done = true;
                 }
             });

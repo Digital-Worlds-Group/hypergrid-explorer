@@ -174,31 +174,29 @@ impl History {
     pub fn load(path: PathBuf) -> Self {
         let (loaded_tx, loaded) = mpsc::bounded(1);
         let (writer, writes) = mpsc::unbounded::<Vec<Entry>>();
-        let worker = std::thread::Builder::new()
-            .name("hge-notification-history".into())
-            .spawn(move || {
-                let entries = match std::fs::read(&path) {
-                    Ok(bytes) => crate::tolerant::from_slice::<Saved>(&bytes, FILE)
-                        .map(|r| r.value.entries)
-                        .unwrap_or_default(),
-                    Err(error) => {
-                        if error.kind() != std::io::ErrorKind::NotFound {
-                            log::warn!("Cannot read the notification history: {error}");
-                        }
-                        Vec::new()
+        let worker = std::thread::Builder::new().name("hge-notification-history".into()).spawn(move || {
+            let entries = match std::fs::read(&path) {
+                Ok(bytes) => crate::tolerant::from_slice::<Saved>(&bytes, FILE)
+                    .map(|r| r.value.entries)
+                    .unwrap_or_default(),
+                Err(error) => {
+                    if error.kind() != std::io::ErrorKind::NotFound {
+                        log::warn!("Cannot read the notification history: {error}");
                     }
-                };
-                let _ = loaded_tx.send(entries);
-                // only the latest state matters; a refused write is tried
-                // again, and once more when the storage goes (save_retry)
-                crate::save_retry::write_latest("notification history", &writes, |entries| {
-                    if let Some(parent) = path.parent() {
-                        std::fs::create_dir_all(parent)?;
-                    }
-                    let bytes = serde_json::to_vec(&SavedRef { entries }).map_err(std::io::Error::other)?;
-                    crate::atomic_file::write(&path, &bytes)
-                });
+                    Vec::new()
+                }
+            };
+            let _ = loaded_tx.send(entries);
+            // only the latest state matters; a refused write is tried
+            // again, and once more when the storage goes (save_retry)
+            crate::save_retry::write_latest("notification history", &writes, |entries| {
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let bytes = serde_json::to_vec(&SavedRef { entries }).map_err(std::io::Error::other)?;
+                crate::atomic_file::write(&path, &bytes)
             });
+        });
         match worker {
             Ok(worker) => History {
                 storage: Some(Storage {

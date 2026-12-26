@@ -16,8 +16,8 @@
 //! leaves native jump controls/gravity alone; the existing swim motor owns entry.
 use super::Frame;
 use crate::{agent::MoveInput, ao::State};
-use hge_net::bridge::Motion;
 use glam::Vec3;
+use hge_net::bridge::Motion;
 use std::time::{Duration, Instant};
 
 const DIVE_WINDOW: Duration = Duration::from_millis(450);
@@ -845,8 +845,8 @@ mod tests {
 
     #[test]
     fn authored_cannonball_is_a_native_body_only_loop_with_a_recovery_tail() {
-        let a = hge_assets::parse_animation(include_bytes!("../../assets/animations/swimming/cannonball.anim"))
-            .expect("native authored clip");
+        let a =
+            hge_assets::parse_animation(include_bytes!("../../assets/animations/swimming/cannonball.anim")).expect("native authored clip");
         assert_eq!(a.base_priority, 6);
         assert!(a.looping);
         assert!(a.loop_in > 0.0 && a.loop_out > a.loop_in && a.duration - a.loop_out > 1.5);

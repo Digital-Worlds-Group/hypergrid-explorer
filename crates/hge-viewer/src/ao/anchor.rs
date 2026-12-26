@@ -115,8 +115,8 @@ fn mask(clip: &hge_assets::StoredAnimation, reference: &hge_assets::StoredAnimat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     use glam::{Quat, Vec3};
+    use hge_assets::anim::{JointMotion, PosKey, RotKey};
     fn mask(clip: &hge_assets::Animation, reference: &hge_assets::Animation) -> u128 {
         super::mask(&clip.clone().into(), &reference.clone().into())
     }

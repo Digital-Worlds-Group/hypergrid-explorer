@@ -13,9 +13,9 @@
 //! The same parameters and placement rotation drive creation and these GPU
 //! triangle meshes; an orthographic camera frames every complete solid.
 
-use hge_prim::VolumeParams;
 use egui::{Color32, Mesh, Pos2, Rect, Vec2};
 use glam::{Quat, Vec3};
+use hge_prim::VolumeParams;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;

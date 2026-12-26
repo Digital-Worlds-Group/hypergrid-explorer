@@ -412,9 +412,7 @@ impl Updater {
             // check decides. One probe at a time: later checks do not pile
             // threads up behind a stuck one.
             let blocked = match result {
-                Ok(Some(_)) if packaged || !hge_updater::installs_here() => {
-                    blocked_without_probe(packaged, hge_updater::installs_here())
-                }
+                Ok(Some(_)) if packaged || !hge_updater::installs_here() => blocked_without_probe(packaged, hge_updater::installs_here()),
                 Ok(Some(_)) if cfg!(target_os = "linux") && !PROBING.swap(true, Ordering::AcqRel) => {
                     let (answer, probed) = tokio::sync::oneshot::channel();
                     let spawned = std::thread::Builder::new().name("update-probe".into()).spawn(move || {

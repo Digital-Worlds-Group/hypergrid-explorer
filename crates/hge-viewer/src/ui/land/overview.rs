@@ -34,18 +34,18 @@
 //! own shape and badge and is written under it: the colour is never the
 //! only cue.
 
-use super::hge::{Pictures, Size, caps_galley, cover_uv, semibold};
 use super::dialogs::{Confirm, Reading};
+use super::hge::{Pictures, Size, caps_galley, cover_uv, semibold};
 use super::{Dialog, LandUi, View};
 use crate::theme::Palette;
 use crate::ui::sheet::icon_at;
 use crate::ui::{menu, widgets};
 use crate::world::World;
 use crate::world::land::{PrimRoom, PrimUsage, can_agent_buy, powers};
-use hge_net::land::OS_LEASE_PENDING;
-use hge_net::{ParcelInfo, parcel_flags as pf, region_flags as rf};
 use egui::{Color32, CornerRadius, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
 use glam::Vec3;
+use hge_net::land::OS_LEASE_PENDING;
+use hge_net::{ParcelInfo, parcel_flags as pf, region_flags as rf};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -640,15 +640,7 @@ fn picture_card(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, parcel
         let link = Rect::from_min_size(pos2(text_rect.left(), text_rect.bottom() + 2.0), vec2(width, 16.0));
         let mut child = inside(ui, link);
         let r = child
-            .add(
-                egui::Label::new(semibold(
-                    &child,
-                    hge_i18n::tr!("ui-land-overview-read-more"),
-                    12.0,
-                    p.violet_pale,
-                ))
-                .sense(Sense::click()),
-            )
+            .add(egui::Label::new(semibold(&child, hge_i18n::tr!("ui-land-overview-read-more"), 12.0, p.violet_pale)).sense(Sense::click()))
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         if r.clicked() {
             s.dialog = Some(Dialog::Read(Reading::Description));
@@ -1579,8 +1571,7 @@ pub(super) fn more_items(ui: &mut egui::Ui, p: &Palette, v: &View, parcel: &Parc
     if menu::item(ui, p, "flag-filled", hge_i18n::tr!("ui-land-overview-report")) {
         more.report = true;
     }
-    if v.region.as_ref().is_some_and(|r| r.has_land_resources) && menu::item(ui, p, "code", hge_i18n::tr!("ui-land-general-script-info"))
-    {
+    if v.region.as_ref().is_some_and(|r| r.has_land_resources) && menu::item(ui, p, "code", hge_i18n::tr!("ui-land-general-script-info")) {
         more.scripts = true;
     }
 }

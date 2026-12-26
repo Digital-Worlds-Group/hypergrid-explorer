@@ -48,10 +48,7 @@ fn vr_step(on: bool) {
 /// headset connected after the start, with VR set up at startup or not.
 pub(super) fn restart_offer_text(start_crashed: bool, vr_set_up: bool) -> (&'static str, &'static str) {
     if start_crashed {
-        (
-            hge_i18n::tr!("vr-restart-crashed-title"),
-            hge_i18n::tr!("vr-restart-crashed-body"),
-        )
+        (hge_i18n::tr!("vr-restart-crashed-title"), hge_i18n::tr!("vr-restart-crashed-body"))
     } else if vr_set_up {
         (hge_i18n::tr!("vr-restart-title"), hge_i18n::tr!("vr-restart-body"))
     } else {
@@ -118,10 +115,7 @@ mod tests {
         for set_up in [false, true] {
             assert_eq!(
                 restart_offer_text(true, set_up),
-                (
-                    hge_i18n::tr!("vr-restart-crashed-title"),
-                    hge_i18n::tr!("vr-restart-crashed-body")
-                )
+                (hge_i18n::tr!("vr-restart-crashed-title"), hge_i18n::tr!("vr-restart-crashed-body"))
             );
         }
         assert_eq!(restart_offer_text(false, true).1, hge_i18n::tr!("vr-restart-body"));

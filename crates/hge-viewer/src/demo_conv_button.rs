@@ -5,8 +5,8 @@
 //! Reduce motion for the run, the button lights without its rises; `menu`:
 //! the button's right-click menu opens at frame 700.
 
-use hge_net::NetEvent;
 use glam::Vec3;
+use hge_net::NetEvent;
 use uuid::Uuid;
 
 /// The scenario, if asked: `1`, `mute`, `still` or `menu`.

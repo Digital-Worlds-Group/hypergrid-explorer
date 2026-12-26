@@ -26,7 +26,6 @@ pub mod ao;
 pub mod appearance;
 pub mod area_search;
 pub mod audio;
-pub mod hge_bg;
 pub mod avatar_align;
 pub mod avatar_marks;
 pub mod avatar_picker;
@@ -40,6 +39,7 @@ pub mod bidi;
 pub mod blacklist;
 pub mod board;
 pub mod bumps;
+pub mod hge_bg;
 pub mod sound_explorer;
 pub mod voice_controls;
 // Bug report form (disabled, see main.rs):

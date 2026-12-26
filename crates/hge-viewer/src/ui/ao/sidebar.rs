@@ -142,11 +142,9 @@ fn set_card(ui: &mut egui::Ui, p: &Palette, catalog: &inventory::Catalog, set: O
     // the set that loads at login: a quiet mark, as its row in the list has
     if set.is_some_and(|s| s.default) {
         let ink = p.muted.gamma_multiply(0.85);
-        let galley = ui.painter().layout_no_wrap(
-            hge_i18n::tr!("ao-loads-at-login").to_owned(),
-            egui::FontId::proportional(11.0),
-            ink,
-        );
+        let galley = ui
+            .painter()
+            .layout_no_wrap(hge_i18n::tr!("ao-loads-at-login").to_owned(), egui::FontId::proportional(11.0), ink);
         let text_x = inner.right() - galley.size().x;
         widgets::paint_row_text(ui.painter(), galley, text_x, bottom, ink);
         widgets::paint_glyph(ui.painter(), "circle-check-filled", egui::pos2(text_x - 9.0, bottom), 12.0, ink);
@@ -522,13 +520,8 @@ fn paint_set(ui: &mut egui::Ui, p: &Palette, set: &Set, rect: egui::Rect, respon
         let ink = if r.hovered() { p.on_accent } else { p.ink };
         ui.painter().rect_filled(pill, radius, fill);
         let font = egui::FontId::new(11.5, super::super::fonts::semibold(ui.ctx()));
-        ui.painter().text(
-            pill.center(),
-            egui::Align2::CENTER_CENTER,
-            hge_i18n::tr!("ao-use-set"),
-            font,
-            ink,
-        );
+        ui.painter()
+            .text(pill.center(), egui::Align2::CENTER_CENTER, hge_i18n::tr!("ao-use-set"), font, ink);
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hge_i18n::tr!("ao-use-set")));
         used = r.clicked();
     }
@@ -788,12 +781,9 @@ fn option(ui: &mut egui::Ui, p: &Palette, icon: &str, key: &'static str, line: &
     let text_x = 30.0;
     let text_w = width - text_x - 52.0;
     let name = widgets::elided_galley(ui, RichText::new(hge_i18n::text(key)).size(12.5), text_w);
-    let what = ui.painter().layout(
-        hge_i18n::text(line).to_owned(),
-        egui::FontId::proportional(11.0),
-        p.muted,
-        text_w,
-    );
+    let what = ui
+        .painter()
+        .layout(hge_i18n::text(line).to_owned(), egui::FontId::proportional(11.0), p.muted, text_w);
     let height = (10.0 + name.size().y + 1.0 + what.size().y + 10.0).max(40.0);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), egui::Sense::click());
     let enabled = ui.is_enabled();

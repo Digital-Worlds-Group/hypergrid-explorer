@@ -5,9 +5,9 @@
 //! presets. HGE's own: the Legacy Viewer's water has no waves to set.
 //! The renderer's side is `hge_render::water_sea::SeaTune`.
 
+use glam::Vec2;
 use hge_render::water_fft::Spectrum;
 use hge_render::water_sea::SeaTune;
-use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
 /// Where the wind that raises the waves comes from.

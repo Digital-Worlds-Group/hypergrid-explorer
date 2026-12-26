@@ -41,8 +41,8 @@
 
 use crate::media::pack::PackState;
 use crate::media::private_profile::PrivateProfile;
-use hge_media::{BrowserSettings, Cookie, EditCommand, MediaEvent, MediaPlugin, Modifiers, MouseEvent, PluginPaths};
 use egui::{Color32, Vec2};
+use hge_media::{BrowserSettings, Cookie, EditCommand, MediaEvent, MediaPlugin, Modifiers, MouseEvent, PluginPaths};
 use std::path::PathBuf;
 use std::time::Instant;
 

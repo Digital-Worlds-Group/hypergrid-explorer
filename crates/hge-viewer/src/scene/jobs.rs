@@ -25,9 +25,9 @@ pub(crate) use vertices::vertex_mode_name;
 use super::GeomKey;
 use super::animesh::JointBounds;
 use super::picking::PickFace;
-use hge_render::{SkinVertex, StagedMesh, StagingPool, Vertex};
 use crossbeam_channel::{Receiver, Sender};
 use glam::Vec3;
+use hge_render::{SkinVertex, StagedMesh, StagingPool, Vertex};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use uuid::Uuid;
@@ -1711,11 +1711,7 @@ pub fn legacy_triangle_order() -> bool {
 
 /// Convert decoded mesh faces, optionally applying a transform (bind shape)
 /// and remapping skin joints to rig indices (`joint_map[mesh joint] = palette index`).
-pub fn mesh_to_faces(
-    faces: &[hge_assets::MeshFace],
-    xform: Option<glam::Mat4>,
-    joint_map: Option<&[u8]>,
-) -> (Vec<FaceData>, Vec3, Vec3) {
+pub fn mesh_to_faces(faces: &[hge_assets::MeshFace], xform: Option<glam::Mat4>, joint_map: Option<&[u8]>) -> (Vec<FaceData>, Vec3, Vec3) {
     serial_faces(faces, xform, joint_map, None)
 }
 

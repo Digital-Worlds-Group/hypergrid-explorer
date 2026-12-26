@@ -134,16 +134,9 @@ pub fn output_section(
             });
         });
     }
-    widgets::collapsing(
-        ui,
-        p,
-        "director_output_more",
-        hge_i18n::tr!("director-output-more"),
-        false,
-        |ui| {
-            more_options(ui, p, options, png);
-        },
-    );
+    widgets::collapsing(ui, p, "director_output_more", hge_i18n::tr!("director-output-more"), false, |ui| {
+        more_options(ui, p, options, png);
+    });
     *changed |= *options != before;
     if options.render {
         render_part(ui, p, options, &render, finishing, recording.is_some(), live, actions);
@@ -250,11 +243,7 @@ fn live_part(
     let (icon, label, kind) = if recording.is_some() {
         ("player-stop-filled", hge_i18n::tr!("director-record-stop"), ActionKind::Danger)
     } else {
-        (
-            "player-record-filled",
-            hge_i18n::tr!("director-record-start"),
-            ActionKind::Primary,
-        )
+        ("player-record-filled", hge_i18n::tr!("director-record-start"), ActionKind::Primary)
     };
     let why = if finishing {
         hge_i18n::tr!("director-record-finishing")

@@ -100,11 +100,7 @@ mod tests {
         assert!(!enabled(&world));
         world.apply(NetEvent::ScriptControlChange(vec![(true, DEMO_TAKEN, false)]));
         // a weapon also takes the mouselook button, passed on
-        world.apply(NetEvent::ScriptControlChange(vec![(
-            true,
-            hge_net::control::ML_LBUTTON_DOWN,
-            true,
-        )]));
+        world.apply(NetEvent::ScriptControlChange(vec![(true, hge_net::control::ML_LBUTTON_DOWN, true)]));
         assert!(enabled(&world));
         assert!(world.agent.rotate_grabbed, "the vehicle took left/right: no local turn");
         for event in crate::demo::demo_reply(&NetCommand::ForceScriptControlRelease) {

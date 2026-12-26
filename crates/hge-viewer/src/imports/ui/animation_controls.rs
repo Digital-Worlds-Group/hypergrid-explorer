@@ -82,16 +82,7 @@ pub(super) fn model_menu(
     let chosen = choice(prefs, model);
     let (icon, name) = choice_face(chosen, prefs, model);
     let ink = if model.error.is_some() { p.danger } else { p.ink };
-    let response = menu_pill(
-        ui,
-        p,
-        hge_i18n::tr!("import-animation-model"),
-        icon,
-        name,
-        ink,
-        wide,
-        model.pending,
-    );
+    let response = menu_pill(ui, p, hge_i18n::tr!("import-animation-model"), icon, name, ink, wide, model.pending);
     let rect = response.rect;
     let mut tip = hge_i18n::tr!("import-animation-model-help").to_owned();
     if chosen == Choice::Own && !possible {

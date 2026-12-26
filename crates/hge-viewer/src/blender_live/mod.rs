@@ -431,12 +431,7 @@ impl Live {
     /// expected: the GPU keeps a snapshot's images while it has them, and the
     /// listener stages those new to it. A safety net, so that the preview
     /// never waits for one forever.
-    pub fn restage_missing(
-        &mut self,
-        pool: Arc<hge_render::StagingPool>,
-        jobs: &crate::scene::jobs::Jobs,
-        on_gpu: impl Fn(&Uuid) -> bool,
-    ) {
+    pub fn restage_missing(&mut self, pool: Arc<hge_render::StagingPool>, jobs: &crate::scene::jobs::Jobs, on_gpu: impl Fn(&Uuid) -> bool) {
         if let Some(done) = self.restaging.as_ref().and_then(|restaging| restaging.done(&pool)) {
             self.restaging = None;
             let mut given = false;

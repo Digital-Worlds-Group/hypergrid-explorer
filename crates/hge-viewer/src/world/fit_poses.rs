@@ -11,9 +11,9 @@
 //! a hip swings the leg forward with a negative turn about Y, a knee bends
 //! back with a positive one, the spine leans forward with a positive one.
 
+use glam::{Quat, Vec3};
 use hge_assets::Animation;
 use hge_assets::anim::{JointMotion, PosKey, RotKey};
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 /// A pose of the range of motion.

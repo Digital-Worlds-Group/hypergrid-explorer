@@ -47,12 +47,10 @@ pub(super) fn select(request: &Request, cancellation: &Cancellation) -> io::Resu
         .ok_or_else(|| io::Error::other("file picker stdout missing"))?;
     // Drain concurrently: a large multi-selection must not fill the pipe and
     // prevent the child from exiting. The picker worker, never a frame, waits.
-    let reader = std::thread::Builder::new()
-        .name("hge-import-picker-output".into())
-        .spawn(move || {
-            let mut bytes = Vec::new();
-            stdout.read_to_end(&mut bytes).map(|_| bytes)
-        })?;
+    let reader = std::thread::Builder::new().name("hge-import-picker-output".into()).spawn(move || {
+        let mut bytes = Vec::new();
+        stdout.read_to_end(&mut bytes).map(|_| bytes)
+    })?;
     let status = loop {
         if cancellation.cancelled() {
             break None;

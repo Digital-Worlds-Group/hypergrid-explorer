@@ -16,8 +16,8 @@ use crate::{
     avatar_studio::{Lighting, Pose, Studio, Transition, View},
     scene::Scene,
 };
-use hge_render::{FrameParams, PointLight, Renderer};
 use glam::{Quat, Vec3};
+use hge_render::{FrameParams, PointLight, Renderer};
 use std::time::Instant;
 use winit::event::MouseButton;
 

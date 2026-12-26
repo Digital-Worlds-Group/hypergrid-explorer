@@ -26,8 +26,8 @@
 //! llimprocessing.cpp, llviewermessage.cpp).
 use super::{Boundary, Command};
 use crate::world::World;
-use hge_net::{InstantMessage, NetCommand, NetEvent, control};
 use glam::Vec3;
+use hge_net::{InstantMessage, NetCommand, NetEvent, control};
 use uuid::Uuid;
 
 const A: Uuid = Uuid::from_u128(0x6d6f_7665_0001);

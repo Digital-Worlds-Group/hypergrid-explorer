@@ -41,11 +41,11 @@ use crate::ui::widgets;
 use crate::world::World;
 use crate::world::land::{EnvState, powers};
 use crate::world::land_stage::Stage;
+use egui::{Color32, CornerRadius, Rect, Sense, Shape, Vec2, pos2, vec2};
+use glam::Vec3;
 use hge_net::ParcelInfo;
 use hge_net::land::{OS_LEASED, ParcelUpdate};
 use hge_net::parcel_flags as pf;
-use egui::{Color32, CornerRadius, Rect, Sense, Shape, Vec2, pos2, vec2};
-use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 
 /// The cards and the banner the other pages share.

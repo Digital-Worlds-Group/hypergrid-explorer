@@ -17,8 +17,8 @@
 //! lighting, PBR maps and the final display run entirely on the GPU.
 
 use super::*;
-use hge_render::preview::{Image, Material, Model, Part, Vertex};
 use glam::Vec3;
+use hge_render::preview::{Image, Material, Model, Part, Vertex};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum MaterialShape {

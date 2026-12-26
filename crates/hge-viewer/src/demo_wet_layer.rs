@@ -25,10 +25,10 @@
 //! the shell stays invisible.
 
 use super::{floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

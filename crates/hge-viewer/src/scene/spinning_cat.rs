@@ -10,10 +10,10 @@
 //! circle on the ground is drawn here, from rings, paw prints and a swirl.
 
 use crate::oiia::show::{self, Frame};
-use hge_render::types::flags;
-use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, MipLevel, Renderer, ShadowCaster, Vertex, build_mips};
 use crossbeam_channel::{Receiver, TryRecvError};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::types::flags;
+use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, MipLevel, Renderer, ShadowCaster, Vertex, build_mips};
 
 const MODEL: &[u8] = include_bytes!("../../../../assets/models/spinning-cat.glb");
 /// Metres per unit of the model (centimetres).
@@ -347,12 +347,7 @@ impl SpinningCat {
                 emissive: [CAT_LIGHT + cat.glow, CAT_LIGHT + 0.6 * cat.glow, CAT_LIGHT + cat.glow, cat.glow],
                 // The model's material: not metallic, rough like fur.
                 params: [0.0, 0.0, 0.85, 0.5],
-                tex: [
-                    gpu.fur,
-                    hge_render::textures::FLAT_NORMAL,
-                    hge_render::textures::WHITE,
-                    gpu.fur,
-                ],
+                tex: [gpu.fur, hge_render::textures::FLAT_NORMAL, hge_render::textures::WHITE, gpu.fur],
                 // The emissive map as the colour map: scale 1, no offset.
                 spec_color: [1.0, 1.0, 0.0, 0.0],
                 flags: [flags::PBR | flags::DOUBLE_SIDED, 0, 0, 0],

@@ -30,8 +30,8 @@ use crate::ui::place_details::Ctx;
 use crate::ui::widgets::{self, ActionKind, Floater};
 use crate::world::World;
 use crate::world::names::NameScope;
-use hge_net::groups::{self, MAX_GROUP_INVITES};
 use egui::{FontId, Pos2, Rect, Sense, Vec2};
+use hge_net::groups::{self, MAX_GROUP_INVITES};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -211,11 +211,7 @@ impl InviteUi {
         floater.min_size = Vec2::new(240.0, 240.0);
         floater.show(ctx, p, &mut open, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("ui-group-invite-pick"))
-                    .size(12.5)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-invite-pick")).size(12.5).color(p.muted));
             // in a row: the field's own layout would otherwise take the window's height
             let width = ui.available_width();
             let search = ui
@@ -444,11 +440,7 @@ impl Invitation {
         floater.min_size = Vec2::new(320.0, 360.0);
         floater.show(ctx, p, &mut open, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("ui-group-invite-help"))
-                    .size(12.5)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-invite-help")).size(12.5).color(p.muted));
             if widgets::action_button(
                 ui,
                 p,
@@ -515,11 +507,7 @@ impl Invitation {
             });
             foot.show(ui, |ui| {
                 // the role
-                ui.label(
-                    egui::RichText::new(hge_i18n::tr!("ui-group-invite-role"))
-                        .size(12.5)
-                        .color(p.ink),
-                );
+                ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-invite-role")).size(12.5).color(p.ink));
                 let roles = Self::roles(v, c.world.agent_id);
                 if !roles.iter().any(|r| r.id == self.role) {
                     self.role = Uuid::nil();
@@ -548,15 +536,7 @@ impl Invitation {
                     if widgets::action_button_if(ui, p, "send-filled", label, ActionKind::Primary, Vec2::new(0.0, 28.0), ready).clicked() {
                         send = true;
                     }
-                    if widgets::action_button(
-                        ui,
-                        p,
-                        "x",
-                        hge_i18n::tr!("common-cancel"),
-                        ActionKind::Flat,
-                        Vec2::new(0.0, 28.0),
-                    )
-                    .clicked()
+                    if widgets::action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0)).clicked()
                     {
                         self.open = false;
                     }
@@ -586,11 +566,7 @@ impl Invitation {
     fn owner_dialog(&mut self, ctx: &egui::Context, p: &Palette, send: &mut bool) {
         let modal = widgets::Modal::new(egui::Id::unique(("group_invite_owner", self.group))).show(ctx, |ui| {
             ui.set_width(360.0);
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("ui-group-invite-owner"))
-                    .size(12.5)
-                    .color(p.ink),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-invite-owner")).size(12.5).color(p.ink));
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 let size = Vec2::new(0.0, 26.0);

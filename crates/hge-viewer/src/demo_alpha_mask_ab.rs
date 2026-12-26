@@ -3,11 +3,11 @@
 //! marsh:<tufts>[:mask|blend] (cut-out grass in and by the water), or
 //! shells:<layers>[:white][:inside] (faint spheres one inside the other, #5563).
 use super::{HANDLE, height, prim, shape};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::*;
 use hge_prim::te::BLANK_TEXTURE;
 use hge_prim::{ExtraParams, TextureEntry};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

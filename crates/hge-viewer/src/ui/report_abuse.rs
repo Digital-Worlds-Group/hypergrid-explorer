@@ -214,16 +214,7 @@ impl ReportAbuseUi {
                 if send.clicked() {
                     self.on_send(grid, &mut actions);
                 }
-                if action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::tr!("common-cancel"),
-                    ActionKind::Flat,
-                    Vec2::new(0.0, 28.0),
-                )
-                .clicked()
-                {
+                if action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0)).clicked() {
                     // onClickCancel
                     self.open = false;
                 }
@@ -386,11 +377,7 @@ impl ReportAbuseUi {
                     .strong()
                     .color(p.ink),
             );
-            ui.label(
-                RichText::new(hge_i18n::tr!("report-abuse-details-hint"))
-                    .size(LABEL)
-                    .color(p.muted),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("report-abuse-details-hint")).size(LABEL).color(p.muted));
         });
         if crate::ui::widgets::text_edit(
             ui,
@@ -439,12 +426,7 @@ impl ReportAbuseUi {
             let mut ok = false;
             let modal = widgets::Modal::new(egui::Id::unique(id)).show(ctx, |ui| {
                 ui.set_max_width(420.0);
-                ui.label(
-                    RichText::new(hge_i18n::tr!("report-abuse-title"))
-                        .size(15.0)
-                        .strong()
-                        .color(p.ink),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("report-abuse-title")).size(15.0).strong().color(p.ink));
                 ui.add_space(6.0);
                 crate::ui::scroll_area::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                     ui.add(

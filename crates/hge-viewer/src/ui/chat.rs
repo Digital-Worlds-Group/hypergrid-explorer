@@ -129,8 +129,8 @@ use crate::theme::Palette;
 use crate::world::chat_log::format::Slt;
 use crate::world::names::{NameScope, TextScope};
 use crate::world::{ChatKind, Origin, World};
-use hge_net::ChatType;
 use egui::{Color32, RichText};
+use hge_net::ChatType;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 

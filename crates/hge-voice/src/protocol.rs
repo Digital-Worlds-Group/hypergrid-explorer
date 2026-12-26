@@ -21,8 +21,8 @@
 
 use std::fmt::Write as _;
 
-use hge_llsd::Llsd;
 use glam::{DVec3, Quat};
+use hge_llsd::Llsd;
 use uuid::Uuid;
 
 /// `voice_server_type` value of WebRTC regions/channels.

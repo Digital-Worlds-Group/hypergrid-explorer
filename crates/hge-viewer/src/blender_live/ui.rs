@@ -21,8 +21,8 @@ use super::*;
 use crate::theme::Palette;
 use crate::ui::board;
 use crate::ui::widgets::{self, Floater};
-use hge_i18n::UiUpper;
 use egui::{RichText, Sense, Stroke, Vec2};
+use hge_i18n::UiUpper;
 
 pub(super) use objects::ListView;
 #[cfg(test)]
@@ -69,13 +69,7 @@ pub(super) fn show(live: &mut Live, ctx: &egui::Context, p: &Palette, can_upload
     }
     let mut open = live.open;
     let mut start = false;
-    let mut floater = Floater::new(
-        "blender_live",
-        hge_i18n::tr!("blender-live-title"),
-        egui::pos2(70.0, 110.0),
-        SIZE,
-    )
-    .steady_size();
+    let mut floater = Floater::new("blender_live", hge_i18n::tr!("blender-live-title"), egui::pos2(70.0, 110.0), SIZE).steady_size();
     floater.min_size = MIN_SIZE;
     if live.received_at.is_some() {
         // the "2 s ago" times move on

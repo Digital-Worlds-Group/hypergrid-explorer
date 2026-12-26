@@ -215,11 +215,7 @@ impl AvatarWelcomeUi {
             }
             ui.add_space(24.0);
             ui.vertical_centered(|ui| {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("avatar-welcome-unavailable"))
-                        .size(12.5)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("avatar-welcome-unavailable")).size(12.5).color(p.muted));
             });
             return None;
         };

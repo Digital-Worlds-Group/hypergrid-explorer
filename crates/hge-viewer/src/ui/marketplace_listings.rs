@@ -33,9 +33,9 @@ use crate::world::inventory::actions::{request_tree, under};
 use crate::world::inventory::{FetchState, Inventory};
 use crate::world::marketplace::validate::{self, Level, Message};
 use crate::world::marketplace::{self as mp, Alert, Fetch, MarketplaceData, STOCK, STOCK_INFINITE, STOCK_NOT_EVALUATED, Status};
+use egui::{Rect, RichText, Vec2};
 use hge_net::inventory::operations::{Mutation, Operation};
 use hge_net::slm::{MerchantStatus, SlmError};
-use egui::{Rect, RichText, Vec2};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -815,10 +815,7 @@ impl ListingsUi {
         if report.ok {
             self.data.activate_listing(inv, root, id, true);
         } else {
-            actions.push(notify(&hge_i18n::tr!(
-                "marketplace-alert-listing-failed",
-                error = report.errors()
-            )));
+            actions.push(notify(&hge_i18n::tr!("marketplace-alert-listing-failed", error = report.errors())));
         }
     }
 
@@ -968,15 +965,7 @@ impl ListingsUi {
                     {
                         answer = Some(true);
                     }
-                    if widgets::action_button(
-                        ui,
-                        p,
-                        "x",
-                        hge_i18n::tr!("common-cancel"),
-                        ActionKind::Flat,
-                        Vec2::new(0.0, 28.0),
-                    )
-                    .clicked()
+                    if widgets::action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0)).clicked()
                     {
                         answer = Some(false);
                     }
@@ -1043,27 +1032,10 @@ impl ListingsUi {
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if widgets::action_button(
-                    ui,
-                    p,
-                    "link",
-                    hge_i18n::tr!("common-ok"),
-                    ActionKind::Primary,
-                    Vec2::new(0.0, 28.0),
-                )
-                .clicked()
-                {
+                if widgets::action_button(ui, p, "link", hge_i18n::tr!("common-ok"), ActionKind::Primary, Vec2::new(0.0, 28.0)).clicked() {
                     answer = Some(true);
                 }
-                if widgets::action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::tr!("common-cancel"),
-                    ActionKind::Flat,
-                    Vec2::new(0.0, 28.0),
-                )
-                .clicked()
+                if widgets::action_button(ui, p, "x", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0)).clicked()
                     || ui.input(|i| i.key_pressed(egui::Key::Escape))
                 {
                     answer = Some(false);
@@ -1371,8 +1343,7 @@ mod tests {
         assert_eq!(commands.len(), 1);
         assert_eq!(commands[0].command, Command::Edit);
         // doToSelected asks before "rename" and "properties" too
-        let change =
-            crate::world::inventory::actions::patch(&inv, item, hge_llsd::llsd_map! { "name" => "Renamed" }).expect("name edit");
+        let change = crate::world::inventory::actions::patch(&inv, item, hge_llsd::llsd_map! { "name" => "Renamed" }).expect("name edit");
         let origin = Uuid::from_u128(102);
         assert!(ui.guard_inventory_change(&inv, change, false, false, origin).is_none());
         assert!(matches!(
@@ -1397,8 +1368,7 @@ mod tests {
         ));
         // the same edits outside an active listing go through
         let idle = Uuid::from_u128(8_400_101);
-        let change =
-            crate::world::inventory::actions::patch(&inv, idle, hge_llsd::llsd_map! { "name" => "Renamed" }).expect("name edit");
+        let change = crate::world::inventory::actions::patch(&inv, idle, hge_llsd::llsd_map! { "name" => "Renamed" }).expect("name edit");
         assert!(ui.guard_inventory_change(&inv, change, false, false, origin).is_some());
     }
 

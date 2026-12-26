@@ -51,9 +51,9 @@ use crate::settings::{MapSettings, MiniAvatarNameFormat};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::worldmap::{Refusal, WorldMap};
-use hge_net::RegionHandle;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 use glam::Vec3;
+use hge_net::RegionHandle;
 use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 use std::time::{Duration, Instant};
@@ -1937,20 +1937,13 @@ impl MiniMap {
                     }
                 } else {
                     // "View profile ▸" lists the avatars under the pointer
-                    menu::submenu(
-                        ui,
-                        p,
-                        "user-filled",
-                        hge_i18n::tr!("common-view-profile"),
-                        can_show_names,
-                        |ui| {
-                            for id in &avs {
-                                if menu::item(ui, p, "user-filled", &avatar_name(world, id, opts.mini_avatar_name_format)) {
-                                    actions.push(MiniMapAction::Profile(*id));
-                                }
+                    menu::submenu(ui, p, "user-filled", hge_i18n::tr!("common-view-profile"), can_show_names, |ui| {
+                        for id in &avs {
+                            if menu::item(ui, p, "user-filled", &avatar_name(world, id, opts.mini_avatar_name_format)) {
+                                actions.push(MiniMapAction::Profile(*id));
                             }
-                        },
-                    );
+                        }
+                    });
                 }
                 menu::todo(ui, p, "users-group", hge_i18n::tr!("common-add-to-contact-set"));
                 if menu::item(ui, p, "zoom-in-filled", hge_i18n::tr!("common-zoom-2")) {
@@ -1997,20 +1990,8 @@ impl MiniMap {
             });
             menu::submenu(ui, p, "eye-filled", hge_i18n::tr!("common-show"), true, |ui| {
                 menu::toggle(ui, p, "box", hge_i18n::tr!("common-objects"), &mut opts.mini_objects);
-                menu::toggle(
-                    ui,
-                    p,
-                    "box",
-                    hge_i18n::tr!("ui-minimap-physical-objects"),
-                    &mut opts.mini_physical,
-                );
-                menu::toggle(
-                    ui,
-                    p,
-                    "code",
-                    hge_i18n::tr!("ui-minimap-scripted-objects"),
-                    &mut opts.mini_scripted,
-                );
+                menu::toggle(ui, p, "box", hge_i18n::tr!("ui-minimap-physical-objects"), &mut opts.mini_physical);
+                menu::toggle(ui, p, "code", hge_i18n::tr!("ui-minimap-scripted-objects"), &mut opts.mini_scripted);
                 menu::toggle(
                     ui,
                     p,
@@ -2026,13 +2007,7 @@ impl MiniMap {
                     hge_i18n::tr!("ui-minimap-land-boundaries"),
                     &mut opts.mini_property_lines,
                 );
-                menu::toggle(
-                    ui,
-                    p,
-                    "tag-filled",
-                    hge_i18n::tr!("common-land-for-sale"),
-                    &mut opts.mini_for_sale,
-                );
+                menu::toggle(ui, p, "tag-filled", hge_i18n::tr!("common-land-for-sale"), &mut opts.mini_for_sale);
                 menu::toggle(
                     ui,
                     p,

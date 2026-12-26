@@ -50,10 +50,10 @@
 //! into an even shade.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE};
-use glam::{Quat, Vec3};
 
 const FIRST_ID: u32 = 85_400;
 /// The slab: along the view, across it, and its thickness (m).

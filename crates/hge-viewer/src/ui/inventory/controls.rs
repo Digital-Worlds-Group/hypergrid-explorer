@@ -71,12 +71,7 @@ pub(super) fn preferences_for_tab(ui: &mut egui::Ui, p: &Palette, prefs: &mut In
     );
     ui.add_space(6.0);
     ui.label(RichText::new(hge_i18n::tr!("common-display")).color(p.muted));
-    changed |= check(
-        ui,
-        p,
-        hge_i18n::tr!("ui-inventory-controls-show-library"),
-        &mut prefs.show_library,
-    );
+    changed |= check(ui, p, hge_i18n::tr!("ui-inventory-controls-show-library"), &mut prefs.show_library);
     // Separate switches (#3008): pictures on hover must work with tooltips off.
     changed |= check(ui, p, hge_i18n::tr!("inventory-hover-tooltips"), &mut prefs.show_hover_tooltips);
     changed |= check(ui, p, hge_i18n::tr!("inventory-hover-pictures"), &mut prefs.thumbnail_tooltips);
@@ -575,9 +570,7 @@ pub fn dialogs(ctx: &egui::Context, p: &Palette, st: &mut InventoryUi, prefs: &m
                         *f = Filters::for_tab(st.tab);
                     }
                     // Recent keeps its filters on its own (`remember_recent_filters`).
-                    if st.tab != super::RECENT_TAB
-                        && flat_button(ui, p, hge_i18n::tr!("ui-inventory-controls-keep-by-default")).clicked()
-                    {
+                    if st.tab != super::RECENT_TAB && flat_button(ui, p, hge_i18n::tr!("ui-inventory-controls-keep-by-default")).clicked() {
                         prefs.filters_for_mut(st.tab).clone_from(f);
                     }
                 });

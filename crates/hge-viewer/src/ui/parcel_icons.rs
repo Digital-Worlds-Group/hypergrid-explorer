@@ -31,8 +31,8 @@
 
 use super::icons::Icons;
 use crate::theme::Palette;
-use hge_net::{GroupMembership, ParcelInfo, parcel_flags as pf, region_flags as rf};
 use egui::{Color32, Vec2};
+use hge_net::{GroupMembership, ParcelInfo, parcel_flags as pf, region_flags as rf};
 use uuid::Uuid;
 
 /// One ability of the current parcel.

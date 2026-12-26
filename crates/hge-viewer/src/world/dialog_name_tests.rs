@@ -114,10 +114,7 @@ fn a_link_offer_shows_the_object_name_on_one_line() {
         url: "https://example.invalid/".into(),
     });
     let n = world.notifications.list.last().expect("link offer");
-    assert_eq!(
-        n.title,
-        hge_i18n::tr!("extra-offers-a-link", object_name = OBJECT_SHOWN.to_owned())
-    );
+    assert_eq!(n.title, hge_i18n::tr!("extra-offers-a-link", object_name = OBJECT_SHOWN.to_owned()));
 }
 
 #[test]

@@ -1676,10 +1676,7 @@ fn poser_whole_pose_actions_work_from_their_new_group() {
             .iter()
             .any(|t| t.source == hge_i18n::text("poser-settings-files").to_uppercase())
     );
-    assert_eq!(
-        texts.iter().filter(|t| t.source == hge_i18n::text("ik-edit-reset-all")).count(),
-        1
-    );
+    assert_eq!(texts.iter().filter(|t| t.source == hge_i18n::text("ik-edit-reset-all")).count(), 1);
 }
 #[test]
 fn poser_subject_menu_queues_consent_actions_for_the_app_and_waits_for_the_bridge() {

@@ -16,9 +16,9 @@
 
 use super::HANDLE;
 use crate::world::eep::{DEFAULT_HALO_ID, DEFAULT_RAINBOW_ID};
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::NetEvent;
-use glam::{Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 use uuid::Uuid;
 

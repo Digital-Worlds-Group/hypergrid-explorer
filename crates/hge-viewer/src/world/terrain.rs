@@ -14,10 +14,10 @@
 //! Region heightmaps, terrain composition (port of the noise logic in
 //! `llvlcomposition.cpp`) and chunk mesh generation.
 
+use glam::Vec3;
 use hge_net::estate::TerrainTransform;
 use hge_prim::noise;
 use hge_render::{SkinVertex, Vertex};
-use glam::Vec3;
 use uuid::Uuid;
 
 #[path = "terrain_paint.rs"]

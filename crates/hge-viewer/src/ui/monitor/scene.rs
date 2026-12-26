@@ -22,8 +22,8 @@ use super::snapshot::{AvatarMode, AvatarRow, Feature, ObjectRow, Snapshot, WornR
 use super::{Action, Monitor, SceneView, fmt};
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::{Color32, Sense, pos2, vec2};
+use hge_i18n::tr;
 
 /// A figure of the table: its title, how it reads, its value of a row;
 /// distance sorts nearest first, the rest largest first.

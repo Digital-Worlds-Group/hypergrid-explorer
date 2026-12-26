@@ -26,8 +26,8 @@ use crate::theme::Palette;
 use crate::ui::contacts::SetEdit;
 use crate::ui::{context, menu, widgets};
 use crate::world::contact_sets;
-use hge_i18n::UiUpper;
 use egui::{FontId, Pos2, Rect, Sense, Vec2};
+use hge_i18n::UiUpper;
 
 /// The button of the options shared by every set and the import: the
 /// app's "more" dots; inside, the options keep the cog.
@@ -390,11 +390,9 @@ fn set_rows(ui: &mut egui::Ui, c: &mut Ctx, st: &mut PeopleUi, current: &str, he
     let names = c.world.contact_sets.ordered_set_names();
     if names.is_empty() {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 34.0), Sense::hover());
-        let g = ui.painter().layout_no_wrap(
-            hge_i18n::tr!("people-sets-no-sets").to_owned(),
-            FontId::proportional(12.0),
-            p.muted,
-        );
+        let g = ui
+            .painter()
+            .layout_no_wrap(hge_i18n::tr!("people-sets-no-sets").to_owned(), FontId::proportional(12.0), p.muted);
         widgets::paint_row_text(ui.painter(), g, rect.left() + 8.0, rect.center().y, p.muted);
         return;
     }

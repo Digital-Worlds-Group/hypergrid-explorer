@@ -356,8 +356,8 @@ fn decode_entities(s: &str) -> String {
 
 /// GET the feed, at most MAX_FEED bytes.
 async fn fetch(url: &str) -> Result<Vec<Entry>, String> {
-    let http = hge_proxy::http_client(|b| b.user_agent(hge_version::user_agent()).timeout(Duration::from_secs(20)))
-        .map_err(|e| e.to_string())?;
+    let http =
+        hge_proxy::http_client(|b| b.user_agent(hge_version::user_agent()).timeout(Duration::from_secs(20))).map_err(|e| e.to_string())?;
     let response = http.get(url).send().await.map_err(|e| e.to_string())?;
     let mut response = response.error_for_status().map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();

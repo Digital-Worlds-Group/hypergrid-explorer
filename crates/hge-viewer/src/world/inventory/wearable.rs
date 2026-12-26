@@ -83,8 +83,8 @@ pub fn create_with_permissions(
     };
     let data = crate::scene::avatar::AvatarLibrary::file("avatar_lad.xml")
         .ok_or_else(|| hge_i18n::tr!("world-inventory-wearable-avatar-definitions-are-unavailable").to_owned())?;
-    let xml = hge_llsd::xml::parse(data)
-        .map_err(|_| hge_i18n::tr!("world-inventory-wearable-avatar-definitions-are-unreadable").to_owned())?;
+    let xml =
+        hge_llsd::xml::parse(data).map_err(|_| hge_i18n::tr!("world-inventory-wearable-avatar-definitions-are-unreadable").to_owned())?;
     let mut params = BTreeMap::<i32, f32>::new();
     let mut stack = vec![&xml];
     while let Some(el) = stack.pop() {

@@ -61,9 +61,7 @@ pub(super) fn floater_id(block: Block) -> &'static str {
 }
 
 fn title(block: Block) -> &'static str {
-    block
-        .item()
-        .map_or_else(|| hge_i18n::tr!("build-layout-transform"), layout::title)
+    block.item().map_or_else(|| hge_i18n::tr!("build-layout-transform"), layout::title)
 }
 
 /// Whether detaching is offered at all: the HGE style, editing.

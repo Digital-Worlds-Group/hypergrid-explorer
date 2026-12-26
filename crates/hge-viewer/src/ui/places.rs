@@ -40,8 +40,8 @@
 //! the data of `places/model.rs`; Preferences › HGE › Places brings these
 //! tabs back.
 
-pub mod hge;
 pub(crate) mod drag;
+pub mod hge;
 pub mod legacy_inventory;
 pub mod model;
 
@@ -1322,13 +1322,7 @@ impl PlacesUi {
             Some(Sel::Folder(f)) => Some(f),
             _ => None,
         };
-        if super::menu::item_if(
-            ui,
-            p,
-            "map-pin-filled",
-            hge_i18n::tr!("ui-places-add-landmark"),
-            folder.is_some(),
-        ) {
+        if super::menu::item_if(ui, p, "map-pin-filled", hge_i18n::tr!("ui-places-add-landmark"), folder.is_some()) {
             actions.push(PlacesAction::CreateLandmark(folder));
         }
         self.legacy_add_folder_menu(ui, p, &world.inventory, legacy, false, hge_i18n::tr!("ui-places-add-folder"));

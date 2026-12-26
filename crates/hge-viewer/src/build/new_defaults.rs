@@ -47,11 +47,11 @@
 use super::{BuildSettings, BuildTool, FLAGS_CREATE_SELECTED};
 use crate::ui::context::flags::{OBJECT_COPY, OBJECT_MODIFY, OBJECT_TRANSFER, OBJECT_YOU_OWNER};
 use crate::world::World;
+use glam::{Quat, Vec3};
 use hge_net::RegionHandle;
 use hge_net::build::BuildCmd;
 use hge_net::build::TransformUpdate;
 use hge_prim::te::TextureFace;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

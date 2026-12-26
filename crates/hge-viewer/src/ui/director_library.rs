@@ -611,10 +611,7 @@ pub fn ffmpeg_section(ui: &mut egui::Ui, p: &Palette, library: &mut LibraryUi, a
     } else {
         hge_i18n::tr!("director-ffmpeg-step-download")
     };
-    for (number, step) in [first, install, hge_i18n::tr!("director-ffmpeg-step-look")]
-        .into_iter()
-        .enumerate()
-    {
+    for (number, step) in [first, install, hge_i18n::tr!("director-ffmpeg-step-look")].into_iter().enumerate() {
         note(ui, &format!("{}. {step}", number + 1), p.ink);
     }
     ui.horizontal_wrapped(|ui| {
@@ -656,16 +653,9 @@ pub fn ffmpeg_section(ui: &mut egui::Ui, p: &Palette, library: &mut LibraryUi, a
         {
             actions.push(Action::ChooseFfmpeg);
         }
-        if widgets::action_button(
-            ui,
-            p,
-            "refresh",
-            hge_i18n::tr!("director-record-again"),
-            ActionKind::Flat,
-            BUTTON,
-        )
-        .on_hover_text(hge_i18n::tr!("director-ffmpeg-again-tip"))
-        .clicked()
+        if widgets::action_button(ui, p, "refresh", hge_i18n::tr!("director-record-again"), ActionKind::Flat, BUTTON)
+            .on_hover_text(hge_i18n::tr!("director-ffmpeg-again-tip"))
+            .clicked()
         {
             actions.push(Action::FindFfmpeg);
         }
@@ -760,11 +750,7 @@ pub fn library_prompts(ctx: &egui::Context, p: &Palette, library: &mut LibraryUi
         let mut answer = None;
         let modal = widgets::Modal::new(Id::unique("director_ffmpeg_pack")).show(ctx, |ui| {
             ui.set_width(400.0);
-            ui.label(
-                RichText::new(hge_i18n::tr!("director-ffmpeg-pack-confirm"))
-                    .size(17.0)
-                    .color(p.ink),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("director-ffmpeg-pack-confirm")).size(17.0).color(p.ink));
             ui.add_space(8.0);
             crate::ui::widgets::dialog_text(ui, hge_i18n::tr!("director-ffmpeg-pack-confirm-text", size = megabytes(size)));
             ui.add_space(10.0);

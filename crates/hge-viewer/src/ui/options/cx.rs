@@ -24,8 +24,8 @@
 use super::{OptionsResult, OptionsUi, Page, RowFlash, with_setting_labels};
 use crate::settings::Settings;
 use crate::theme::Palette;
-use hge_i18n::UiUpper;
 use egui::{Rect, Sense, Shape, Vec2, pos2, vec2};
+use hge_i18n::UiUpper;
 
 /// The control a row of Preferences draws (`Cx::row_with`): true when it
 /// changed a setting.

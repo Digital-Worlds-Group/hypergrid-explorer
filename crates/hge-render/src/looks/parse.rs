@@ -94,8 +94,7 @@ const HGE: [(HgeSection, &str, &str); 36] = hge_files!(
 pub fn hge_looks() -> &'static [HgeLook] {
     static LOOKS: OnceLock<Vec<HgeLook>> = OnceLock::new();
     LOOKS.get_or_init(|| {
-        HGE
-            .iter()
+        HGE.iter()
             .filter_map(|&(section, id, xml)| match parse_look(xml.as_bytes()) {
                 Ok(ops) => Some(HgeLook {
                     id,

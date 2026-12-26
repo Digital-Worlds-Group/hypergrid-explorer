@@ -44,8 +44,8 @@ use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hge_audio::{MicCapture, VoiceSink};
 use glam::{DVec3, Quat};
+use hge_audio::{MicCapture, VoiceSink};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 

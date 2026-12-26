@@ -34,8 +34,8 @@
 
 use super::World;
 use super::landmarks::in_parcel;
-use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage};
 use glam::{DVec3, Vec3};
+use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

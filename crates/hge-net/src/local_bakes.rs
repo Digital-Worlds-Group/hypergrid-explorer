@@ -30,8 +30,8 @@
 //! UploadBakedTextureModule.cs and AvatarFactoryModule.cs.
 
 use crate::http_body;
-use hge_llsd::{Llsd, llsd_map};
 use glam::Vec3;
+use hge_llsd::{Llsd, llsd_map};
 use std::sync::Arc;
 use std::time::Duration;
 use uuid::{Uuid, uuid};

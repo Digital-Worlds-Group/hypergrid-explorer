@@ -15,8 +15,8 @@
 
 use super::Scene;
 use crate::world::World;
-use hge_render::{FOG_GROUND_SIZE, FogGround};
 use glam::{Vec2, Vec3};
+use hge_render::{FOG_GROUND_SIZE, FogGround};
 use rayon::prelude::*;
 use std::time::{Duration, Instant};
 

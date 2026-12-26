@@ -1,7 +1,7 @@
 //! Another decoder (flate2, a dependency of the tests only), as a black box to compare with, and the ways to share out the work of ours.
 #![allow(dead_code)]
-use hge_mesh::inflate::{Error, Inflater, Prefix, Tuning, adler32};
 use flate2::{Compression, Decompress, FlushDecompress, Status, write::ZlibEncoder};
+use hge_mesh::inflate::{Error, Inflater, Prefix, Tuning, adler32};
 use std::io::Write;
 
 /// The most output allowed for a mesh section.

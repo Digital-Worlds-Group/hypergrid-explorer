@@ -13,8 +13,8 @@
 //! unnamed objects on for the run (FSMarkObjects), nothing saved.
 
 use crate::settings::ChatStyle;
-use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use uuid::Uuid;
 
 /// The scenario of this run.
@@ -208,10 +208,7 @@ pub fn notices(world: &mut crate::world::World) {
     world.system_notice(crate::world::collisions::Kind::Bump.sentence(&link), Topic::People);
     world.system_notice(hge_i18n::tr!("world-mod-teleporting"), Topic::Teleport);
     // the friend's conversation: a call ended, an automatic reply
-    let ended = hge_i18n::tr!(
-        "world-calls-ended-by-other",
-        name = hge_i18n::tr!("demo-orion-example").to_string()
-    );
+    let ended = hge_i18n::tr!("world-calls-ended-by-other", name = hge_i18n::tr!("demo-orion-example").to_string());
     world.conversation_notice(friend, ended, Topic::Call);
     let reply = hge_i18n::tr!(
         "world-status-auto-reply-sent",

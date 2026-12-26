@@ -168,14 +168,9 @@ impl Editor {
         open: &mut bool,
         actions: Vec<(&str, &str, &mut bool)>,
     ) {
-        let mut floater = Floater::new(
-            COMPACT_WINDOW,
-            hge_i18n::tr!("poser-title"),
-            egui::pos2(1000.0, 90.0),
-            COMPACT_SIZE,
-        )
-        .fixed()
-        .auto_height();
+        let mut floater = Floater::new(COMPACT_WINDOW, hge_i18n::tr!("poser-title"), egui::pos2(1000.0, 90.0), COMPACT_SIZE)
+            .fixed()
+            .auto_height();
         if self.over_viewfinder {
             floater.order = egui::Order::Foreground;
         }
@@ -199,15 +194,7 @@ impl Editor {
             self.compact_tools(ui, p, rig, frame);
             if self.poser.storage.busy {
                 let width = ui.available_width();
-                widgets::progress(
-                    ui,
-                    p,
-                    "poser-compact-busy",
-                    1.0,
-                    width,
-                    hge_i18n::text("anim-edit-building"),
-                    None,
-                );
+                widgets::progress(ui, p, "poser-compact-busy", 1.0, width, hge_i18n::text("anim-edit-building"), None);
             } else if let Some(message) = &self.poser.storage.message {
                 ui.label(egui::RichText::new(message).size(11.5).color(p.muted));
             }
@@ -280,13 +267,7 @@ impl Editor {
             );
             menu::separator(ui, p);
             menu::section(ui, p, hge_i18n::text("poser-options-handles"));
-            if menu::toggle(
-                ui,
-                p,
-                "rotate-3d",
-                hge_i18n::text("poser-options-natural"),
-                &mut self.poser.natural,
-            ) {
+            if menu::toggle(ui, p, "rotate-3d", hge_i18n::text("poser-options-natural"), &mut self.poser.natural) {
                 // as the full window's switch: the gizmo turns in the
                 // joint's own axes, or the world's
                 self.space = if self.poser.natural { Space::Local } else { Space::World };
@@ -728,10 +709,7 @@ impl Editor {
                 // (`data::reference`); a size holds nothing of the animation
                 if self.poser.transform == 2 {
                     let values = [
-                        (
-                            hge_i18n::text("poser-values-total"),
-                            hge_i18n::text("poser-tip-values-total-scale"),
-                        ),
+                        (hge_i18n::text("poser-values-total"), hge_i18n::text("poser-tip-values-total-scale")),
                         (
                             hge_i18n::text("poser-values-change"),
                             hge_i18n::text("poser-tip-values-change-scale"),
@@ -1004,11 +982,7 @@ impl Editor {
             if self.poser.storage.entries.is_empty() {
                 ui.horizontal(|ui| {
                     ui.add_space(8.0);
-                    ui.label(
-                        egui::RichText::new(hge_i18n::text("poser-library-empty"))
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(egui::RichText::new(hge_i18n::text("poser-library-empty")).size(12.0).color(p.muted));
                 });
             } else {
                 crate::ui::scroll_area::ScrollArea::vertical()
@@ -1036,14 +1010,7 @@ impl Editor {
                         (LoadMode::Selective, "poser-load-selective"),
                         (LoadMode::SelectiveRotations, "poser-load-selective-rotations"),
                     ] {
-                        if menu::check(
-                            ui,
-                            p,
-                            "folder-open-filled",
-                            hge_i18n::text(key),
-                            self.poser.load_mode == mode,
-                            true,
-                        ) {
+                        if menu::check(ui, p, "folder-open-filled", hge_i18n::text(key), self.poser.load_mode == mode, true) {
                             self.poser.load_mode = mode;
                         }
                     }

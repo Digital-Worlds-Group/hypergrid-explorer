@@ -132,12 +132,8 @@ pub(super) fn asset(inv: &Inventory, id: Uuid) -> Option<Uuid> {
 
 fn mode() -> Option<&'static str> {
     static MODE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    MODE.get_or_init(|| {
-        std::env::var("HGE_DEMO_INVENTORY")
-            .ok()
-            .filter(|mode| mode.contains("hover-photo"))
-    })
-    .as_deref()
+    MODE.get_or_init(|| std::env::var("HGE_DEMO_INVENTORY").ok().filter(|mode| mode.contains("hover-photo")))
+        .as_deref()
 }
 
 fn demo_row(response: &egui::Response, id: Uuid) {

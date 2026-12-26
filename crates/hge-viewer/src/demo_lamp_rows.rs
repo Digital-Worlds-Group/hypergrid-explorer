@@ -21,10 +21,10 @@
 //! capture as HGE_DEMO_NIGHT_SKY's; HGE_DEMO_CAM replaces it.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::{LL_PCODE_PATH_CIRCLE, LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE_HALF, LL_PCODE_PROFILE_SQUARE};
 use hge_prim::{ExtraParams, LightParams};
-use glam::{Quat, Vec3};
 
 const FIRST_ID: u32 = 85_000;
 /// The lamps' grid: this many on a side, this far apart (m), this high

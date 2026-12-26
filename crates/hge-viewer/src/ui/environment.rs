@@ -352,12 +352,7 @@ impl EnvironmentUi {
                 hge_i18n::tr!("ui-environment-water-settings"),
                 view.water,
             ),
-            (
-                SettingsKind::Day,
-                day,
-                hge_i18n::tr!("ui-environment-day-cycle-settings"),
-                view.day,
-            ),
+            (SettingsKind::Day, day, hge_i18n::tr!("ui-environment-day-cycle-settings"), view.day),
         ];
         for (kind, label, tip, shown) in rows {
             widgets::surface(ui, p, |ui| {
@@ -387,13 +382,7 @@ impl EnvironmentUi {
             });
             // each arrow right after its own button: this one the sky's,
             // water's and day cycle's (it leaves my own weather alone)
-            if widgets::icon_button(
-                ui,
-                p,
-                "restore",
-                hge_i18n::tr!("ui-environment-return-to-shared-environment"),
-                free,
-            ) {
+            if widgets::icon_button(ui, p, "restore", hge_i18n::tr!("ui-environment-return-to-shared-environment"), free) {
                 out.push(EnvAction::Shared);
             }
             // the parcel pin beside it: it keeps or forgets this same
@@ -567,20 +556,8 @@ impl EnvironmentUi {
                     color(ui, p, hge_i18n::tr!("ui-environment-clouds"), &mut s.cloud_color, 1.0);
                     ui.end_row();
                 });
-            slider(
-                ui,
-                p,
-                hge_i18n::tr!("ui-environment-haze-horizon"),
-                &mut s.haze_horizon,
-                0.0..=5.0,
-            );
-            slider(
-                ui,
-                p,
-                hge_i18n::tr!("ui-environment-haze-density"),
-                &mut s.haze_density,
-                0.0..=5.0,
-            );
+            slider(ui, p, hge_i18n::tr!("ui-environment-haze-horizon"), &mut s.haze_horizon, 0.0..=5.0);
+            slider(ui, p, hge_i18n::tr!("ui-environment-haze-density"), &mut s.haze_density, 0.0..=5.0);
             slider(
                 ui,
                 p,
@@ -891,10 +868,7 @@ pub fn settings_list(
     let text = match shown {
         Shown::Shared => hge_i18n::tr!("ui-environment-shared-environment").to_owned(),
         Shown::DayBased => second.to_owned(),
-        Shown::Item(_) => item.map_or_else(
-            || hge_i18n::tr!("ui-environment-inventory-settings").to_owned(),
-            |c| c.name.clone(),
-        ),
+        Shown::Item(_) => item.map_or_else(|| hge_i18n::tr!("ui-environment-inventory-settings").to_owned(), |c| c.name.clone()),
         Shown::Preset(n) => super::bars::time_of_day()
             .get(n as usize)
             .copied()

@@ -27,8 +27,8 @@ use crate::settings::autotune::{
 };
 use crate::theme::Palette;
 use crate::ui::widgets::{self, ActionKind};
-use hge_i18n::tr;
 use egui::vec2;
+use hge_i18n::tr;
 
 /// What the window shows of Autotune, filled by the app each frame.
 #[derive(Debug, Clone, PartialEq)]
@@ -169,9 +169,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, m: &mut Monitor, out: &mut Ve
             let rows = [
                 (
                     tr!("autotune-measured"),
-                    fps.map_or("–".into(), |f| {
-                        tr!("autotune-fps-value", fps = hge_i18n::number(f64::from(f), 0))
-                    }),
+                    fps.map_or("–".into(), |f| tr!("autotune-fps-value", fps = hge_i18n::number(f64::from(f), 0))),
                     tr!("autotune-of-target", fps = hge_i18n::number(f64::from(target), 0)),
                 ),
                 (

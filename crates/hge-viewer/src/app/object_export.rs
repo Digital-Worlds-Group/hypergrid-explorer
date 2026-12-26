@@ -40,9 +40,9 @@ use crate::scene::meshes::{MaterialStatus, MaterialStreamer, render_material};
 use crate::scene::textures::{EXPORT_TRANSFERS, PreviewSource, TextureStreamer};
 use crate::world::inventory::actions::ExportGrid;
 use crate::world::objects::{ObjKey, Object};
+use crossbeam_channel::{Receiver, Sender};
 use hge_assets::material::{PbrMaterial, PbrOverride};
 use hge_net::fetch::MAX_EXPORT_ORIGINAL_BYTES;
-use crossbeam_channel::{Receiver, Sender};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -1079,10 +1079,7 @@ impl App {
         let format = self.settings.build.export.format;
         let name = format!("{}.{}", rights::file_stem(&self.object_export.name), format.extension());
         let (filter, title) = match format {
-            Format::Collada => (
-                hge_i18n::tr!("object-export-collada-files"),
-                hge_i18n::tr!("object-export-collada"),
-            ),
+            Format::Collada => (hge_i18n::tr!("object-export-collada-files"), hge_i18n::tr!("object-export-collada")),
             Format::Obj => (hge_i18n::tr!("object-export-obj-files"), hge_i18n::tr!("object-export-obj")),
             Format::Gltf => (hge_i18n::tr!("object-export-gltf-files"), hge_i18n::tr!("object-export-gltf")),
         };
@@ -1287,10 +1284,7 @@ impl App {
                 }
                 if !missing.materials.is_empty() {
                     body.push(' ');
-                    body.push_str(&hge_i18n::tr!(
-                        "object-export-materials-missing",
-                        count = missing.materials.len()
-                    ));
+                    body.push_str(&hge_i18n::tr!("object-export-materials-missing", count = missing.materials.len()));
                 }
                 self.world
                     .notifications

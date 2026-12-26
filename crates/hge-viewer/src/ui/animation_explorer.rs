@@ -21,8 +21,8 @@
 //! revoked, or blacklisted.
 use super::widgets::{self, ActionKind, Floater};
 use crate::theme::Palette;
-use hge_render::preview::{Model, Pose, View};
 use egui::{RichText, Sense, Vec2};
+use hge_render::preview::{Model, Pose, View};
 use std::sync::Arc;
 use std::time::Instant;
 use uuid::Uuid;
@@ -202,11 +202,7 @@ impl AnimationExplorer {
                     let full = Vec2::new(PREVIEW, 28.0);
                     for (icon, label, act) in [
                         ("player-stop-filled", hge_i18n::tr!("common-stop"), Action::Stop),
-                        (
-                            "shield-off",
-                            hge_i18n::tr!("animation-explorer-stop-revoke"),
-                            Action::StopAndRevoke,
-                        ),
+                        ("shield-off", hge_i18n::tr!("animation-explorer-stop-revoke"), Action::StopAndRevoke),
                         ("eye-off", hge_i18n::tr!("animation-explorer-blacklist"), Action::Blacklist),
                     ] {
                         let response = widgets::action_button_if(ui, p, icon, label, ActionKind::Flat, full, selected);

@@ -29,8 +29,8 @@
 //! fsradarentry.cpp, originally LGPL 2.1).
 
 use super::World;
-use hge_net::RegionHandle;
 use glam::Vec3;
+use hge_net::RegionHandle;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

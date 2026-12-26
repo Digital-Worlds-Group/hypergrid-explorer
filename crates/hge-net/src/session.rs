@@ -135,10 +135,10 @@ use crate::terrain;
 use crate::throttle::{self, Throttle};
 use crate::transition;
 use crate::types::*;
+use glam::Vec3;
 use hge_llsd::Llsd;
 use hge_msg::msgs::{self, *};
 use hge_msg::{IncomingPacket, Msg, field_str, parse_packet, str_field};
-use glam::Vec3;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
@@ -3487,8 +3487,8 @@ impl Session<'_> {
                 let owner = self.agent_id();
                 tokio::spawn(async move {
                     let result = async {
-                        let ((upload, ais), fetch) = caps
-                            .ok_or_else(|| hge_i18n::tr!("session-the-server-does-not-support-uploading-inventory-images").to_owned())?;
+                        let ((upload, ais), fetch) =
+                            caps.ok_or_else(|| hge_i18n::tr!("session-the-server-does-not-support-uploading-inventory-images").to_owned())?;
                         let asset = crate::inventory::thumbnail::upload(&http, &upload, item, folder, data).await?;
                         crate::inventory::operations::mutate(
                             &http,
@@ -9447,9 +9447,7 @@ mod event_queue_tests {
             });
             assert_eq!(
                 refused,
-                Some(Some(
-                    hge_i18n::tr!("session-the-inventory-server-is-not-available-yet").to_string()
-                ))
+                Some(Some(hge_i18n::tr!("session-the-inventory-server-is-not-available-yet").to_string()))
             );
 
             // asked again, but not before the region has confirmed the arrival

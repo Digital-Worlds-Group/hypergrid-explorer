@@ -45,9 +45,9 @@ pub mod try_on;
 pub mod ui;
 pub mod windows;
 
+use crossbeam_channel::{Receiver, Sender};
 use hge_assets::{Animation, DecodedImage, PbrMaterial, import_sound::Sound, import_texture};
 use hge_net::inventory::upload::{Error, Kind, Permissions, Prices, Receipt, Request};
-use crossbeam_channel::{Receiver, Sender};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet, VecDeque},

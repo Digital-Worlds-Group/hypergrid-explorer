@@ -13,8 +13,8 @@
 //! Asset loading and parsing stay on the network/worker runtimes.
 use super::{Session, emit};
 use crate::types::NetEvent;
-use hge_msg::msgs::{ActivateGestures, DeactivateGestures, SoundTrigger, activate_gestures, deactivate_gestures};
 use glam::Vec3;
+use hge_msg::msgs::{ActivateGestures, DeactivateGestures, SoundTrigger, activate_gestures, deactivate_gestures};
 use uuid::Uuid;
 
 impl Session<'_> {

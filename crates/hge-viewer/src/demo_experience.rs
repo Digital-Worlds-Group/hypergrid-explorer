@@ -38,13 +38,13 @@
 //!   (ExperienceQuery): the environment fades away.
 
 use super::{HANDLE, floor_at, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::NetCommand;
 use hge_net::NetEvent;
 use hge_net::experience::{ExperienceDetails, ExperienceListKind, ExperiencePermission, ExperiencePermissionChange, ExperienceUpdate};
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 

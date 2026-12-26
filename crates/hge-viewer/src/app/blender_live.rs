@@ -1,8 +1,8 @@
 use super::*;
 use crate::blender_live::protocol::Prepared;
+use glam::Quat;
 use hge_net::objects::{ObjectUpdate, ParticleUpdate};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams, params::SculptParams, te::TextureFace};
-use glam::Quat;
 use uuid::Uuid;
 
 impl App {

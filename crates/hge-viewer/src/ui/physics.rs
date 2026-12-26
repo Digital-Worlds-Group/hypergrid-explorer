@@ -100,22 +100,12 @@ pub fn show(ctx: &egui::Context, p: &Palette, world: &mut World, st: &mut State,
             footer.add_enabled_ui(!busy, |ui| {
                 ui.horizontal(|ui| {
                     let size = Vec2::new((ui.available_width() - 16.0) / 3.0, 30.0);
-                    if widgets::action_button_if(
-                        ui,
-                        p,
-                        "copy-filled",
-                        hge_i18n::tr!("common-save-as"),
-                        ActionKind::Flat,
-                        size,
-                        copy,
-                    )
-                    .clicked()
+                    if widgets::action_button_if(ui, p, "copy-filled", hge_i18n::tr!("common-save-as"), ActionKind::Flat, size, copy)
+                        .clicked()
                     {
                         st.copy_name = Some(draft.item.name.clone());
                     }
-                    if widgets::action_button_if(ui, p, "restore", hge_i18n::tr!("common-cancel"), ActionKind::Flat, size, true)
-                        .clicked()
-                    {
+                    if widgets::action_button_if(ui, p, "restore", hge_i18n::tr!("common-cancel"), ActionKind::Flat, size, true).clicked() {
                         revert = true;
                         close = true;
                     }
@@ -373,10 +363,7 @@ mod tests {
             );
         }
         assert!(shown.iter().any(|t| t == hge_i18n::tr!("physics-max-effect")), "first tab open");
-        assert!(
-            !shown.iter().any(|t| t == hge_i18n::tr!("physics-breast-mass")),
-            "advanced closed"
-        );
+        assert!(!shown.iter().any(|t| t == hge_i18n::tr!("physics-breast-mass")), "advanced closed");
         assert_eq!(state.draft.as_ref().expect("draft").edited.params, original);
         // the advanced tab instead
         state.group = Some(6);

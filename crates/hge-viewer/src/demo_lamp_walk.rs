@@ -36,13 +36,13 @@
 //! from behind the lamps, at the wall. HGE_DEMO_CAM replaces it.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::ObjectUpdate;
 use hge_prim::extra::LightImageParams;
 use hge_prim::params::{LL_PCODE_PATH_CIRCLE, LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_CIRCLE_HALF, LL_PCODE_PROFILE_SQUARE};
 use hge_prim::te::BLANK_TEXTURE;
 use hge_prim::{ExtraParams, LightParams};
-use glam::{Quat, Vec3};
 
 const FIRST_ID: u32 = 85_600;
 /// The wall: along the walk, its thickness and its height (m), and how far

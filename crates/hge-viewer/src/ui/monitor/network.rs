@@ -9,9 +9,9 @@ use super::snapshot::{HISTORY, Snapshot};
 use super::{Monitor, fmt};
 use crate::theme::Palette;
 use crate::ui::widgets;
+use egui::{Sense, vec2};
 use hge_i18n::tr;
 use hge_net::probe::{HTTP_KINDS, HttpKind};
-use egui::{Sense, vec2};
 
 fn kind_name(k: HttpKind) -> &'static str {
     match k {

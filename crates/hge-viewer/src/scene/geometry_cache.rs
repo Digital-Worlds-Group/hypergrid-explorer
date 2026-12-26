@@ -445,8 +445,8 @@ impl super::Scene {
 mod tests {
     use super::*;
     use crate::scene::{AvatarLibrary, GeomState, Scene};
-    use hge_render::MeshAlloc;
     use glam::Vec3;
+    use hge_render::MeshAlloc;
     use std::sync::Arc;
 
     fn key(hash: u64) -> GeomKey {

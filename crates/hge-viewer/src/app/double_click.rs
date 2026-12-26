@@ -72,10 +72,8 @@ impl App {
             crate::world::rlva::DoubleClickRlva::Ignored => return,
             crate::world::rlva::DoubleClickRlva::Blocked => {
                 if action != DoubleClick::Nothing {
-                    self.world.system_notice(
-                        hge_i18n::tr!("rlva-blocked-autopilot"),
-                        crate::world::notice_topics::Topic::Warning,
-                    );
+                    self.world
+                        .system_notice(hge_i18n::tr!("rlva-blocked-autopilot"), crate::world::notice_topics::Topic::Warning);
                 }
                 return;
             }

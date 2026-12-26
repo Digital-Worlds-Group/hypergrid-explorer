@@ -129,10 +129,7 @@ fn full_body(ui: &mut egui::Ui, p: &Palette, yaw: f32) -> Option<Action> {
             });
         }
         let nearest = ui
-            .add_sized(
-                vec2(width, row),
-                egui::Button::new(hge_i18n::tr!("avatar-align-nearest-cardinal")),
-            )
+            .add_sized(vec2(width, row), egui::Button::new(hge_i18n::tr!("avatar-align-nearest-cardinal")))
             .on_hover_text(hge_i18n::tr!("avatar-align-nearest-cardinal-tip"));
         if nearest.clicked() {
             action = Some(Action::NearestCardinal);

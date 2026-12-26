@@ -24,9 +24,9 @@ use super::{Case, Cmd, Ctx, Make, Prim, SEAT_NAME, Step, Who, World};
 use crate::build::FLAGS_CREATE_SELECTED;
 use crate::ui::context::flags::OBJECT_YOU_OWNER;
 use crate::world::land::BuildRight;
+use glam::{Quat, Vec3};
 use hge_net::build::{BuildCmd, NewPrim, TransformUpdate, derez};
 use hge_net::{NetCommand, TouchSurface};
-use glam::{Quat, Vec3};
 use std::time::Duration;
 use uuid::Uuid;
 

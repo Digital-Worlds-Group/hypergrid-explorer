@@ -1335,11 +1335,7 @@ pub(super) fn settings(
                                 "clipboard-text-filled",
                                 hge_i18n::tr!("build-layout-export-notecard"),
                             ),
-                            (
-                                notecards::Mode::Load,
-                                "folder-filled",
-                                hge_i18n::tr!("build-layout-load-notecard"),
-                            ),
+                            (notecards::Mode::Load, "folder-filled", hge_i18n::tr!("build-layout-load-notecard")),
                         ] {
                             if widgets::action_button(ui, p, icon, text, widgets::ActionKind::Flat, Vec2::new(ui.available_width(), 28.0))
                                 .clicked()

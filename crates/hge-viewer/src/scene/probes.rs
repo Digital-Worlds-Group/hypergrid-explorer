@@ -50,8 +50,8 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use hge_render::{CapturePass, ProbeCapture, ProbeFrame, ProbeGpu};
 use glam::{IVec3, Mat4, Vec3};
+use hge_render::{CapturePass, ProbeCapture, ProbeFrame, ProbeGpu};
 use uuid::Uuid;
 
 use super::{ObjGpu, Scene};

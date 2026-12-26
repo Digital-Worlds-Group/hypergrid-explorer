@@ -6,10 +6,10 @@
 //! range on the sun's side.
 
 use super::{HANDLE, floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 /// The sculpt map's id, one for each size of the map.

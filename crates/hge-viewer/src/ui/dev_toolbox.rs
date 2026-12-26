@@ -8,8 +8,8 @@ use crate::dev_toolbox::Target;
 use crate::dev_toolbox::tools::{self, Group, Kind, Layout};
 use crate::theme::Palette;
 use crate::ui::{menu, widgets};
-use hge_i18n::tr;
 use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2};
+use hge_i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 

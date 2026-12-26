@@ -14,8 +14,8 @@
 //! LLViewerParcelOverlay::isSoundLocal (indra/newview, originally LGPL 2.1).
 
 use super::World;
-use hge_net::parcel_flags;
 use glam::Vec3;
+use hge_net::parcel_flags;
 
 /// PARCEL_SOUND_LOCAL in the simulator's byte-per-cell ParcelOverlay.
 const SOUND_LOCAL: u8 = 0x20;

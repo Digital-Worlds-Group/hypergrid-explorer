@@ -3046,10 +3046,7 @@ fn a_group_conversation_opens_the_group_actions() {
     let texts = h.right_click(group.center());
     let activate = hge_i18n::tr!("ui-chat-menu-activate-group");
     let call = hge_i18n::tr!("common-voice-call");
-    assert!(
-        shown(&texts, hge_i18n::tr!("ui-chat-close-conversation"))
-            || shown(&texts, hge_i18n::tr!("ui-chat-close-conversation-leave"))
-    );
+    assert!(shown(&texts, hge_i18n::tr!("ui-chat-close-conversation")) || shown(&texts, hge_i18n::tr!("ui-chat-close-conversation-leave")));
     for label in [
         call,
         hge_i18n::tr!("common-view-conversation-history"),

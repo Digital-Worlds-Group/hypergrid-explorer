@@ -35,12 +35,12 @@
 //! the nine tabs stay in Preferences › HGE.
 
 mod access;
-mod hge;
 mod covenant;
 mod dialogs;
 mod environment;
 mod experiences;
 pub(crate) mod files;
+mod hge;
 /// The FS:PP import of a CSV list, also the estate lists'.
 pub(crate) use access::import_csv;
 mod general;
@@ -57,10 +57,10 @@ mod sections;
 mod settings;
 mod sound;
 
-use hge::Page;
-pub(crate) use hge::band_image;
 pub(crate) use dialogs::{pick_row, settings_flags};
 pub(crate) use environment::day_hours;
+use hge::Page;
+pub(crate) use hge::band_image;
 pub(crate) use overview::day;
 
 use super::avatar_picker::AvatarPicker;
@@ -70,8 +70,8 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{AgentRights, PrimRoom, PrimUsage, modifiable_by_agent, owned_by_agent};
 use crate::world::land_stage::field;
-use hge_net::{GroupMembership, ParcelInfo, RegionHandle};
 use egui::{RichText, Vec2};
+use hge_net::{GroupMembership, ParcelInfo, RegionHandle};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use uuid::Uuid;
@@ -1267,11 +1267,7 @@ fn header(ui: &mut egui::Ui, p: &Palette, v: &View, parcel: &ParcelInfo, map: Op
                             ui,
                             p,
                             hge_i18n::tr!("common-objects"),
-                            &format!(
-                                "{} / {}",
-                                hge_i18n::integer(usage.used as i64),
-                                hge_i18n::integer(usage.max as i64)
-                            ),
+                            &format!("{} / {}", hge_i18n::integer(usage.used as i64), hge_i18n::integer(usage.max as i64)),
                         );
                         widgets::divider(ui, p);
                         widgets::stat(
@@ -1311,11 +1307,7 @@ fn header(ui: &mut egui::Ui, p: &Palette, v: &View, parcel: &ParcelInfo, map: Op
 /// "No parcel selected." (no_selection_text) while waiting.
 fn no_selection(ui: &mut egui::Ui, p: &Palette) {
     ui.add_space(8.0);
-    ui.label(
-        RichText::new(hge_i18n::tr!("common-no-parcel-selected"))
-            .size(12.0)
-            .color(p.muted),
-    );
+    ui.label(RichText::new(hge_i18n::tr!("common-no-parcel-selected")).size(12.0).color(p.muted));
 }
 
 /// The label of a row, in the left column.

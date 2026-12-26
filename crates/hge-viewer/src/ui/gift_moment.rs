@@ -23,10 +23,10 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::names::NameScope;
 use crate::world::notifications::{Data, Notifications, Response};
-use hge_render::ui_moment::{self, Moment};
-use hge_render::ui_pulse::Wave;
 use egui::{Align2, Color32, Pos2, Rect, Vec2, pos2, vec2};
 use glam::Vec3;
+use hge_render::ui_moment::{self, Moment};
+use hge_render::ui_pulse::Wave;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

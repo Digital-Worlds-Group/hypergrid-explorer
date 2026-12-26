@@ -36,9 +36,9 @@ use crate::ui::places::drag::PlaceDrag;
 use crate::ui::widgets::{self, ActionKind};
 use crate::world::World;
 use crate::world::inventory::actions::{COPY, TRANSFER};
+use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::groups::{NoticeSummary, powers};
-use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use std::collections::BTreeSet;
 use uuid::Uuid;
 
@@ -375,13 +375,7 @@ fn list(st: &mut GroupWindow, ui: &mut egui::Ui, c: &mut Ctx, v: &View, actions:
             0.0
         };
         let w = ui.available_width() - new_width - 32.0;
-        widgets::search_field(
-            ui,
-            p,
-            &mut st.notices.search,
-            hge_i18n::tr!("ui-group-notices-search"),
-            w.max(80.0),
-        );
+        widgets::search_field(ui, p, &mut st.notices.search, hge_i18n::tr!("ui-group-notices-search"), w.max(80.0));
         if send
             && widgets::action_button(
                 ui,
@@ -749,9 +743,7 @@ fn compose(st: &mut GroupWindow, ui: &mut egui::Ui, c: &mut Ctx, v: &View, actio
                     if widgets::action_button_if(ui, p, "send-filled", &label, ActionKind::Primary, Vec2::new(0.0, 28.0), ready).clicked() {
                         send = true;
                     }
-                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0))
-                        .clicked()
-                    {
+                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 28.0)).clicked() {
                         cancel = true;
                     }
                 });
@@ -835,13 +827,7 @@ fn copy_menu(
             }
         }
         // the menu stays open: other groups are then ticked by hand
-        if crate::ui::menu::item_stays(
-            ui,
-            p,
-            "deselect",
-            hge_i18n::tr!("ui-group-notices-copy-clear"),
-            !ticked.is_empty(),
-        ) {
+        if crate::ui::menu::item_stays(ui, p, "deselect", hge_i18n::tr!("ui-group-notices-copy-clear"), !ticked.is_empty()) {
             ticked.clear();
         }
         let needle = filter.trim().to_lowercase();
@@ -904,8 +890,8 @@ mod attachment_drag_tests {
     use super::*;
     use crate::ui::places::drag::{PlaceDrag, Target};
     use crate::world::inventory::actions::{COPY, TRANSFER};
-    use hge_net::inventory::InvItem;
     use egui::{Event, PointerButton, Pos2, RawInput, Rect, Sense, Vec2};
+    use hge_net::inventory::InvItem;
     use std::sync::Arc;
 
     fn drop_place_drag(world: &World, payload: PlaceDrag) -> Compose {

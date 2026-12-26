@@ -390,14 +390,9 @@ impl ControlsUi {
                 small.show(ctx, p, camera, |ui| small_camera(ui, p, view, &mut out));
             } else if *camera {
                 let size = Vec2::new(controls_width(ctx, view, true), 210.0);
-                Floater::new(
-                    CLASSIC_CAMERA,
-                    hge_i18n::tr!("controls-camera-title"),
-                    Pos2::new(60.0, 160.0),
-                    size,
-                )
-                .auto_height()
-                .show(ctx, p, camera, |ui| classic_camera(ui, p, view, &mut self.naming, &mut out));
+                Floater::new(CLASSIC_CAMERA, hge_i18n::tr!("controls-camera-title"), Pos2::new(60.0, 160.0), size)
+                    .auto_height()
+                    .show(ctx, p, camera, |ui| classic_camera(ui, p, view, &mut self.naming, &mut out));
             }
             if *movement {
                 let size = Vec2::new(230.0, 140.0);

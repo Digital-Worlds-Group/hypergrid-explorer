@@ -19,8 +19,8 @@ use super::widgets::{self, Floater};
 use crate::gestures::{Manager, keys};
 use crate::theme::Palette;
 use crate::world::inventory::{Inventory, actions as rules};
-use hge_assets::gesture::Gesture;
 use egui::{RichText, Vec2};
+use hge_assets::gesture::Gesture;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
@@ -349,13 +349,7 @@ pub fn show(
                             out.push(Action::Refresh);
                         }
                     });
-                    if widgets::icon_button(
-                        ui,
-                        p,
-                        "circle-plus-filled",
-                        hge_i18n::tr!("ui-inventory-context-new-gesture"),
-                        true,
-                    ) {
+                    if widgets::icon_button(ui, p, "circle-plus-filled", hge_i18n::tr!("ui-inventory-context-new-gesture"), true) {
                         out.push(Action::Create);
                     }
                     let activate = state.selected.iter().any(|id| !manager.active.contains(id));

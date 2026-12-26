@@ -247,19 +247,7 @@ pub(super) fn body(
             hge_i18n::tr!("ao-swim-required")
         };
         let warn = !ready && !catalog.loading && !catalog.failed;
-        if tile(
-            ui,
-            p,
-            "swimming",
-            hge_i18n::tr!("ao-tile-swimming"),
-            tip,
-            shown,
-            ready,
-            warn,
-            size,
-        )
-        .clicked()
-        {
+        if tile(ui, p, "swimming", hge_i18n::tr!("ao-tile-swimming"), tip, shown, ready, warn, size).clicked() {
             prefs.set_water_mode(false, !shown, ready);
         }
         let walking = prefs.water_walk;

@@ -33,10 +33,10 @@
 //! indra/newview/llteleporthistory.cpp, llteleporthistorystorage.cpp,
 //! llpanelteleporthistory.cpp, originally LGPL 2.1).
 
-use hge_llsd::Llsd;
-use hge_net::RegionHandle;
 use crossbeam_channel::{Receiver, TryRecvError};
 use glam::{DVec3, Vec3};
+use hge_llsd::Llsd;
+use hge_net::RegionHandle;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

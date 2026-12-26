@@ -264,12 +264,7 @@ pub fn confirm(ctx: &egui::Context, p: &Palette, pending: &mut std::collections:
     let mut answer = None;
     super::super::widgets::Modal::new(egui::Id::unique("task_inventory_transfer")).show(ctx, |ui| {
         ui.set_max_width(380.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("task-transfer-title"))
-                .size(15.0)
-                .strong()
-                .color(p.ink),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("task-transfer-title")).size(15.0).strong().color(p.ink));
         ui.add_space(8.0);
         if let [request] = &transfer.requests[..] {
             ui.label(RichText::new(&request.item.name).strong().color(p.ink));

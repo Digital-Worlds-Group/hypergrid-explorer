@@ -7,10 +7,10 @@
 //! across it; the stochastic method's grain should look the same in every
 //! anti-aliasing mode.
 use super::{HANDLE, height, prim, shape};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::params::*;
 use hge_prim::{ExtraParams, TextureEntry};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

@@ -212,11 +212,7 @@ pub fn seed_interface(inv: &mut Inventory, owner: Uuid, mode: &str) -> Uuid {
         catalog.invalidate();
         catalog.refresh(inv);
     }
-    let original = inv
-        .items
-        .values()
-        .find(|a| a.name == "HGE Stand A" && a.asset_type == 20)
-        .cloned();
+    let original = inv.items.values().find(|a| a.name == "HGE Stand A" && a.asset_type == 20).cloned();
     if let Some(original) = original {
         for (index, letter) in ['C', 'D', 'E', 'F'].into_iter().enumerate() {
             let mut item = original.clone();
@@ -390,8 +386,8 @@ fn seed_options(inv: &mut Inventory, owner: Uuid, swimming: bool) -> Uuid {
 }
 
 pub fn assets(scene: &mut crate::scene::Scene) {
-    use hge_assets::anim::{JointMotion, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, RotKey};
     let rig = scene.avatar_lib.rig.clone();
     for state in State::ALL.into_iter().filter(|s| *s != State::Always) {
         let a = if matches!(state, State::Sitting | State::GroundSit) {

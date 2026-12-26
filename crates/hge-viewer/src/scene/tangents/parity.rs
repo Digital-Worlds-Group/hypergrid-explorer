@@ -2,8 +2,8 @@
 //! first occurrence order and the mapping back to the original weights.
 
 use super::{Layout, Vertex, frames, generate, reference::reference};
-use hge_assets::MeshFace;
 use glam::{Mat4, Vec3};
+use hge_assets::MeshFace;
 
 /// Both solvers against the library, on every face: the fast one, which
 /// most faces never leave, and the general one that takes the others.

@@ -139,13 +139,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: 
             });
         }
     });
-    value_row(
-        ui,
-        p,
-        hge_i18n::tr!("build-mesh-lod"),
-        hge_i18n::tr!("build-mesh-triangles"),
-        false,
-    );
+    value_row(ui, p, hge_i18n::tr!("build-mesh-lod"), hge_i18n::tr!("build-mesh-triangles"), false);
     for (i, name) in levels.iter().enumerate() {
         let lod = 3 - i;
         let value = info.triangles[lod]

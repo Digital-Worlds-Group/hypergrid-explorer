@@ -42,8 +42,8 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::place_details::Source;
 use crate::world::worldmap::{SIM_ACCESS_NONE, SimInfo, Track, access_label, location_label, teleport_command};
-use hge_net::{NetCommand, map_item};
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2, pos2, vec2};
+use hge_net::{NetCommand, map_item};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

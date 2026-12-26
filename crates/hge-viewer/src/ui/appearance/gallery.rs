@@ -27,8 +27,8 @@ use crate::{
     ui::{menu, widgets},
     world::{World, inventory::Inventory, names::AvatarNames},
 };
-use hge_net::outfits::categories::Update;
 use egui::RichText;
+use hge_net::outfits::categories::Update;
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -403,13 +403,7 @@ fn menu_body(ui: &mut egui::Ui, p: &Palette, world: &World, st: &mut AppearanceU
         copy_list(ui.ctx(), world, st, id);
     }
     if let Some(enabled) = rules.delete
-        && menu::item_if(
-            ui,
-            p,
-            "trash-filled",
-            hge_i18n::tr!("ui-appearance-gallery-delete-outfit"),
-            enabled,
-        )
+        && menu::item_if(ui, p, "trash-filled", hge_i18n::tr!("ui-appearance-gallery-delete-outfit"), enabled)
     {
         st.gallery.confirm = Some((id, true));
     }

@@ -25,8 +25,8 @@
 //! the classic window's. The object owners of LLPanelLandObjects
 //! (`owners_card`) are drawn in Manage › Objects.
 
-use super::hge::{Pictures, Size, semibold};
 use super::dialogs::Confirm;
+use super::hge::{Pictures, Size, semibold};
 use super::manage::{card_begin, card_end, missing_power};
 use super::overview::{FOOT_H, GAP, card, foot_face, inside};
 use super::{Dialog, LandUi, PickFor, View};
@@ -36,8 +36,8 @@ use crate::ui::widgets;
 use crate::world::World;
 use crate::world::land::{OwnerList, add_entry, powers};
 use crate::world::names::NameScope;
-use hge_net::land::{AL_ACCESS, AL_BAN, AccessEntry, ObjectOwner, PARCEL_MAX_ACCESS_LIST};
 use egui::{Rect, RichText, Sense, Vec2, pos2, vec2};
+use hge_net::land::{AL_ACCESS, AL_BAN, AccessEntry, ObjectOwner, PARCEL_MAX_ACCESS_LIST};
 use uuid::Uuid;
 
 /// The time an entry has left, "4 h" or "24 min"; None for always.
@@ -1087,11 +1087,7 @@ fn row(
     // how long it lasts: a chip, red for a ban for good, amber when it ends
     let mut text_right = x_rect.left() - 8.0;
     let chip = match shown.left {
-        Some(l) => Some((
-            "clock-filled",
-            hge_i18n::tr!("ui-land-people-left", left = l.to_owned()),
-            p.amber,
-        )),
+        Some(l) => Some(("clock-filled", hge_i18n::tr!("ui-land-people-left", left = l.to_owned()), p.amber)),
         None if ban => Some(("ban", hge_i18n::tr!("ui-land-p-permanent").to_owned(), p.danger)),
         None => None,
     };
@@ -1318,11 +1314,7 @@ pub(super) fn owners_card(
     match &owners {
         OwnerList::Idle => {
             ui2.add_space(6.0);
-            ui2.label(
-                RichText::new(hge_i18n::tr!("ui-land-people-owners-idle"))
-                    .size(12.0)
-                    .color(p.muted),
-            );
+            ui2.label(RichText::new(hge_i18n::tr!("ui-land-people-owners-idle")).size(12.0).color(p.muted));
         }
         OwnerList::Searching => {
             ui2.add_space(6.0);

@@ -42,10 +42,7 @@ impl Recovery {
 impl App {
     pub(super) fn follow_window(&mut self, ctx: &egui::Context, p: &crate::theme::Palette) {
         let Some(id) = self.world.following_avatar else { return };
-        let name = self
-            .world
-            .person_name(&id)
-            .unwrap_or_else(|| hge_i18n::tr!("common-follow").into());
+        let name = self.world.person_name(&id).unwrap_or_else(|| hge_i18n::tr!("common-follow").into());
         // The same landing as the recovery below: direct teleport must be
         // allowed there for the switch to mean anything.
         let teleport_allowed = autopilot::avatar_target(&self.world, id, self.pelvis_to_foot() * 2.0)

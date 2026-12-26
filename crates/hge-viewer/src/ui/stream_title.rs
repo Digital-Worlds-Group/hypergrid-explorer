@@ -274,11 +274,7 @@ impl StreamTitleUi {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 if order.is_empty() {
                     ui.add_space(8.0);
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("stream-title-history-empty"))
-                            .size(12.5)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("stream-title-history-empty")).size(12.5).color(p.muted));
                 }
                 let radius = ui.visuals().window_corner_radius;
                 for played in titles.history().iter().rev() {

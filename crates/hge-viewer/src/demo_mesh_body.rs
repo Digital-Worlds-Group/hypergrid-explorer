@@ -26,8 +26,8 @@
 
 use super::*;
 use crate::scene::avatar::AvatarLibrary;
-use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 use glam::Mat4;
+use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 
 pub const MESH: Uuid = Uuid::from_u128(0xD0D0_B0D1_0000_0000_0000_0000_0000_0001);
 /// The body's id; its lamps and the roof's boards take the next ones.

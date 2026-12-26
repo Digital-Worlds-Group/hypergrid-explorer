@@ -18,8 +18,8 @@ use super::{Dialog, LandUi, View};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::powers;
-use hge_net::land::{AL_ALLOW_EXPERIENCE, AL_BLOCK_EXPERIENCE, PARCEL_MAX_EXPERIENCE_LIST};
 use egui::{RichText, Vec2};
+use hge_net::land::{AL_ALLOW_EXPERIENCE, AL_BLOCK_EXPERIENCE, PARCEL_MAX_EXPERIENCE_LIST};
 use uuid::Uuid;
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, world: &mut World) {

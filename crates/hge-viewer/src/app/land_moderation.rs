@@ -368,11 +368,7 @@ fn estate_question(
                 "estate_home_confirm",
                 hge_i18n::tr!("ui-context-estate-teleport-home"),
                 &[question.as_str(), hge_i18n::tr!("ui-context-estate-teleport-home-detail")],
-                &[(
-                    "home-filled",
-                    hge_i18n::tr!("ui-context-estate-teleport-home"),
-                    ActionKind::Primary,
-                )],
+                &[("home-filled", hge_i18n::tr!("ui-context-estate-teleport-home"), ActionKind::Primary)],
             )
         }
         EstateAct::Ban => {

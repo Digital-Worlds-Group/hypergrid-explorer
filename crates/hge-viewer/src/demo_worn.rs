@@ -96,19 +96,17 @@ pub fn temporary() -> Vec<ObjectUpdate> {
 /// The temporary attachment in the demo's AttachmentResources answer, which
 /// names it, when `HGE_DEMO_WORN=temporary`.
 pub fn temporary_resources() -> Option<hge_net::land::ScriptAttachment> {
-    matches!(std::env::var("HGE_DEMO_WORN").as_deref(), Ok("temporary" | "temporary-outfit")).then(|| {
-        hge_net::land::ScriptAttachment {
-            location: "Left Hand".into(),
-            objects: vec![hge_net::land::ScriptObject {
-                id: temporary()[0].full_id,
-                name: hge_i18n::tr!("demo-worn-temporary-name").into(),
-                owner: DEMO_AGENT,
-                group_owned: false,
-                memory: 64 * 1024,
-                urls: 0,
-                location: None,
-            }],
-        }
+    matches!(std::env::var("HGE_DEMO_WORN").as_deref(), Ok("temporary" | "temporary-outfit")).then(|| hge_net::land::ScriptAttachment {
+        location: "Left Hand".into(),
+        objects: vec![hge_net::land::ScriptObject {
+            id: temporary()[0].full_id,
+            name: hge_i18n::tr!("demo-worn-temporary-name").into(),
+            owner: DEMO_AGENT,
+            group_owned: false,
+            memory: 64 * 1024,
+            urls: 0,
+            location: None,
+        }],
     })
 }
 
@@ -251,15 +249,7 @@ pub fn seed_library(world: &mut crate::world::World) {
     inv.add_items(vec![
         everyone(demo_item(LIBRARY[0], root, owner, hge_i18n::tr!("demo-library-hat"), 6, 6, 2)),
         everyone(demo_item(LIBRARY[1], root, owner, hge_i18n::tr!("demo-library-shirt"), 5, 18, 4)),
-        everyone(demo_item(
-            LIBRARY[2],
-            root,
-            owner,
-            hge_i18n::tr!("demo-library-shape"),
-            13,
-            18,
-            0,
-        )),
+        everyone(demo_item(LIBRARY[2], root, owner, hge_i18n::tr!("demo-library-shape"), 13, 18, 0)),
     ]);
 }
 

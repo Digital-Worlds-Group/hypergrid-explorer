@@ -95,8 +95,8 @@ pub fn reply(cmd: &NetCommand) -> Option<Vec<NetEvent>> {
 /// The stand-ins of two poses: the arms down (the stand's own arms, held),
 /// and the T-pose (the skeleton's rest: arms out).
 pub fn animations() -> Vec<(Uuid, hge_assets::Animation)> {
-    use hge_assets::anim::{JointMotion, RotKey};
     use glam::Quat;
+    use hge_assets::anim::{JointMotion, RotKey};
     let joint = |name: &str, rotation: Quat| JointMotion {
         joint_name: name.into(),
         priority: -1,

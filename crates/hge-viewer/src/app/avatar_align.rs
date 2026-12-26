@@ -187,8 +187,8 @@ impl App {
 mod tests {
     use super::*;
     use crate::{demo, scene::Scene, scene::avatar::AvatarLibrary};
-    use hge_net::NetEvent;
     use glam::{Quat, Vec3};
+    use hge_net::NetEvent;
     use std::sync::Arc;
 
     /// Our avatar seated on a seat turned 90° and tilted: after a turn it is

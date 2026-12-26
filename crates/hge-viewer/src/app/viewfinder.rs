@@ -23,8 +23,8 @@ use crate::settings::PhotoWindowStyle;
 use crate::snapshot::viewfinder::{self as vf, AfArea, Event, Phase, Subject};
 use crate::ui::snapshot::Action;
 use crate::ui::viewfinder::{CamMode, Dial, Frame, Keys, Out, Preset};
-use hge_render::Renderer;
 use egui::{Pos2, Rect, Vec2};
+use hge_render::Renderer;
 use std::time::Instant;
 use winit::keyboard::KeyCode;
 

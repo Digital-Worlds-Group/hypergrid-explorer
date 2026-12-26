@@ -22,8 +22,8 @@
 //! `scene/particles.rs` (`ParticleManager::set_preview`); Inject in
 //! `app/particle_editor.rs`.
 
-use hge_prim::particles::{self as ps, PartSysData};
 use glam::{Vec2, Vec3};
+use hge_prim::particles::{self as ps, PartSysData};
 use uuid::Uuid;
 
 /// Name of the injected script's inventory item (PARTICLE_SCRIPT_NAME).

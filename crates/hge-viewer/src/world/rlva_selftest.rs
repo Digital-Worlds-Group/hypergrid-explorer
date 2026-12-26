@@ -19,9 +19,9 @@
 //! real send boundary (`World::rlva_send_boundary`) is what is tested.
 use super::World;
 use super::rlva::Boundary;
+use glam::Vec3;
 use hge_net::build::BuildCmd;
 use hge_net::{ChatMessage, ChatSourceType, ChatType, NetCommand, NetEvent, RegionHandle};
-use glam::Vec3;
 use std::collections::{HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;

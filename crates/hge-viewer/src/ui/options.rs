@@ -37,8 +37,8 @@ pub use phototools::{PhotoLayer, PhotoState, Section as PhotoSection};
 mod saved_graphics;
 mod scale;
 
-pub(crate) use pages::hge::{Look, set_all as set_look};
 pub(crate) use pages::graphics::dlss_update_line;
+pub(crate) use pages::hge::{Look, set_all as set_look};
 pub use pages::privacy;
 pub(crate) use pages::sound::{ear_choice, noise_choice};
 pub(crate) use scale::keyboard as scale_keyboard;
@@ -49,9 +49,9 @@ use super::widgets::{Floater, keycap};
 use crate::settings::Settings;
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::UiUpper;
 use cx::{Counts, Cx, Mode};
 use egui::{Rect, RichText, Sense, Vec2, pos2, vec2};
+use hge_i18n::UiUpper;
 use std::collections::{HashMap, HashSet};
 
 /// The preferences' window (its layout is saved under this id).
@@ -916,11 +916,7 @@ impl OptionsUi {
     /// Nearby chat tab).
     pub fn open_auto_replies(&mut self) {
         self.open(Page::Chat, AWAY_AND_REPLIES_TAB);
-        self.reveal = Some((
-            Page::Chat,
-            AWAY_AND_REPLIES_TAB,
-            hge_i18n::tr!("ui-options-in-do-not-disturb-mode"),
-        ));
+        self.reveal = Some((Page::Chat, AWAY_AND_REPLIES_TAB, hge_i18n::tr!("ui-options-in-do-not-disturb-mode")));
     }
 
     /// Opens the Sound and voice page on one of its parts.
@@ -1639,15 +1635,7 @@ fn preset_label(s: &Settings) -> &'static str {
 /// list shows the last ones and says so, and the current choice is not
 /// called missing meanwhile.
 pub(super) fn device_combo(ui: &mut egui::Ui, id: &str, value: &mut String, devices: &[String], width: f32, listing: bool) -> (bool, bool) {
-    choice_combo(
-        ui,
-        id,
-        value,
-        devices,
-        width,
-        hge_i18n::tr!("ui-options-system-default"),
-        listing,
-    )
+    choice_combo(ui, id, value, devices, width, hge_i18n::tr!("ui-options-system-default"), listing)
 }
 
 /// `device_combo` whose empty choice reads `default_label`.

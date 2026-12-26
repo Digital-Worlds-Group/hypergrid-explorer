@@ -13,8 +13,8 @@
 //! Material ordering follows LLModelPreview::matchMaterialOrder
 //! (indra/newview/llmodelpreview.cpp); missing surfaces become NoGeometry.
 use super::{Live, protocol};
-use hge_assets::import_mesh::{Face, Scene};
 use glam::Vec3;
+use hge_assets::import_mesh::{Face, Scene};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashSet, VecDeque},

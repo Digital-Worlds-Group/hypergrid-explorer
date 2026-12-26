@@ -236,10 +236,7 @@ impl State {
             let pending = self.saving.is_some() || self.loading.is_some();
             let modal = widgets::Modal::new(egui::Id::unique("scene-menu-notecard-result")).show(ctx, |ui| {
                 ui.set_width(380.0);
-                crate::ui::widgets::dialog_text(
-                    ui,
-                    self.message.clone().unwrap_or_else(|| hge_i18n::tr!("common-loading").into()),
-                );
+                crate::ui::widgets::dialog_text(ui, self.message.clone().unwrap_or_else(|| hge_i18n::tr!("common-loading").into()));
                 if pending {
                     ctx.request_repaint_after(std::time::Duration::from_millis(100));
                 }

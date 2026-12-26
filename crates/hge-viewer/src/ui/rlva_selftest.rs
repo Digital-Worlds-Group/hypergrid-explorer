@@ -5,8 +5,8 @@
 use super::widgets::{self, ActionKind, action_button, action_button_if};
 use crate::theme::Palette;
 use crate::world::rlva_selftest::View;
-use hge_i18n::tr;
 use egui::{FontId, RichText, Vec2};
+use hge_i18n::tr;
 use std::time::{Duration, Instant};
 
 const COPIED_FOR: Duration = Duration::from_millis(1500);

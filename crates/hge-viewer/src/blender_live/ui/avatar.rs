@@ -12,11 +12,7 @@ pub(super) fn show(live: &mut Live, ui: &mut egui::Ui, p: &Palette) {
     card(
         ui,
         p,
-        Some((
-            "hanger-2-filled",
-            hge_i18n::tr!("fit-lab-section"),
-            hge_i18n::tr!("fit-lab-note"),
-        )),
+        Some(("hanger-2-filled", hge_i18n::tr!("fit-lab-section"), hge_i18n::tr!("fit-lab-note"))),
         |ui| super::super::fit_lab::section(&mut live.fit, ui, p, primary),
     );
     shape(live, ui, p);

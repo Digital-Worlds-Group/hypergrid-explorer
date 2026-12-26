@@ -28,9 +28,9 @@ use crate::build::particle_editor::{Blend, FLAGS, Params, Pattern, range};
 use crate::theme::Palette;
 use crate::ui::texture_picker::TexturePicker;
 use crate::ui::widgets::{self, ActionKind, Floater};
-use hge_prim::particles::{self as ps, PartSysData};
 use egui::{RichText, Vec2};
 use glam::Vec3;
+use hge_prim::particles::{self as ps, PartSysData};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

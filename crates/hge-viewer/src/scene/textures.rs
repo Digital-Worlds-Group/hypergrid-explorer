@@ -1107,8 +1107,7 @@ impl CacheRead {
     /// slot. Queue visible ones first in the FIFO batch, using the same
     /// priority as decodes. Keep special and JPEG-only requests in place.
     fn prioritize(reads: &mut [Self]) -> bool {
-        static ORDER: std::sync::LazyLock<String> =
-            std::sync::LazyLock::new(|| std::env::var("HGE_TEXTURE_BC7_ORDER").unwrap_or_default());
+        static ORDER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| std::env::var("HGE_TEXTURE_BC7_ORDER").unwrap_or_default());
         if reads.len() < 2 {
             return false;
         }
@@ -2000,8 +1999,7 @@ impl BakeSource {
 }
 
 fn legacy_bump_diagnostics() -> bool {
-    static ENABLED: std::sync::LazyLock<bool> =
-        std::sync::LazyLock::new(|| std::env::var("HGE_DEBUG_LEGACY_BUMP").is_ok_and(|v| v == "1"));
+    static ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("HGE_DEBUG_LEGACY_BUMP").is_ok_and(|v| v == "1"));
     *ENABLED
 }
 

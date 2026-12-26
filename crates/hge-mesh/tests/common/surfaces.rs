@@ -1,6 +1,6 @@
 //! Random faces for the tests of the tangents and of the memory.
-use hge_mesh::MeshFace;
 use glam::{Mat4, Quat, Vec3};
+use hge_mesh::MeshFace;
 
 /// A small generator of the xorshift family, enough to vary tests.
 pub struct Rng(pub u64);

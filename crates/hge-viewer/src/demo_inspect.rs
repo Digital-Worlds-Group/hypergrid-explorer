@@ -3,10 +3,10 @@
 //! residents, so that Inspect shows several body areas and creators.
 
 use super::{prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE};
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 /// One worn object: local id, attachment point, name, description, creator

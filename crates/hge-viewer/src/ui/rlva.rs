@@ -27,8 +27,8 @@ use crate::{
         },
     },
 };
-use hge_i18n::tr;
 use egui::{RichText, Vec2};
+use hge_i18n::tr;
 use uuid::Uuid;
 
 /// The Legacy Viewer's behaviours floater has the first three tabs; the locks

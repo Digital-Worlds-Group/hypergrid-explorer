@@ -774,13 +774,7 @@ pub fn note_asset(embedded: bool) -> Vec<u8> {
                 0,
                 crate::demo::TEX_SNAPSHOT,
             ),
-            (
-                8120,
-                hge_i18n::tr!("common-landmark"),
-                3,
-                3,
-                crate::demo::place::landmark_ids(1).1,
-            ),
+            (8120, hge_i18n::tr!("common-landmark"), 3, 3, crate::demo::place::landmark_ids(1).1),
             (8100, hge_i18n::tr!("common-demo-object"), 6, 6, Uuid::from_u128(18100)),
         ] {
             let position = text.chars().count();
@@ -808,9 +802,7 @@ pub fn note_asset(embedded: bool) -> Vec<u8> {
         }
         card.encode(&text).unwrap_or_default()
     } else {
-        hge_net::inventory::notecard::Notecard::default()
-            .encode(text)
-            .unwrap_or_default()
+        hge_net::inventory::notecard::Notecard::default().encode(text).unwrap_or_default()
     }
 }
 

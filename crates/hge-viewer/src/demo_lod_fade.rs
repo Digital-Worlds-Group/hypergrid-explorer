@@ -16,10 +16,10 @@
 //! other viewers. `HGE_DEMO_POS` moves the start, and the rows with it.
 
 use super::{height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 
 /// Local ids taken by `objects`: the two rows, then the trees.
 pub const COUNT: u32 = 8 + TREES.len() as u32;

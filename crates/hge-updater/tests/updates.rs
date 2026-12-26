@@ -722,11 +722,7 @@ fn media_pack_programs_stay_executable_without_setuid() {
             b"launcher",
             plain.unix_permissions(0o755),
         ),
-        (
-            "HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_libvlc.dll",
-            b"video",
-            plain,
-        ),
+        ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_libvlc.dll", b"video", plain),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_cef.dll", b"cef", plain),
         (
             "HGE-Media-Plugins-2-windows-x64/llplugin/chrome-sandbox",

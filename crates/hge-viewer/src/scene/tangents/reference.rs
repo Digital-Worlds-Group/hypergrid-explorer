@@ -17,8 +17,8 @@
 //! Slow, independent reference for byte-for-byte differential tests only.
 
 use super::Welded;
-use hge_render::{Vertex, pack_tangent};
 use glam::{Vec2, Vec3};
+use hge_render::{Vertex, pack_tangent};
 use std::collections::HashMap;
 
 /// One vertex's tangent in the face's frame, and its handedness (±1).

@@ -179,13 +179,13 @@ use crate::frame_par::{self, Grain};
 use crate::world::World;
 use crate::world::objects::{Object, ObjectStore};
 use crate::world::terrain::{self, CHUNK_CELLS, Composition};
+use avatar::AvatarLibrary;
+use glam::{Mat4, Quat, Vec3, Vec4};
 use hge_net::NetClient;
 use hge_prim::te::TextureFace;
 use hge_render::arena::MeshSpace;
 use hge_render::gpu_cull::{CullFace, CullObject, FACE_FIRST, GpuCullView, NO_OBJECT, avatar_state, object_flags};
 use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, OutlinePrims, Renderer, ShadowCaster, flags};
-use avatar::AvatarLibrary;
-use glam::{Mat4, Quat, Vec3, Vec4};
 use jobs::{AlphaKind, JobResult, Jobs};
 use meshes::{MaterialStreamer, MeshStreamer};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -2911,12 +2911,8 @@ impl Scene {
                 self.jobs.spawn_or(
                     move || {
                         let sim = hge_prim::flexible::Flexible::new(0, 1.0, Vec3::ZERO, Quat::IDENTITY);
-                        let mesh = hge_prim::volume::generate_flexible_volume(
-                            &params,
-                            detail,
-                            &sim.path(Vec3::ZERO, Quat::IDENTITY),
-                            Vec3::ONE,
-                        );
+                        let mesh =
+                            hge_prim::volume::generate_flexible_volume(&params, detail, &sim.path(Vec3::ZERO, Quat::IDENTITY), Vec3::ONE);
                         JobResult::geometry(key, jobs::volume_to_faces(&mesh), (1.0, 0.0), pool.as_deref())
                     },
                     failed,

@@ -30,8 +30,8 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::experience_log;
 use crate::world::experiences::Experiences;
-use hge_net::experience::ExperienceListKind;
 use egui::{RichText, Vec2};
+use hge_net::experience::ExperienceListKind;
 use uuid::Uuid;
 
 pub const WINDOW: &str = "experiences";

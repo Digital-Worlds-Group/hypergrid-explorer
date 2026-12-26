@@ -408,7 +408,13 @@ fn hero(ui: &egui::Ui, p: &Palette, logo: Option<&egui::TextureHandle>, rect: Re
         );
         left += side.x + 8.0;
     }
-    let name = line(&painter, "HyperGrid Explorer".to_owned(), name_size, rect.right() - pad - left, p.ink);
+    let name = line(
+        &painter,
+        "HyperGrid Explorer".to_owned(),
+        name_size,
+        rect.right() - pad - left,
+        p.ink,
+    );
     let at = egui::pos2(left, rect.top() + pad + (mark - name.size().y) / 2.0);
     painter.galley(at, name, p.ink);
     let (number, _) = version_parts(heading.offered.unwrap_or(heading.installed));
@@ -863,11 +869,7 @@ fn maintenance_summary(ui: &mut egui::Ui, p: &Palette, effects: hge_updater::Mai
         .size(12.0)
         .color(if effects.reset_settings { p.amber } else { p.muted }),
     );
-    ui.label(
-        RichText::new(hge_i18n::tr!("update-effects-restart"))
-            .size(11.0)
-            .color(p.muted_dim),
-    );
+    ui.label(RichText::new(hge_i18n::tr!("update-effects-restart")).size(11.0).color(p.muted_dim));
 }
 
 fn failure_text(kind: hge_updater::Failure) -> &'static str {

@@ -34,8 +34,8 @@ use crate::{
     ui::{menu, widgets},
     world::World,
 };
-use hge_net::inventory::InvItem;
 use egui::{RichText, Vec2};
+use hge_net::inventory::InvItem;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -97,11 +97,7 @@ pub(crate) fn worn_labels(world: &World) -> HashMap<Uuid, String> {
 }
 
 pub(crate) fn worn_labels_for(world: &World, worn: &HashSet<Uuid>) -> HashMap<Uuid, String> {
-    let mut labels: HashMap<_, _> = worn
-        .iter()
-        .copied()
-        .map(|id| (id, hge_i18n::tr!("common-worn").into()))
-        .collect();
+    let mut labels: HashMap<_, _> = worn.iter().copied().map(|id| (id, hge_i18n::tr!("common-worn").into())).collect();
     for (id, point) in world.worn_attachment_points() {
         let Some(label) = labels.get_mut(&id) else { continue };
         let name = world
@@ -584,10 +580,7 @@ pub(super) fn profile(ctx: &egui::Context, p: &Palette, world: &World, st: &mut 
         // excepted, the creator only when they also own the item or stand in
         // a region around; a hidden name opens no profile.
         let [owner, creator] = crate::ui::inventory::resident_scopes(item);
-        for (label, (id, scope)) in [
-            (hge_i18n::tr!("common-creator"), creator),
-            (hge_i18n::tr!("common-owner"), owner),
-        ] {
+        for (label, (id, scope)) in [(hge_i18n::tr!("common-creator"), creator), (hge_i18n::tr!("common-owner"), owner)] {
             ui.horizontal(|ui| {
                 ui.label(label);
                 if id.is_nil() {

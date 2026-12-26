@@ -27,12 +27,12 @@ use crate::ui::widgets::{self, ActionKind, hero};
 use crate::world::World;
 use crate::world::group_data::GroupData;
 use crate::world::names::NameScope;
+use egui::epaint::{Mesh, Vertex, WHITE_UV};
+use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::GroupMembership;
 use hge_net::groups::powers;
 use hge_net::search::GroupProfile;
-use egui::epaint::{Mesh, Vertex, WHITE_UV};
-use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Vec2};
 use uuid::Uuid;
 
 /// Height of the banner, the insignia's side and where it starts below the
@@ -375,12 +375,9 @@ pub fn header(ui: &mut egui::Ui, c: &mut Ctx, v: &View, env: &super::Env, tab: &
         if let Some(online) = v.online_count() {
             ui.label(small(" · ".into()));
             ui.label(
-                egui::RichText::new(hge_i18n::tr!(
-                    "ui-group-profile-online",
-                    shown = hge_i18n::integer(online as i64)
-                ))
-                .size(12.5)
-                .color(p.success),
+                egui::RichText::new(hge_i18n::tr!("ui-group-profile-online", shown = hge_i18n::integer(online as i64)))
+                    .size(12.5)
+                    .color(p.success),
             );
         }
     });
@@ -451,14 +448,7 @@ fn actions_row(
             context::request(acts.ctx(), CtxAction::LeaveGroup(v.id));
         }
         if v.can(powers::MEMBER_INVITE)
-            && secondary(
-                acts,
-                "user-plus",
-                hge_i18n::tr!("ui-group-profile-invite"),
-                ActionKind::Flat,
-                true,
-            )
-            .clicked()
+            && secondary(acts, "user-plus", hge_i18n::tr!("ui-group-profile-invite"), ActionKind::Flat, true).clicked()
         {
             *clicked = Some(Header::Invite);
         }
@@ -474,16 +464,7 @@ fn actions_row(
         if call.clicked() {
             actions.push(GroupAction::Call(v.id));
         }
-        if widgets::action_button(
-            acts,
-            p,
-            "messages-filled",
-            hge_i18n::tr!("common-chat"),
-            ActionKind::Primary,
-            size,
-        )
-        .clicked()
-        {
+        if widgets::action_button(acts, p, "messages-filled", hge_i18n::tr!("common-chat"), ActionKind::Primary, size).clicked() {
             context::request(acts.ctx(), CtxAction::GroupChat(v.id));
         }
     } else if let Some(g) = v.profile.filter(|g| g.open_enrollment) {

@@ -150,13 +150,7 @@ impl Editor {
             }
         });
         ui.horizontal(|ui| {
-            widgets::clearable_search_box(
-                ui,
-                p,
-                &mut self.search,
-                hge_i18n::tr!("toolbar-icon-search"),
-                ui.available_width(),
-            );
+            widgets::clearable_search_box(ui, p, &mut self.search, hge_i18n::tr!("toolbar-icon-search"), ui.available_width());
         });
         let filter = self.search.to_lowercase();
         let names: Vec<_> = self

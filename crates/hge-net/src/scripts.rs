@@ -168,11 +168,7 @@ pub async fn save(
             return Err(hge_i18n::tr!("script-save-failed").into());
         }
         let mut bytes = Vec::new();
-        while let Some(chunk) = response
-            .chunk()
-            .await
-            .map_err(|_| hge_i18n::tr!("script-save-failed").to_owned())?
-        {
+        while let Some(chunk) = response.chunk().await.map_err(|_| hge_i18n::tr!("script-save-failed").to_owned())? {
             if bytes.len() + chunk.len() > MAX_SOURCE {
                 return Err(hge_i18n::tr!("script-save-unconfirmed").into());
             }

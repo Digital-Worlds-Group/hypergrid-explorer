@@ -368,9 +368,7 @@ pub async fn send(endpoint: Endpoint, query: Query) -> Result<Reply, String> {
         bytes.extend_from_slice(&chunk);
     }
     super::recovered(&super::QUERY);
-    query
-        .decode(&bytes)
-        .ok_or_else(|| hge_i18n::tr!("bridge-request-response").into())
+    query.decode(&bytes).ok_or_else(|| hge_i18n::tr!("bridge-request-response").into())
 }
 
 #[cfg(test)]

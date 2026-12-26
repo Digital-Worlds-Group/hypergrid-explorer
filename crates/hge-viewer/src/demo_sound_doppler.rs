@@ -6,11 +6,11 @@
 //! same all the way.
 
 use super::{DEMO_AGENT, HANDLE, floor_at, prim, shape, te};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::{AttachedSound, TerseUpdate};
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use std::sync::OnceLock;
 use uuid::Uuid;
 

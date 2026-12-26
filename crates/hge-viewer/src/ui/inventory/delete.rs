@@ -152,12 +152,7 @@ pub(super) fn start_detach(
 ) {
     let from_world = std::mem::take(&mut st.detach_from_world);
     if !detach_allowed(inv, &ids, prefs, facts) {
-        detach_failed(
-            st,
-            actions,
-            from_world,
-            hge_i18n::tr!("ui-inventory-delete-detach-cannot").into(),
-        );
+        detach_failed(st, actions, from_world, hge_i18n::tr!("ui-inventory-delete-detach-cannot").into());
         return;
     }
     let worn = worn_in(inv, &ids, facts);

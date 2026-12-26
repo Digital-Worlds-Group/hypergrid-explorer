@@ -273,15 +273,8 @@ impl Editor {
                     size,
                 )
                 .clicked();
-                close = widgets::action_button(
-                    ui,
-                    p,
-                    "x",
-                    hge_i18n::text("poser-close-anyway"),
-                    widgets::ActionKind::Danger,
-                    size,
-                )
-                .clicked();
+                close =
+                    widgets::action_button(ui, p, "x", hge_i18n::text("poser-close-anyway"), widgets::ActionKind::Danger, size).clicked();
             });
         });
         if minimize || close {
@@ -609,8 +602,7 @@ impl Editor {
             });
         });
         crate::ui::widgets::search_text_edit(ui, p, &mut self.poser.storage.filter, |edit| {
-            edit.hint_text(hge_i18n::tr!("poser-library-search"))
-                .desired_width(f32::INFINITY)
+            edit.hint_text(hge_i18n::tr!("poser-library-search")).desired_width(f32::INFINITY)
         });
         let filter = self.poser.storage.filter.clone();
         let scroll_to = std::mem::take(&mut self.poser.storage.scroll_to_selected) || widgets::search_cleared(ui);
@@ -662,11 +654,7 @@ impl Editor {
         if let Some(path) = load {
             self.poser.storage.job = Some(storage::Job::Load(Some(path), LoadMode::All, self.poser.subject));
         }
-        ui.label(
-            egui::RichText::new(hge_i18n::text("poser-library-hint"))
-                .size(11.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::text("poser-library-hint")).size(11.5).color(p.muted));
     }
     /// The settings, grouped, over the joint panel (the gear of the title).
     fn pose_settings_ui(&mut self, ui: &mut egui::Ui, p: &Palette) {
@@ -721,11 +709,7 @@ impl Editor {
             ui.add(egui::DragValue::new(&mut self.poser.priority).range(0..=6));
         });
         ui.add_space(8.0);
-        ui.label(
-            egui::RichText::new(hge_i18n::text("poser-format-limits"))
-                .size(11.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::text("poser-format-limits")).size(11.5).color(p.muted));
     }
 }
 

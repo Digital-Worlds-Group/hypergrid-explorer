@@ -37,8 +37,8 @@ use crate::{
     theme::Palette,
     ui::{scripts::editing, widgets},
 };
-use hge_net::inventory::notecard::FIRST_EMBEDDED_CHAR;
 use egui::{Id, RichText};
+use hge_net::inventory::notecard::FIRST_EMBEDDED_CHAR;
 
 /// Width of the two text fields.
 const FIELD_WIDTH: f32 = 200.0;

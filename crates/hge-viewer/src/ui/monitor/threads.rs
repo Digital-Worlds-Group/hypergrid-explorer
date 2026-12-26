@@ -8,8 +8,8 @@ use super::model::Column;
 use super::snapshot::Snapshot;
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::{Rect, Sense, pos2, vec2};
+use hge_i18n::tr;
 
 /// What a group of threads does.
 fn role(group: &str) -> &'static str {

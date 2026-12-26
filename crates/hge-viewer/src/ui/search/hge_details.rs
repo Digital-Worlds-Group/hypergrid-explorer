@@ -20,8 +20,8 @@
 //! ClassifiedInfoReply), laid out the HGE way.
 
 use super::SearchAction;
-use super::hge::{linden, pill, sale_pill, started_pill};
 use super::details::{Btn, agent_link, field, muted, pane, rating, text_box, text_field};
+use super::hge::{linden, pill, sale_pill, started_pill};
 use crate::theme::Palette;
 use crate::ui::context::{self, CtxAction};
 use crate::ui::place_details::{self, Ctx};
@@ -30,10 +30,10 @@ use crate::world::names::NameScope;
 use crate::world::place_details::{Place, Source, Stage};
 use crate::world::profiles::{self, Online};
 use crate::world::search::{self, Key, Row, RowIcon, Tab, Value};
-use hge_i18n::UiUpper;
-use hge_net::profile::classified_flags;
 use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Vec2};
 use glam::DVec3;
+use hge_i18n::UiUpper;
+use hge_net::profile::classified_flags;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -403,12 +403,7 @@ fn place(ui: &mut egui::Ui, c: &mut Ctx, parcel: Uuid, tab: Tab, row: Option<&Ro
             };
             text_field(ui, p, hge_i18n::tr!("search-hge-price"), &price);
             if let Some(Value::Real(per_meter)) = row.values.get(3).filter(|_| !auction) {
-                text_field(
-                    ui,
-                    p,
-                    hge_i18n::tr!("search-hge-price-per-meter"),
-                    &hge_i18n::number(*per_meter, 2),
-                );
+                text_field(ui, p, hge_i18n::tr!("search-hge-price-per-meter"), &hge_i18n::number(*per_meter, 2));
             }
             if let Some(Value::Text(kind)) = row.values.first() {
                 text_field(ui, p, hge_i18n::tr!("common-type-2"), kind);
@@ -514,12 +509,7 @@ fn event(ui: &mut egui::Ui, c: &mut Ctx, id: u32, row_name: &str, row: Option<&R
         ui.add_space(4.0);
         let date = super::event_date_text(&e.date, start.unwrap_or_default(), crate::ui::bars::clock::zone());
         text_field(ui, p, hge_i18n::tr!("search-event-date"), &date);
-        text_field(
-            ui,
-            p,
-            hge_i18n::tr!("search-event-duration"),
-            &search::event_duration(e.duration),
-        );
+        text_field(ui, p, hge_i18n::tr!("search-event-duration"), &search::event_duration(e.duration));
         field(ui, p, hge_i18n::tr!("search-event-organizer"), |ui| agent_link(ui, c, e.creator));
         // "%s (%d, %d, %d)": the region and the position in it
         let (x, y) = c.world.map.local_xy(e.global.x.round(), e.global.y.round());

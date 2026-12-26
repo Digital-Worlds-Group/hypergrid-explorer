@@ -21,8 +21,8 @@
 use super::{OutgoingChat, chat_type_trigger, parse_channel};
 use crate::theme::Palette;
 use crate::ui::menu;
-use hge_net::ChatType;
 use egui::RichText;
+use hge_net::ChatType;
 
 /// Keep a 4-point gap and the 30-point selector inside the input row.
 pub(super) const RESERVED_WIDTH: f32 = 34.0;

@@ -18,8 +18,8 @@
 
 use super::App;
 use crate::world::{lookat, pointat};
-use hge_net::NetCommand;
 use glam::DVec3;
+use hge_net::NetCommand;
 use std::time::Instant;
 use uuid::Uuid;
 

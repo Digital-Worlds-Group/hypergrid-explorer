@@ -14,8 +14,8 @@
 
 use super::heights::{Cell, Kept};
 use crate::scene::{GpuGeom, textures::PreviewSource};
-use hge_render::far_objects::{FarModel, LOWEST, ModelVertex, SPAN};
 use glam::{Mat4, Vec2, Vec3};
+use hge_render::far_objects::{FarModel, LOWEST, ModelVertex, SPAN};
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::sync::Arc;

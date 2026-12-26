@@ -7,8 +7,8 @@ use crate::{
         portals::{HEIGHT, WIDTH},
     },
 };
-use hge_render::{DrawCmd, DrawRecord, MeshAlloc, PortalClip, Renderer, Vertex, types::flags};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::{DrawCmd, DrawRecord, MeshAlloc, PortalClip, Renderer, Vertex, types::flags};
 use std::collections::{HashMap, HashSet};
 mod clipping;
 

@@ -10,10 +10,10 @@
 //! Legacy Viewer has no such thing: its water has no waves to break.
 
 use super::water_shelter::ShelterBox;
+use glam::{Vec2, Vec3};
 use hge_render::WaterEvent;
 use hge_render::water_effects::WaterGround;
 use hge_render::water_sea::Sea;
-use glam::{Vec2, Vec3};
 
 /// How far from the camera waves crash (m), how many points at most, how
 /// far apart, and how often they are looked for again (s).

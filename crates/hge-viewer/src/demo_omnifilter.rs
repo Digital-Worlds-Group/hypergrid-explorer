@@ -8,8 +8,8 @@
 //! rule that took a message, and the editor's log lists them.
 
 use crate::omnifilter::{MatchType, Rule, RuleSet, Settings, Source};
-use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, InstantMessage, NetEvent};
 use uuid::Uuid;
 
 /// The frame the editor opens.

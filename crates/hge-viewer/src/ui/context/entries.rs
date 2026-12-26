@@ -279,23 +279,14 @@ fn object_menu(ui: &mut Builder, f: &Facts, key: ObjKey, id: Uuid, offset: Vec3,
     );
     ui.separator();
     ui.submenu("box", hge_i18n::tr!("common-object"), true, |ui| {
-        ui.item(
-            "info-circle-filled",
-            hge_i18n::tr!("common-profile"),
-            CtxAction::ObjectProfile(id),
-        );
+        ui.item("info-circle-filled", hge_i18n::tr!("common-profile"), CtxAction::ObjectProfile(id));
         ui.item("zoom-scan-filled", hge_i18n::tr!("ui-context-inspect-2"), CtxAction::Inspect(id));
         ui.item("code", hge_i18n::tr!("ui-context-script-information"), CtxAction::ScriptInfo(id));
         ui.item("box", hge_i18n::tr!("ui-context-object-information"), CtxAction::ObjectInfo(id));
         ui.separator();
         // two objects or more: a right click on a selected one keeps them;
         // one alone has nothing to link to
-        ui.item_if(
-            "link",
-            hge_i18n::tr!("ui-context-link"),
-            o.roots > 1 && o.link,
-            CtxAction::Link(id),
-        );
+        ui.item_if("link", hge_i18n::tr!("ui-context-link"), o.roots > 1 && o.link, CtxAction::Link(id));
         ui.item_if("unlink", hge_i18n::tr!("ui-context-unlink"), o.unlink, CtxAction::Unlink(id));
         ui.check(
             "cube-3d-sphere",
@@ -515,12 +506,7 @@ fn put_on_submenu(ui: &mut Builder, f: &Facts, id: Uuid) {
 /// one item or one per root, taken or copied.
 fn take_multiple_submenu(ui: &mut Builder, o: &super::ObjectFacts, id: Uuid) {
     ui.submenu("hand-grab", hge_i18n::tr!("ui-context-take-multiple"), true, |ui| {
-        ui.item_if(
-            "hand-grab",
-            hge_i18n::tr!("ui-context-take-combined"),
-            o.take,
-            CtxAction::Take(id),
-        );
+        ui.item_if("hand-grab", hge_i18n::tr!("ui-context-take-combined"), o.take, CtxAction::Take(id));
         ui.item_if(
             "copy-filled",
             hge_i18n::tr!("ui-context-take-copy-combined"),
@@ -598,12 +584,7 @@ fn attachment_self_menu(ui: &mut Builder, f: &Facts, key: ObjKey) {
         f.object.edit,
         CtxAction::EditPbr(f.object.id),
     );
-    ui.item_if(
-        "paperclip",
-        hge_i18n::tr!("common-detach"),
-        f.object.detach,
-        CtxAction::Detach(key),
-    );
+    ui.item_if("paperclip", hge_i18n::tr!("common-detach"), f.object.detach, CtxAction::Detach(key));
     // An HGE addition, in no Legacy menu: the confirmation that Delete
     // of a worn item asks in Inventory ("DeleteWornItems"), offered on the
     // worn object. It re-checks body parts, RLVa and the Trash move before
@@ -745,12 +726,7 @@ fn sound_block_items(ui: &mut Builder, f: &Facts, owner: Uuid) {
 /// People menus, which HGE keeps as they are).
 fn avatar_social_items(ui: &mut Builder, f: &Facts, id: Uuid) {
     let named = !f.name_hidden;
-    ui.item_if(
-        "user-filled",
-        hge_i18n::tr!("common-view-profile"),
-        named,
-        CtxAction::Profile(id),
-    );
+    ui.item_if("user-filled", hge_i18n::tr!("common-view-profile"), named, CtxAction::Profile(id));
     avatar_navigation(ui, f, id);
     ui.item_if(
         "user-plus",
@@ -815,11 +791,7 @@ fn avatar_groups(ui: &mut Builder, f: &Facts, id: Uuid, attachment: Option<Uuid>
         hge_i18n::tr!("common-look-toward-avatar"),
         CtxAction::LookAtAvatar(id),
     );
-    ui.item(
-        "zoom-in-filled",
-        hge_i18n::tr!("common-zoom-2"),
-        CtxAction::Zoom(point, Some(id)),
-    );
+    ui.item("zoom-in-filled", hge_i18n::tr!("common-zoom-2"), CtxAction::Zoom(point, Some(id)));
     ui.item_if(
         "coin-filled",
         hge_i18n::tr!("common-pay"),
@@ -844,11 +816,7 @@ fn avatar_groups(ui: &mut Builder, f: &Facts, id: Uuid, attachment: Option<Uuid>
                 hge_i18n::tr!("ui-context-script-information"),
                 CtxAction::ScriptInfo(object),
             );
-            ui.item(
-                "box",
-                hge_i18n::tr!("ui-context-object-information"),
-                CtxAction::ObjectInfo(object),
-            );
+            ui.item("box", hge_i18n::tr!("ui-context-object-information"), CtxAction::ObjectInfo(object));
             ui.separator();
             ui.item(
                 "refresh",
@@ -887,28 +855,19 @@ fn avatar_groups(ui: &mut Builder, f: &Facts, id: Uuid, attachment: Option<Uuid>
             CtxAction::RefreshAvatarTextures(id),
         );
     });
-    ui.submenu(
-        "info-circle-filled",
-        hge_i18n::tr!("ui-context-information-options"),
-        true,
-        |ui| {
-            ui.item_if(
-                "zoom-scan-filled",
-                hge_i18n::tr!("ui-context-inspect-avatar"),
-                f.worn,
-                CtxAction::InspectAvatar(id),
-            );
-            ui.item("code", hge_i18n::tr!("ui-context-script-information"), CtxAction::ScriptInfo(id));
-        },
-    );
+    ui.submenu("info-circle-filled", hge_i18n::tr!("ui-context-information-options"), true, |ui| {
+        ui.item_if(
+            "zoom-scan-filled",
+            hge_i18n::tr!("ui-context-inspect-avatar"),
+            f.worn,
+            CtxAction::InspectAvatar(id),
+        );
+        ui.item("code", hge_i18n::tr!("ui-context-script-information"), CtxAction::ScriptInfo(id));
+    });
     reload_avatar_item(ui, id);
     ui.submenu("restore", hge_i18n::tr!("ui-context-reset-options"), true, |ui| {
         reset_skeleton_items(ui, id);
-        ui.item(
-            "restore",
-            hge_i18n::tr!("ui-context-reset-mesh-lod-2"),
-            CtxAction::ResetMeshLod(id),
-        );
+        ui.item("restore", hge_i18n::tr!("ui-context-reset-mesh-lod-2"), CtxAction::ResetMeshLod(id));
     });
     ui.submenu("alert-triangle-filled", hge_i18n::tr!("ui-context-disturbance"), true, |ui| {
         ui.item(
@@ -989,11 +948,7 @@ fn avatar_admin(ui: &mut Builder, f: &Facts, id: Uuid) {
     }
     ui.submenu("crown-filled", hge_i18n::tr!("admin-menu"), true, |ui| {
         ui.item("logout", hge_i18n::tr!("admin-kick-menu"), CtxAction::GodKick(id, KICK_DEFAULT));
-        ui.item(
-            "snowflake",
-            hge_i18n::tr!("admin-freeze-menu"),
-            CtxAction::GodKick(id, KICK_FREEZE),
-        );
+        ui.item("snowflake", hge_i18n::tr!("admin-freeze-menu"), CtxAction::GodKick(id, KICK_FREEZE));
         ui.item(
             "sun-filled",
             hge_i18n::tr!("admin-unfreeze-menu"),
@@ -1236,11 +1191,7 @@ fn appearance_submenu(ui: &mut Builder, f: &Facts) {
         );
         ui.separator();
         reset_skeleton_items(ui, f.me);
-        ui.item(
-            "restore",
-            hge_i18n::tr!("ui-context-reset-mesh-lod"),
-            CtxAction::ResetMeshLod(f.me),
-        );
+        ui.item("restore", hge_i18n::tr!("ui-context-reset-mesh-lod"), CtxAction::ResetMeshLod(f.me));
         // Avatar › Avatar Health › "Force Appearance Update (Rebake)" in
         // Firestorm's menu bar, next to the resets here (Ctrl+Alt+R)
         ui.item("reload", hge_i18n::tr!("ui-context-rebake"), CtxAction::Rebake);
@@ -1330,12 +1281,7 @@ fn land_menu(ui: &mut Builder, f: &Facts, point: Vec3) {
         CtxAction::SitAt(point),
     );
     if f.seated {
-        ui.item_if(
-            "man-filled",
-            hge_i18n::tr!("common-stand-up"),
-            !f.stand_blocked,
-            CtxAction::StandUp,
-        );
+        ui.item_if("man-filled", hge_i18n::tr!("common-stand-up"), !f.stand_blocked, CtxAction::StandUp);
     }
     ui.item("zoom-in-filled", hge_i18n::tr!("common-zoom-2"), CtxAction::Zoom(point, None));
     ui.separator();
@@ -1347,11 +1293,7 @@ fn land_menu(ui: &mut Builder, f: &Facts, point: Vec3) {
         hge_i18n::tr!("ui-context-buy-this-land"),
         CtxAction::BuyLand(point),
     );
-    ui.item(
-        "ticket-filled",
-        hge_i18n::tr!("ui-context-buy-access"),
-        CtxAction::BuyPass(point),
-    );
+    ui.item("ticket-filled", hge_i18n::tr!("ui-context-buy-access"), CtxAction::BuyPass(point));
     ui.separator();
     ui.item_if("box", hge_i18n::tr!("common-build"), !f.build_blocked, CtxAction::Build);
     ui.item("mountain-filled", hge_i18n::tr!("ui-context-edit-land"), CtxAction::EditTerrain);
@@ -1443,11 +1385,7 @@ mod tests {
             facts.particle_sources[1].object_blocked = true;
             facts.particle_sources[2].owner_blocked = true;
             let entries = rows(world_menu(&target, &facts, Vec3::ZERO));
-            assert!(
-                !entries
-                    .iter()
-                    .any(|e| e.label == hge_i18n::tr!("ui-context-ignore-particle-owner"))
-            );
+            assert!(!entries.iter().any(|e| e.label == hge_i18n::tr!("ui-context-ignore-particle-owner")));
             let menu = entries
                 .iter()
                 .find(|e| e.label == hge_i18n::tr!("scene-particles-menu"))
@@ -1723,9 +1661,7 @@ mod tests {
                     moderated: voice,
                 });
                 let menu = world_menu(&target, &facts, Vec3::ZERO);
-                let group = menu
-                    .into_iter()
-                    .find(|e| e.label == hge_i18n::tr!("ui-context-moderation-options"));
+                let group = menu.into_iter().find(|e| e.label == hge_i18n::tr!("ui-context-moderation-options"));
                 assert_eq!(group.is_some(), land || voice.is_some());
                 let actions = rows(group.into_iter().collect());
                 assert_eq!(

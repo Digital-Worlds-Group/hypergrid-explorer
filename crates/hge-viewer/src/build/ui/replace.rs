@@ -152,11 +152,7 @@ pub fn panel(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut W
                         name = object_name(tool, world, job.target)
                     ),
                 );
-                text(
-                    ui,
-                    p,
-                    &hge_i18n::tr!("replace-source", name = object_name(tool, world, job.source)),
-                );
+                text(ui, p, &hge_i18n::tr!("replace-source", name = object_name(tool, world, job.source)));
                 ui.add_space(8.0);
                 let width = ui.available_width();
                 crate::ui::widgets::progress(ui, p, "replace_progress", job.progress(), width, &job.progress_text(), None);

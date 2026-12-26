@@ -23,8 +23,8 @@
 //! or stops crouching. On the ground it can be automatic: the ground-sit
 //! solver's change joins the height sent (`apply_ground_solve`), so every
 //! viewer sees the sit on the ground.
-use hge_net::{NetCommand, RegionHandle};
 use crossbeam_channel::{self as mpsc, Receiver, Sender};
+use hge_net::{NetCommand, RegionHandle};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

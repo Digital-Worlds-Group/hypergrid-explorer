@@ -11,10 +11,10 @@
 //! the two-word Arabic and Hebrew names among the last lines.
 
 use super::{HANDLE, IDLE_ANIM, floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use uuid::Uuid;
 
 /// One resident of the scenario.

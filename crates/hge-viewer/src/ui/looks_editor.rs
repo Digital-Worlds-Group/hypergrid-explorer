@@ -26,9 +26,9 @@ use crate::snapshot::Settings;
 use crate::snapshot::knobs::{self, Kind, Knob};
 use crate::snapshot::looks::{self, Entry, Layer, MAX_LAYERS, Tab, WorldLook};
 use crate::theme::Palette;
+use egui::{Align, Layout, Rect, RichText, Sense, UiBuilder, Vec2};
 use hge_i18n::UiUpper;
 use hge_render::looks::HgeSection;
-use egui::{Align, Layout, Rect, RichText, Sense, UiBuilder, Vec2};
 use std::collections::{HashMap, HashSet};
 
 /// The stack the editor changes, with the settings of its HGE looks:
@@ -895,12 +895,8 @@ impl LooksUi {
                 if drawn {
                     ui.label(RichText::new(format!("{} %", layer.strength)).size(11.5).color(p.muted));
                 } else {
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("photo-looks-not-in-360-tag"))
-                            .size(10.5)
-                            .color(p.warn),
-                    )
-                    .on_hover_text(hge_i18n::tr!("photo-looks-not-in-360"));
+                    ui.label(RichText::new(hge_i18n::tr!("photo-looks-not-in-360-tag")).size(10.5).color(p.warn))
+                        .on_hover_text(hge_i18n::tr!("photo-looks-not-in-360"));
                 }
                 // the name and family in what is left
                 let text = ui.available_rect_before_wrap();
@@ -1873,11 +1869,7 @@ mod tests {
 
     #[test]
     fn copies_of_a_look_have_their_own_keys() {
-        let stack = [
-            looks::Layer::new("Sepia"),
-            looks::Layer::new("hge:vhs"),
-            looks::Layer::new("Sepia"),
-        ];
+        let stack = [looks::Layer::new("Sepia"), looks::Layer::new("hge:vhs"), looks::Layer::new("Sepia")];
         let keys = keys_of(&stack);
         assert_eq!(keys[0], ("Sepia".to_owned(), 0));
         assert_eq!(keys[2], ("Sepia".to_owned(), 1), "the second Sepia is another card");

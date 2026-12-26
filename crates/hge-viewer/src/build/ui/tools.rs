@@ -36,8 +36,8 @@ use crate::build::shapes::{grass_species, shapes, tree_species};
 use crate::build::{BuildSettings, BuildTool, EditMode, FocusMode, GrabMode, Mods, Tool};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_net::build::land_action;
 use egui::{RichText, Vec2};
+use hge_net::build::land_action;
 
 /// "text status": the hint of the current tool (floater.string status_*).
 pub fn status_text(tool: &BuildTool, s: &BuildSettings, mods: Mods) -> &'static str {
@@ -95,12 +95,7 @@ pub fn focus_panel(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, mods: M
             tool.ui.requests.push(Request::ZoomFraction(v * 2.0));
         }
     });
-    if radio(
-        ui,
-        p,
-        shown == FocusMode::Orbit,
-        hge_i18n::tr!("build-ui-tools-orbit-camera-ctrl"),
-    ) {
+    if radio(ui, p, shown == FocusMode::Orbit, hge_i18n::tr!("build-ui-tools-orbit-camera-ctrl")) {
         tool.focus_mode = FocusMode::Orbit;
     }
     if radio(
@@ -367,14 +362,7 @@ fn create_options(ui: &mut egui::Ui, p: &Palette, s: &mut BuildSettings, legacy:
             kept = v;
         }
         if legacy {
-            if let Some(v) = check(
-                ui,
-                p,
-                s.copy_selection,
-                false,
-                hge_i18n::tr!("build-ui-tools-copy-selection"),
-                true,
-            ) {
+            if let Some(v) = check(ui, p, s.copy_selection, false, hge_i18n::tr!("build-ui-tools-copy-selection"), true) {
                 s.copy_selection = v;
             }
             ui.indent("copy_opts", |ui| {
@@ -394,14 +382,7 @@ fn create_options(ui: &mut egui::Ui, p: &Palette, s: &mut BuildSettings, legacy:
             });
         } else {
             let prim = s.create_volume().is_some();
-            if let Some(v) = check(
-                ui,
-                p,
-                s.create_centers,
-                false,
-                hge_i18n::tr!("build-create-center-on-prim"),
-                prim,
-            ) {
+            if let Some(v) = check(ui, p, s.create_centers, false, hge_i18n::tr!("build-create-center-on-prim"), prim) {
                 s.create_centers = v;
             }
             if let Some(v) = check(
@@ -415,14 +396,7 @@ fn create_options(ui: &mut egui::Ui, p: &Palette, s: &mut BuildSettings, legacy:
                 s.create_rotates = v;
                 s.create_aligns &= !v;
             }
-            if let Some(v) = check(
-                ui,
-                p,
-                s.create_aligns,
-                false,
-                hge_i18n::tr!("build-create-align-to-surface"),
-                prim,
-            ) {
+            if let Some(v) = check(ui, p, s.create_aligns, false, hge_i18n::tr!("build-create-align-to-surface"), prim) {
                 s.create_aligns = v;
                 s.create_rotates &= !v;
             }

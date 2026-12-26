@@ -17,9 +17,9 @@
 //! out while it rolls, it changes with you.
 
 use super::sound_reverb::{SEND_MAX, Sky};
+use glam::{Vec2, Vec3};
 use hge_audio::{AudioEngine, Channel, SoundClip};
 use hge_render::{ParticleInstance, particle_flags};
-use glam::{Vec2, Vec3};
 use std::sync::{Once, OnceLock};
 use std::time::{Duration, Instant};
 

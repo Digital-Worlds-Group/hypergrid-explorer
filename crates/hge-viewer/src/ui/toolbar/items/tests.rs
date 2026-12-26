@@ -367,10 +367,7 @@ fn a_button_whose_item_is_not_there_is_dimmed_and_says_why() {
     assert_eq!(unavailable(&ctx, &key), Some(place::Found::Missing));
     assert_eq!(resolve(&settings, &inv, &key), Some(place::Found::Missing));
     let why = reason(&settings, &key, place::Found::Missing);
-    assert!(
-        why.contains("Home") && why.contains(hge_i18n::tr!("common-my-inventory")),
-        "{why}"
-    );
+    assert!(why.contains("Home") && why.contains(hge_i18n::tr!("common-my-inventory")), "{why}");
     assert_eq!(
         reason(&settings, &key, place::Found::Loading),
         hge_i18n::tr!("toolbar-item-loading")

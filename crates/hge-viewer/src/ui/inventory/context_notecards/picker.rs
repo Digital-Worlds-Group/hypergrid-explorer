@@ -118,12 +118,7 @@ impl Picker {
         let mut cancel = false;
         let mut chosen = None;
         let (title, action) = self.labels.map_or_else(
-            || {
-                (
-                    hge_i18n::tr!("inventory-menu-load-notecard"),
-                    hge_i18n::tr!("build-layout-reload"),
-                )
-            },
+            || (hge_i18n::tr!("inventory-menu-load-notecard"), hge_i18n::tr!("build-layout-reload")),
             |labels| labels(),
         );
         widgets::Floater::new(
@@ -133,13 +128,7 @@ impl Picker {
             egui::vec2(440.0, 480.0),
         )
         .show(ctx, p, &mut open, |ui| {
-            let filter = widgets::search_field(
-                ui,
-                p,
-                query,
-                hge_i18n::tr!("build-layout-filter-notecards"),
-                ui.available_width(),
-            );
+            let filter = widgets::search_field(ui, p, query, hge_i18n::tr!("build-layout-filter-notecards"), ui.available_width());
             if !self.focus {
                 filter.request_focus();
                 self.focus = true;

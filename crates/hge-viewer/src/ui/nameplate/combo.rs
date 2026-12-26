@@ -14,8 +14,8 @@
 //! seconds ends the combo and the counter fades out. HGE's own: nothing
 //! of the kind in the Legacy Viewer.
 
-use super::hge;
 use super::fidget::Spring;
+use super::hge;
 use super::mesh::Outline;
 use super::paint::Env;
 use egui::epaint::TextShape;

@@ -73,10 +73,7 @@ fn maya_files() -> &'static [(&'static str, &'static [u8])] {
                 "hge_live_maya/bindinfo.py",
                 include_bytes!("../../../../maya/hge_live_maya/bindinfo.py"),
             ),
-            (
-                "hge_live_maya/build.py",
-                include_bytes!("../../../../maya/hge_live_maya/build.py"),
-            ),
+            ("hge_live_maya/build.py", include_bytes!("../../../../maya/hge_live_maya/build.py")),
             (
                 "hge_live_maya/capture.py",
                 include_bytes!("../../../../maya/hge_live_maya/capture.py"),
@@ -89,10 +86,7 @@ fn maya_files() -> &'static [(&'static str, &'static [u8])] {
                 "hge_live_maya/convert.py",
                 include_bytes!("../../../../maya/hge_live_maya/convert.py"),
             ),
-            (
-                "hge_live_maya/lods.py",
-                include_bytes!("../../../../maya/hge_live_maya/lods.py"),
-            ),
+            ("hge_live_maya/lods.py", include_bytes!("../../../../maya/hge_live_maya/lods.py")),
             (
                 "hge_live_maya/materials.py",
                 include_bytes!("../../../../maya/hge_live_maya/materials.py"),
@@ -101,26 +95,17 @@ fn maya_files() -> &'static [(&'static str, &'static [u8])] {
                 "hge_live_maya/mayastar.py",
                 include_bytes!("../../../../maya/hge_live_maya/mayastar.py"),
             ),
-            (
-                "hge_live_maya/rig.py",
-                include_bytes!("../../../../maya/hge_live_maya/rig.py"),
-            ),
+            ("hge_live_maya/rig.py", include_bytes!("../../../../maya/hge_live_maya/rig.py")),
             (
                 "hge_live_maya/rig_rules.py",
                 include_bytes!("../../../../maya/hge_live_maya/rig_rules.py"),
             ),
-            (
-                "hge_live_maya/rigs.py",
-                include_bytes!("../../../../maya/hge_live_maya/rigs.py"),
-            ),
+            ("hge_live_maya/rigs.py", include_bytes!("../../../../maya/hge_live_maya/rigs.py")),
             (
                 "hge_live_maya/session.py",
                 include_bytes!("../../../../maya/hge_live_maya/session.py"),
             ),
-            (
-                "hge_live_maya/shape.py",
-                include_bytes!("../../../../maya/hge_live_maya/shape.py"),
-            ),
+            ("hge_live_maya/shape.py", include_bytes!("../../../../maya/hge_live_maya/shape.py")),
             (
                 "hge_live_maya/shape_apply.py",
                 include_bytes!("../../../../maya/hge_live_maya/shape_apply.py"),
@@ -142,10 +127,7 @@ fn maya_files() -> &'static [(&'static str, &'static [u8])] {
                 "hge_live_maya/SKELETON-NOTICE.txt",
                 include_bytes!("../../../../blender/hge_live/SKELETON-NOTICE.txt"),
             ),
-            (
-                "hge_live_maya/client.py",
-                include_bytes!("../../../../blender/hge_live/client.py"),
-            ),
+            ("hge_live_maya/client.py", include_bytes!("../../../../blender/hge_live/client.py")),
             // Next to the ported files whose copyright blocks end with "See NOTICE.md"
             // (#5838): the installer copies only `hge_live_maya/`.
             ("hge_live_maya/NOTICE.md", include_bytes!("../../../../NOTICE.md")),
@@ -179,11 +161,7 @@ pub(super) fn archive(legacy: bool) -> Result<Vec<u8>, String> {
         if legacy && *name == "blender_manifest.toml" {
             continue;
         }
-        let path = if legacy {
-            format!("hge_live/{name}")
-        } else {
-            (*name).to_owned()
-        };
+        let path = if legacy { format!("hge_live/{name}") } else { (*name).to_owned() };
         writer.start_file(path, options).map_err(|error| error.to_string())?;
         writer.write_all(bytes).map_err(|error| error.to_string())?;
     }
@@ -285,11 +263,7 @@ mod tests {
                     assert!(zip.by_name("hge_live/blender_manifest.toml").is_err());
                     continue;
                 }
-                let path = if legacy {
-                    format!("hge_live/{name}")
-                } else {
-                    (*name).to_owned()
-                };
+                let path = if legacy { format!("hge_live/{name}") } else { (*name).to_owned() };
                 let mut file = zip.by_name(&path).expect("entry");
                 assert!(file.enclosed_name().is_some());
                 let mut contents = Vec::new();

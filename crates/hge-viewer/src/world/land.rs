@@ -30,10 +30,10 @@
 //! Port of newview/llviewerparcelmgr.cpp, llfloaterland.cpp,
 //! llpanelenvironment.cpp and llinventory/llparcel.cpp (originally LGPL 2.1).
 
+use glam::Vec3;
 use hge_llsd::Llsd;
 use hge_net::land::{self, AccessEntry, FoundAvatar, LandCommand, LandEvent, ObjectOwner, ParcelUpdate};
 use hge_net::{GroupMembership, NetCommand, ParcelInfo, RegionHandle, parcel_flags as pf};
-use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};

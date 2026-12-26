@@ -966,11 +966,7 @@ pub fn draw(
                         // the red–green ramp, daltonised for a colour blindness
                         crate::colorblind::adapt(ratio_color(c as f32, tc.max as f32), crate::colorblind::current())
                     };
-                    lines.push((
-                        hge_i18n::tr!("common-complexity", value0 = group_digits(c).to_string()),
-                        col,
-                        11.0,
-                    ));
+                    lines.push((hge_i18n::tr!("common-complexity", value0 = group_digits(c).to_string()), col, 11.0));
                     let area = tc.areas.get(&o.full_id).copied().unwrap_or(0.0);
                     if tc.max > 0 && tc.max_area > 0.0 && area > tc.max_area {
                         lines.push((

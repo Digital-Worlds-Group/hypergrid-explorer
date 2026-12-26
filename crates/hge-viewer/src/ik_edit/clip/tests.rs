@@ -1,7 +1,7 @@
 use super::*;
 use crate::{demo, scene::avatar::AvatarLibrary};
-use hge_net::NetEvent;
 use document::Channel;
+use hge_net::NetEvent;
 
 #[test]
 fn animation_playback_hides_bone_overlays_and_pause_restores_them() {
@@ -2246,8 +2246,7 @@ fn avatar_studio_wave_fixture_survives_project_save_and_anim_export() {
         "the saved project retains every authored bone track"
     );
     let exported =
-        hge_assets::anim::parse_animation_upload(&hge_assets::import_animation::encode(&document.animation().unwrap()).unwrap())
-            .unwrap();
+        hge_assets::anim::parse_animation_upload(&hge_assets::import_animation::encode(&document.animation().unwrap()).unwrap()).unwrap();
     for bone in bones {
         let track = exported
             .joints

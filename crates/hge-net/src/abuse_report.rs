@@ -18,8 +18,8 @@
 //! AssetInventoryUploadCoproc) (indra/newview/llfloaterreporter.cpp and
 //! llviewerassetupload.cpp, originally LGPL 2.1).
 
-use hge_llsd::{Llsd, llsd_map};
 use glam::Vec3;
+use hge_llsd::{Llsd, llsd_map};
 use uuid::Uuid;
 
 /// COMPLAINT_REPORT in EReportType (indra/newview/llfloaterreporter.h).

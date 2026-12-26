@@ -6,9 +6,9 @@ mod grid;
 mod packed;
 
 use super::{Layout, Vertex, Welded, emit, pack_tangent, pack_volume_tangents};
-use hge_assets::MeshFace;
 use edges::{partners, tail_edges};
 use glam::{Mat4, Vec3};
+use hge_assets::MeshFace;
 
 // Zero means the shader has no tangent. All other codes have an
 // absolute value between one and 127.

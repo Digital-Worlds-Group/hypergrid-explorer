@@ -611,10 +611,8 @@ impl App {
             return;
         }
         if task_script_refused(&self.build, &self.world, target.object) {
-            self.world.system_notice(
-                hge_i18n::tr!("script-object-no-modify"),
-                crate::world::notice_topics::Topic::Items,
-            );
+            self.world
+                .system_notice(hge_i18n::tr!("script-object-no-modify"), crate::world::notice_topics::Topic::Items);
             return;
         }
         let Some(info) = self.script_info(target) else { return };

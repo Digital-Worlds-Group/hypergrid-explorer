@@ -25,6 +25,7 @@
 //!   fog even over it, without bands at the slices' distances.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::NetEvent;
 use hge_net::objects::ObjectUpdate;
@@ -32,7 +33,6 @@ use hge_prim::extra::LightImageParams;
 use hge_prim::params::{LL_PCODE_PATH_LINE, LL_PCODE_PROFILE_SQUARE};
 use hge_prim::te::BLANK_TEXTURE;
 use hge_prim::{ExtraParams, LightParams};
-use glam::{Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 
 /// Frame of the region answer (after the clouds' scenario's, never both).

@@ -17,11 +17,11 @@
 use super::{HANDLE, floor_at, prim, shape, te};
 use crate::scene::jobs::{AlphaKind, Jobs};
 use crate::scene::textures::{DemoSource, TexSource, TextureStreamer, texture_result};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
 use hge_render::Renderer;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

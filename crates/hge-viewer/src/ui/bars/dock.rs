@@ -1242,16 +1242,12 @@ mod tests {
         assert!(!bench.panels.chat);
         bench.chat.has_open_ims = true;
         bench.click(button.center(), egui::PointerButton::Secondary);
-        let close_all = bench
-            .text_rect(hge_i18n::tr!("ui-chat-close-all-ims"))
-            .expect("the close all row");
+        let close_all = bench.text_rect(hge_i18n::tr!("ui-chat-close-all-ims")).expect("the close all row");
         bench.click(close_all.center(), egui::PointerButton::Primary);
         assert_eq!(bench.chat.button_menu.take(), Some(crate::ui::chat::ButtonMenu::CloseAll));
         assert!(!bench.panels.chat, "closing IMs does not open their window");
         bench.click(button.center(), egui::PointerButton::Secondary);
-        let open = bench
-            .text_rect(hge_i18n::tr!("ui-bars-conversations-open"))
-            .expect("the open row");
+        let open = bench.text_rect(hge_i18n::tr!("ui-bars-conversations-open")).expect("the open row");
         bench.click(open.center(), egui::PointerButton::Primary);
         assert!(bench.panels.chat, "the window opened");
         assert_eq!(bench.chat.button_menu, None, "handled by the button");

@@ -484,10 +484,7 @@ mod tests {
     fn formats() {
         let want = ("HGE Démo".to_owned(), [12, 34, 56]);
         assert_eq!(p("http://maps.secondlife.com/secondlife/HGE%20D%C3%A9mo/12/34/56"), want);
-        assert_eq!(
-            p("https://maps.secondlife.com/secondlife/HGE%20D%C3%A9mo/12/34/56/?title=x"),
-            want
-        );
+        assert_eq!(p("https://maps.secondlife.com/secondlife/HGE%20D%C3%A9mo/12/34/56/?title=x"), want);
         assert_eq!(p("secondlife://HGE Démo/12/34/56"), want);
         assert_eq!(p("secondlife:///app/teleport/HGE%20D%C3%A9mo/12/34/56"), want);
         assert_eq!(p("HGE Démo/12/34/56"), want);

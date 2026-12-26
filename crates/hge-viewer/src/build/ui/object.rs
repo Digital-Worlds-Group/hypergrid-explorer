@@ -31,10 +31,10 @@ use crate::scene::Scene;
 use crate::theme::Palette;
 use crate::ui::menu;
 use crate::world::World;
-use hge_net::build::{perm, perm_field};
-use hge_prim::params::*;
 use egui::{Color32, RichText, Vec2};
 use glam::Vec3;
+use hge_net::build::{perm, perm_field};
+use hge_prim::params::*;
 use std::time::Instant;
 
 /// FLAGS_USE_PHYSICS / TEMPORARY_ON_REZ / PHANTOM (llprimitive.h).
@@ -50,11 +50,7 @@ pub fn types() -> [(&'static str, u8, u8); 22] {
             LL_PCODE_PATH_LINE,
             LL_PCODE_PROFILE_EQUALTRI,
         ),
-        (
-            hge_i18n::tr!("common-sphere"),
-            LL_PCODE_PATH_CIRCLE,
-            LL_PCODE_PROFILE_CIRCLE_HALF,
-        ),
+        (hge_i18n::tr!("common-sphere"), LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_CIRCLE_HALF),
         (hge_i18n::tr!("common-torus"), LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_CIRCLE),
         (hge_i18n::tr!("common-tube"), LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_SQUARE),
         (hge_i18n::tr!("common-ring"), LL_PCODE_PATH_CIRCLE, LL_PCODE_PROFILE_EQUALTRI),
@@ -94,11 +90,7 @@ pub fn types() -> [(&'static str, u8, u8); 22] {
             LL_PCODE_PROFILE_CIRCLE_HALF,
         ),
         (hge_i18n::tr!("extra-test-square"), LL_PCODE_PATH_TEST, LL_PCODE_PROFILE_SQUARE),
-        (
-            hge_i18n::tr!("extra-test-triangle"),
-            LL_PCODE_PATH_TEST,
-            LL_PCODE_PROFILE_EQUALTRI,
-        ),
+        (hge_i18n::tr!("extra-test-triangle"), LL_PCODE_PATH_TEST, LL_PCODE_PROFILE_EQUALTRI),
         (hge_i18n::tr!("extra-test-circle"), LL_PCODE_PATH_TEST, LL_PCODE_PROFILE_CIRCLE),
         (
             hge_i18n::tr!("extra-test-half-circle"),
@@ -1366,9 +1358,7 @@ fn sculpt_section(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &
     });
     super::texture::texture_drop::slot(ui, p, tool, world, r.rect, super::PickTarget::Sculpt, enabled);
     if r.clicked() {
-        tool.ui
-            .picker
-            .open(hge_i18n::tr!("build-ui-object-choose-sculpt-map"), sc.texture);
+        tool.ui.picker.open(hge_i18n::tr!("build-ui-object-choose-sculpt-map"), sc.texture);
         tool.ui.pick_target = Some(super::PickTarget::Sculpt);
     }
     let base = sc.sculpt_type & LL_SCULPT_TYPE_MASK;

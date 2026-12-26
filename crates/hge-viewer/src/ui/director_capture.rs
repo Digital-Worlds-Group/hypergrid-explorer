@@ -105,11 +105,7 @@ pub fn capture_section(ui: &mut egui::Ui, p: &Palette, d: &Director, view: Captu
             .fixed_decimals(0)
             .suffix(" %")
             .trailing_fill(true);
-        if ui
-            .add(slider)
-            .on_hover_text(hge_i18n::tr!("director-capture-detail-tip"))
-            .changed()
-        {
+        if ui.add(slider).on_hover_text(hge_i18n::tr!("director-capture-detail-tip")).changed() {
             *detail = percent / 100.0;
         }
     });

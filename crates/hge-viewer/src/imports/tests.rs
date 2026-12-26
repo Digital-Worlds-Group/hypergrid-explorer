@@ -1630,12 +1630,7 @@ fn mesh_physics_invalid_fee_preparation_keeps_geometry_for_repair_without_networ
         if draft.pending.is_none() {
             assert_eq!(draft.prepared.as_ref().expect("geometry retained").degenerate_triangles, 1);
             assert!(draft.quote.is_none());
-            assert!(
-                draft
-                    .inspector
-                    .log
-                    .contains(&hge_i18n::tr!("import-degenerate-physics", count = 1))
-            );
+            assert!(draft.inspector.log.contains(&hge_i18n::tr!("import-degenerate-physics", count = 1)));
             break;
         }
         assert!(Instant::now() < deadline, "physics worker did not complete");
@@ -1796,8 +1791,7 @@ fn mesh_upload_eleven_materials_keep_valid_collision_blocks_in_both_payloads() {
     let start = demo::DAE.find("<triangles").expect("geometry start");
     let end = demo::DAE.find("</triangles>").expect("geometry end") + "</triangles>".len();
     let dae = format!("{}{}{}", &demo::DAE[..start], faces, &demo::DAE[end..]);
-    let scene =
-        hge_assets::import_mesh::collada::parse(dae.as_bytes(), &hge_assets::Skeleton::default()).expect("eleven material slots");
+    let scene = hge_assets::import_mesh::collada::parse(dae.as_bytes(), &hge_assets::Skeleton::default()).expect("eleven material slots");
     assert_eq!(scene.models.iter().map(|m| m.faces.len()).collect::<Vec<_>>(), [8, 3]);
     assert_eq!(scene.models.iter().map(|m| m.submodel).collect::<Vec<_>>(), [0, 1]);
     let draft = mesh::Draft::new(scene, HashMap::new());
@@ -2052,8 +2046,8 @@ fn prices() -> Prices {
 
 #[test]
 fn mesh_import_factor_obeys_prim_size_and_linkset_span() {
-    use hge_assets::import_mesh::{Instance, Scene};
     use glam::{Mat4, Vec3};
+    use hge_assets::import_mesh::{Instance, Scene};
     let instance = |x| Instance {
         model: 0,
         name: "Part".into(),
@@ -3023,9 +3017,8 @@ fn a_rebound_animation_goes_on_from_where_it_stood() {
     let world = crate::world::World::new(Arc::new(crate::scene::avatar::AvatarLibrary::load()));
     let (jobs, _results) = crate::scene::jobs::Jobs::new();
     let animation = demo::tail_animation();
-    let rig = crate::scene::anim::Rig::new(
-        &hge_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml()).expect("skeleton"),
-    );
+    let rig =
+        crate::scene::anim::Rig::new(&hge_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml()).expect("skeleton"));
     let bound = Arc::new(crate::scene::anim::BoundAnim::bind(animation.clone(), &rig));
     let mut entry = Entry::new(
         "tail.anim".into(),

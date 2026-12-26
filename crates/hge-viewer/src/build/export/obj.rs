@@ -103,8 +103,8 @@ pub fn write_mtl(model: &Model, textures: &TextureFiles, settings: &Settings, to
 mod tests {
     use super::super::model::{SourceFace, SourcePrim, build};
     use super::*;
-    use hge_prim::te::TextureFace;
     use glam::Quat;
+    use hge_prim::te::TextureFace;
     use uuid::Uuid;
 
     fn model() -> Model {

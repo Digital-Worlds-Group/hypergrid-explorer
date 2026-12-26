@@ -16,8 +16,8 @@
 //! one selected model. Uploads and rigged local previews keep their own paths.
 
 use crate::imports::mesh;
-use hge_assets::{AssetError, import_mesh::Model};
 use glam::Vec3;
+use hge_assets::{AssetError, import_mesh::Model};
 use rayon::prelude::*;
 
 pub fn supported(draft: &mesh::Draft) -> bool {
@@ -119,8 +119,8 @@ pub fn assemble(draft: &mesh::Draft, prepared: &mesh::Prepared) -> Result<([Opti
 mod tests {
     use super::*;
     use crate::imports::{Entry, Imports, Source, demo};
-    use hge_assets::import_mesh::{collada, encode};
     use glam::{Mat4, Quat};
+    use hge_assets::import_mesh::{collada, encode};
     use std::{collections::HashMap, sync::Arc};
     use uuid::Uuid;
 

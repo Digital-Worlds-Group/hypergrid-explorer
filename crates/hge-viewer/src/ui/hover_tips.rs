@@ -19,8 +19,8 @@ use crate::settings::HoverTipForm;
 use crate::theme::Palette;
 use crate::ui::sheet::{icon_at, semibold};
 use crate::ui::widgets::{self, ActionKind};
-use hge_i18n::UiUpper;
 use egui::{Align2, Id, Pos2, Rect, RichText, Sense, Vec2};
+use hge_i18n::UiUpper;
 
 /// Where the tip appears from the point the pointer rested on
 /// (LLToolTip's offset under the cursor).

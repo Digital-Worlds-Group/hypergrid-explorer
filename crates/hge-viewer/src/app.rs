@@ -201,9 +201,9 @@ use crate::ui_sound::UiSound;
 use crate::world::World;
 use crate::world::env::Environment;
 use crate::world::rlva::land_gate::GateView;
+use glam::{Mat4, Vec3, Vec4};
 use hge_net::{LoginRequest, NetClient, NetCommand, NetEvent, StartLocation, control};
 use hge_render::{DrawLists, EguiHandOver, FrameParams, RenderStats, Renderer};
-use glam::{Mat4, Vec3, Vec4};
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
@@ -3422,13 +3422,11 @@ impl App {
                     result: if self.imports.demo_mode == "bulk-mesh-denied" {
                         Err(hge_net::inventory::upload::Error::MeshPermission)
                     } else if refused {
-                        Err(hge_net::inventory::upload::Error::Refused(
-                            hge_net::inventory::upload::Rejection {
-                                status: Some(500),
-                                identifier: String::new(),
-                                messages: Vec::new(),
-                            },
-                        ))
+                        Err(hge_net::inventory::upload::Error::Refused(hge_net::inventory::upload::Rejection {
+                            status: Some(500),
+                            identifier: String::new(),
+                            messages: Vec::new(),
+                        }))
                     } else {
                         Ok(hge_net::inventory::mesh_upload::Quote {
                             token: uuid::Uuid::new_v4(),
@@ -3446,9 +3444,7 @@ impl App {
                 return;
             }
             match &cmd {
-                NetCommand::Build(hge_net::build::BuildCmd::SetTextures { local_id, .. })
-                    if ui::color_picker::demo::mode().is_some() =>
-                {
+                NetCommand::Build(hge_net::build::BuildCmd::SetTextures { local_id, .. }) if ui::color_picker::demo::mode().is_some() => {
                     log::info!("demo color ObjectImage: prim={local_id}");
                 }
                 NetCommand::AcceptLure { .. } if self.demo_teleport_offer_accepted() => return,
@@ -3847,9 +3843,7 @@ impl App {
             }
             if let NetCommand::PreviewTaskNotecard { object, item, .. } = &cmd {
                 let data = self.demo_documents.get(&item.id).cloned().unwrap_or_else(|| {
-                    crate::world::inventory::demo::note_asset(
-                        std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|v| v == "note-task-embedded"),
-                    )
+                    crate::world::inventory::demo::note_asset(std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|v| v == "note-task-embedded"))
                 });
                 self.task_notecard_preview(*object, item.id, item.asset_id, Ok(data));
                 return;
@@ -9022,15 +9016,8 @@ impl App {
             ui.horizontal(|ui| {
                 let size = egui::vec2(0.0, 28.0);
                 if done {
-                    if ui::widgets::action_button(
-                        ui,
-                        p,
-                        "x",
-                        hge_i18n::text("dlss-update-later"),
-                        ui::widgets::ActionKind::Flat,
-                        size,
-                    )
-                    .clicked()
+                    if ui::widgets::action_button(ui, p, "x", hge_i18n::text("dlss-update-later"), ui::widgets::ActionKind::Flat, size)
+                        .clicked()
                     {
                         answer = Some(false);
                     }
@@ -9046,15 +9033,8 @@ impl App {
                     {
                         answer = Some(true);
                     }
-                } else if ui::widgets::action_button(
-                    ui,
-                    p,
-                    "check",
-                    hge_i18n::text("common-ok"),
-                    ui::widgets::ActionKind::Primary,
-                    size,
-                )
-                .clicked()
+                } else if ui::widgets::action_button(ui, p, "check", hge_i18n::text("common-ok"), ui::widgets::ActionKind::Primary, size)
+                    .clicked()
                 {
                     answer = Some(false);
                 }
@@ -10741,10 +10721,8 @@ impl App {
             // an @tpto by region name, refused once the map answered
             // (RlvHandler::onTeleportCallback, LLAgent::teleportViaLocation:
             // RlvUtil::notifyBlocked, Blocked::Teleport)
-            self.world.system_notice(
-                hge_i18n::tr!("rlva-blocked-teleport"),
-                crate::world::notice_topics::Topic::Warning,
-            );
+            self.world
+                .system_notice(hge_i18n::tr!("rlva-blocked-teleport"), crate::world::notice_topics::Topic::Warning);
         } else {
             self.send_from(command, actor);
         }
@@ -13031,10 +13009,7 @@ impl App {
         } else {
             self.settings.compact_keyword_alerts
         };
-        if self.demo
-            && self.frame_count == 700
-            && std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| mode.ends_with("received-filing"))
-        {
+        if self.demo && self.frame_count == 700 && std::env::var("HGE_DEMO_INVENTORY").is_ok_and(|mode| mode.ends_with("received-filing")) {
             self.inventory_ui.expand_all = Some(true);
         }
         self.sync_chat_log();
@@ -15208,8 +15183,7 @@ impl App {
             self.scene.lists.particles = out;
             // HGE_DEMO_PARTICLES=crowd: the aura's particles amid more
             // fountains than the limit allows, every 5 s (#4558)
-            if self.demo && self.frame_count.is_multiple_of(300) && std::env::var("HGE_DEMO_PARTICLES").is_ok_and(|mode| mode == "crowd")
-            {
+            if self.demo && self.frame_count.is_multiple_of(300) && std::env::var("HGE_DEMO_PARTICLES").is_ok_and(|mode| mode == "crowd") {
                 let (worn, share) = self.scene.particles.worn_particles(&self.world, self.world.agent_id);
                 log::info!(
                     "demo particle crowd: frame {}, {} particles drawn (limit {max_particles}), {worn} from what we wear, burst share {share:.3}",
@@ -15375,12 +15349,10 @@ impl App {
                 .rlva_overlay_frames(Instant::now())
                 .into_iter()
                 .filter_map(|frame| {
-                    self.rlva_overlay_slots
-                        .get(&frame.texture)
-                        .map(|slot| hge_render::OverlayEffect {
-                            color: frame.color,
-                            texture: [*slot, 0, 0, 0],
-                        })
+                    self.rlva_overlay_slots.get(&frame.texture).map(|slot| hge_render::OverlayEffect {
+                        color: frame.color,
+                        texture: [*slot, 0, 0, 0],
+                    })
                 })
                 .collect(),
             rlva_spheres: self.world.rlva_sphere_frames(self.camera.position, Instant::now()),
@@ -16658,10 +16630,7 @@ impl App {
                 // before anything is staged, so the world's overlays stay
                 // and the other captures are not held behind it
                 self.inventory_images.staged = false;
-                self.finish_inventory_image(
-                    request,
-                    Some(hge_i18n::tr!("app-inventory-thumbnail-snapshot-unavailable").into()),
-                );
+                self.finish_inventory_image(request, Some(hge_i18n::tr!("app-inventory-thumbnail-snapshot-unavailable").into()));
             } else if self.scene_capture_pending
                 || self.inventory_images.capturing.is_some()
                 || self.inventory_images.auto_capture_pending
@@ -17653,10 +17622,7 @@ impl App {
         }
         // HGE_DEMO_MAP=…,switch: the map's layout flips at frame 700 with
         // the map open, as Preferences › HGE › World map does (#2669)
-        if self.demo
-            && self.frame_count == 700
-            && std::env::var("HGE_DEMO_MAP").is_ok_and(|s| s.split(',').any(|w| w.trim() == "switch"))
-        {
+        if self.demo && self.frame_count == 700 && std::env::var("HGE_DEMO_MAP").is_ok_and(|s| s.split(',').any(|w| w.trim() == "switch")) {
             use crate::settings::WorldMapStyle;
             let now = self.worldmap_ui.demo_style.unwrap_or(self.settings.world_map_style);
             self.worldmap_ui.demo_style = Some(match now {
@@ -19573,11 +19539,7 @@ impl App {
         }
         if let Some(asset) = a.landmark {
             self.record_library_asset(asset, 3);
-            self.request_user_teleport(
-                NetCommand::TeleportLandmark(asset),
-                hge_i18n::tr!("common-landmark").into(),
-                false,
-            );
+            self.request_user_teleport(NetCommand::TeleportLandmark(asset), hge_i18n::tr!("common-landmark").into(), false);
         }
         if a.cancel_loading {
             self.cancel_loading();
@@ -19745,11 +19707,7 @@ impl App {
             // a landmark as the favourites go to one, a place of the history
             // by its position, the history left where it is
             BarAction::TeleportLandmark(asset) => {
-                self.request_user_teleport(
-                    NetCommand::TeleportLandmark(asset),
-                    hge_i18n::tr!("common-landmark").into(),
-                    false,
-                );
+                self.request_user_teleport(NetCommand::TeleportLandmark(asset), hge_i18n::tr!("common-landmark").into(), false);
             }
             BarAction::InventoryItem(command) => self.toolbar_item_clicked(&command),
             BarAction::TeleportPlace { region, handle, position } => {
@@ -20201,11 +20159,7 @@ impl App {
         match action {
             // LLFavoritesBarCtrl::onButtonClick: no confirmation
             FavAction::Teleport(asset) => {
-                self.request_user_teleport(
-                    NetCommand::TeleportLandmark(asset),
-                    hge_i18n::tr!("common-landmark").into(),
-                    false,
-                );
+                self.request_user_teleport(NetCommand::TeleportLandmark(asset), hge_i18n::tr!("common-landmark").into(), false);
             }
             FavAction::ShowOnMap(g) => {
                 self.show_on_map(g.x, g.y, g.z as f32);
@@ -21406,9 +21360,7 @@ impl App {
             self.panels.time_of_day = self.settings.time_of_day;
         }
         // Repeatable live-scale profiling without taking the native pointer.
-        if self.demo
-            && matches!(self.frame_count, 740 | 980)
-            && std::env::var("HGE_DEMO_OPTIONS").is_ok_and(|mode| mode == "1:scale-keys")
+        if self.demo && matches!(self.frame_count, 740 | 980) && std::env::var("HGE_DEMO_OPTIONS").is_ok_and(|mode| mode == "1:scale-keys")
         {
             self.settings.snap_windows = !self.settings.snap_windows;
             res.changed = true;
@@ -23677,11 +23629,7 @@ impl App {
                 self.chat_ui.gifs.demo = self.demo && crate::demo::gifs_scenario().is_some_and(crate::demo::Gifs::made_here);
                 self.chat_ui.previews.web = self.chat_ui.previews.playing().then(|| ui::chat::previews::WebEnv {
                     paths: self.media.plugins(&self.settings.media).cloned(),
-                    browser: crate::media::browser_settings(
-                        &crate::settings::cache_dir(),
-                        hge_i18n::grid_language(),
-                        &self.settings.media,
-                    ),
+                    browser: crate::media::browser_settings(&crate::settings::cache_dir(), hge_i18n::grid_language(), &self.settings.media),
                 });
                 // who hears the nearby chat, and who of them types (the
                 // radar's avatars in chat range, `World::is_typing_nearby`;
@@ -23762,8 +23710,7 @@ impl App {
                     {
                         self.chat_ui.selected = None;
                     }
-                    if scene.call == Some(crate::demo::HgeCall::Ongoing)
-                        && self.world.calls.invite_for(&crate::demo::DEMO_GROUP1).is_some()
+                    if scene.call == Some(crate::demo::HgeCall::Ongoing) && self.world.calls.invite_for(&crate::demo::DEMO_GROUP1).is_some()
                     {
                         self.world
                             .answer_call_invite(crate::demo::DEMO_GROUP1, crate::world::calls::InviteAnswer::Decline);
@@ -30848,8 +30795,8 @@ mod tests {
         use crate::scene::sounds::{Listener, SoundManager};
         use crate::world::World;
         use crate::world::derender::{Entry, Kind};
-        use hge_net::objects::AttachedSound;
         use glam::Vec3;
+        use hge_net::objects::AttachedSound;
         use std::collections::HashSet;
         use std::sync::Arc;
         use uuid::Uuid;

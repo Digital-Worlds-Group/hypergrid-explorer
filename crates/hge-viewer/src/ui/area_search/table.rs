@@ -149,8 +149,7 @@ impl Row {
     }
     /// Whole as a rule: the region rounds what it counts.
     pub fn land_impact_text(&self) -> String {
-        self.land_impact
-            .map_or_else(|| "…".into(), |n| hge_i18n::integer(n.round() as i64))
+        self.land_impact.map_or_else(|| "…".into(), |n| hge_i18n::integer(n.round() as i64))
     }
 
     /// A group owns it.

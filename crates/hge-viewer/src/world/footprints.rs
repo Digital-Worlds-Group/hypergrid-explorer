@@ -15,8 +15,8 @@
 //! axis the mesh fills): a map stretches and turns it like the object.
 
 use crate::scene::meshes::NoFaces;
-use hge_assets::mesh::MeshFace;
 use glam::Vec2;
+use hge_assets::mesh::MeshFace;
 use std::collections::{HashMap, HashSet};
 use std::ops::{Range, RangeInclusive};
 use std::sync::{Arc, Mutex};

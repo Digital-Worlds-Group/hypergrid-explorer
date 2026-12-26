@@ -587,13 +587,7 @@ impl AreaSearchUi {
                 l.edit,
                 Make::Each(Action::Inspect),
             ),
-            (
-                "pencil-filled",
-                hge_i18n::tr!("common-edit"),
-                any,
-                l.edit,
-                Make::Each(Action::Edit),
-            ),
+            ("pencil-filled", hge_i18n::tr!("common-edit"), any, l.edit, Make::Each(Action::Edit)),
             (
                 "arrow-back-up",
                 hge_i18n::tr!("ui-context-return"),

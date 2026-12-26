@@ -25,8 +25,8 @@
 //! The spam box's line is never shown.
 
 use crate::settings::{BlockedChat, ChatStyle};
-use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use uuid::Uuid;
 
 /// The Conversations window's style (None: the lines above the chat bar),

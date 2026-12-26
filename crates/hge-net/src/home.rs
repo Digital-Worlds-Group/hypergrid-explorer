@@ -22,8 +22,8 @@
 //! "Home position set." when it agrees.
 
 use crate::caps::{self, CapsError};
-use hge_llsd::{Llsd, llsd_map};
 use glam::Vec3;
+use hge_llsd::{Llsd, llsd_map};
 
 /// START_LOCATION_ID_HOME (EStartLocation, llstartup.h).
 pub const START_LOCATION_ID_HOME: u32 = 1;
@@ -97,12 +97,7 @@ fn log_failure(e: &CapsError) {
 
 /// FIRE-19894's fallback when the region has no capability (OpenSim):
 /// SetStartLocationRequest, the region's name left for the simulator.
-pub fn udp_request(
-    agent_id: uuid::Uuid,
-    session_id: uuid::Uuid,
-    position: Vec3,
-    look_at: Vec3,
-) -> hge_msg::msgs::SetStartLocationRequest {
+pub fn udp_request(agent_id: uuid::Uuid, session_id: uuid::Uuid, position: Vec3, look_at: Vec3) -> hge_msg::msgs::SetStartLocationRequest {
     let mut m = hge_msg::msgs::SetStartLocationRequest::default();
     m.agent_data.agent_id = agent_id;
     m.agent_data.session_id = session_id;

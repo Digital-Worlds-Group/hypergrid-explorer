@@ -31,10 +31,10 @@
 //! format it.
 
 use super::Settings;
+use glam::{Mat4, Quat, Vec2, Vec3};
 use hge_assets::material::{AlphaMode, PbrMaterial};
 use hge_assets::mesh::SkinInfo;
 use hge_prim::te::{TRANSPARENT_TEXTURE, TextureFace};
-use glam::{Mat4, Quat, Vec2, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

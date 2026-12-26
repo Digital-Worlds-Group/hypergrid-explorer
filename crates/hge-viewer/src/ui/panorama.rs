@@ -21,9 +21,9 @@
 
 use super::widgets;
 use crate::theme::Palette;
+use egui::{Key, Vec2};
 use hge_render::panorama::{self, PanoParams};
 use hge_render::preview::Image;
-use egui::{Key, Vec2};
 use std::sync::Arc;
 
 /// The field of view the Legacy Viewer's page opens with.

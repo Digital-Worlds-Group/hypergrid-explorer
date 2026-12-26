@@ -474,11 +474,7 @@ impl VoiceControlsUi {
                 .collect();
             if rows.is_empty() {
                 if g.channel == Channel::Nearby {
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("voice-controls-no-one-near"))
-                            .size(12.5)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("voice-controls-no-one-near")).size(12.5).color(p.muted));
                 }
                 return;
             }

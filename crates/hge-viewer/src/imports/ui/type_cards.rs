@@ -707,21 +707,9 @@ fn times(ui: &mut egui::Ui, p: &Palette, animation: &mut Animation, bvh: Option<
     let looping = animation.looping;
     let fields: [(&str, &mut f32, f32, bool, bool); 4] = [
         (hge_i18n::tr!("import-loop-in"), &mut animation.loop_in, duration, looping, true),
-        (
-            hge_i18n::tr!("import-loop-out"),
-            &mut animation.loop_out,
-            duration,
-            looping,
-            true,
-        ),
+        (hge_i18n::tr!("import-loop-out"), &mut animation.loop_out, duration, looping, true),
         (hge_i18n::tr!("import-ease-in"), &mut animation.ease_in, fade_limit, true, false),
-        (
-            hge_i18n::tr!("import-ease-out"),
-            &mut animation.ease_out,
-            fade_limit,
-            true,
-            false,
-        ),
+        (hge_i18n::tr!("import-ease-out"), &mut animation.ease_out, fade_limit, true, false),
     ];
     let mut fields = fields.into_iter();
     for _ in 0..2 {

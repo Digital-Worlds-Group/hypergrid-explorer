@@ -32,9 +32,9 @@
 
 use crate::agent::{AgentState, MoveInput};
 use crate::own_motion::{ANIM_CROUCHWALK, ANIM_FLY, ANIM_HOVER, ANIM_HOVER_DOWN, ANIM_HOVER_UP, ANIM_RUN, ANIM_STAND, ANIM_WALK};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::{ObjectUpdate, TerseUpdate};
-use glam::{Quat, Vec3};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use uuid::Uuid;

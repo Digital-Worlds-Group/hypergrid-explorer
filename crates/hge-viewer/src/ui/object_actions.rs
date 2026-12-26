@@ -218,12 +218,7 @@ pub fn show(ctx: &egui::Context, p: &Palette, state: &mut Interactions, world: &
             ui.label(hge_i18n::tr!("ui-object-actions-loading-object-information"));
         }
         if d.opened.elapsed().as_secs() > 15 && (d.props.is_none() || (buy && d.inventory.is_none()) || (!buy && d.prices.is_none())) {
-            ui.label(
-                RichText::new(hge_i18n::tr!(
-                    "ui-object-actions-the-simulator-did-not-respond-close-and-try-again"
-                ))
-                .color(p.danger),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("ui-object-actions-the-simulator-did-not-respond-close-and-try-again")).color(p.danger));
         }
         if let Some(error) = &d.error {
             ui.label(RichText::new(error).color(p.danger));
@@ -405,10 +400,7 @@ pub fn show_contents(
                 }
                 None if c.opened.elapsed().as_secs() > 30 => {
                     ui.label(
-                        RichText::new(hge_i18n::tr!(
-                            "ui-object-actions-the-simulator-did-not-respond-close-and-try-again"
-                        ))
-                        .color(p.danger),
+                        RichText::new(hge_i18n::tr!("ui-object-actions-the-simulator-did-not-respond-close-and-try-again")).color(p.danger),
                     );
                 }
                 None => {
@@ -471,12 +463,7 @@ pub fn confirm_copy(ctx: &egui::Context, p: &Palette, pending: &mut Option<CopyC
     let mut answer = None;
     super::widgets::Modal::new(egui::Id::unique("object_contents_copy")).show(ctx, |ui| {
         ui.set_max_width(380.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("task-transfer-title"))
-                .size(15.0)
-                .strong()
-                .color(p.ink),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("task-transfer-title")).size(15.0).strong().color(p.ink));
         ui.add_space(8.0);
         let request = &confirm.request;
         ui.label(

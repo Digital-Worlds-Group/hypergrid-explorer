@@ -762,10 +762,7 @@ mod tests {
         assert_eq!(header_badge(&p), Some((hge_i18n::tr!("world-profiles-lifetime-premium"), false)));
         // a Linden first, in its own color
         p.caption_index = 3;
-        assert_eq!(
-            header_badge(&p),
-            Some((hge_i18n::tr!("world-profiles-linden-lab-employee"), true))
-        );
+        assert_eq!(header_badge(&p), Some((hge_i18n::tr!("world-profiles-linden-lab-employee"), true)));
     }
 
     #[test]

@@ -28,9 +28,9 @@
 
 //! The rules of the decoder in their plainest form, over a tree of the whole document: what every faster way must give, bit for bit. This
 //! is the decoder HGE had before, kept as the truth of the tests.
+use glam::Mat4;
 use hge_llsd::{Llsd, LlsdError};
 use hge_mesh::{DecodeError, MeshFace, MeshHeader, SkinInfo};
-use glam::Mat4;
 
 const MAX_FACES: usize = 255;
 const MAX_FACE_VERTICES: usize = 65535;
@@ -46,9 +46,7 @@ fn refused(e: LlsdError, what: &'static str) -> DecodeError {
 }
 
 fn tree(raw: &[u8]) -> Result<Llsd, DecodeError> {
-    hge_llsd::from_binary(raw)
-        .map(|v| v.0)
-        .map_err(|e| refused(e, "mesh section llsd"))
+    hge_llsd::from_binary(raw).map(|v| v.0).map_err(|e| refused(e, "mesh section llsd"))
 }
 
 pub fn parse_header(data: &[u8]) -> Result<MeshHeader, DecodeError> {

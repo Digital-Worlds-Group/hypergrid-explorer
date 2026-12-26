@@ -27,10 +27,10 @@ use crate::ui::place_details::Ctx;
 use crate::ui::{menu, widgets};
 use crate::world::group_money::GroupMoneyData;
 use crate::world::worldmap::WorldMap;
+use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::GroupMembership;
 use hge_net::group_money::{AccountBody, AccountLine, AccountSummary, GroupParcel, LandTotals, Ledger, Transaction, trans};
-use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
 use uuid::Uuid;
 
 const ROW_H: f32 = 30.0;
@@ -161,13 +161,7 @@ fn stats(
             );
         });
         tile(ui, p, w, |ui| {
-            figure(
-                ui,
-                p,
-                &value(|t| t.contributed),
-                p.ink,
-                hge_i18n::tr!("ui-group-land-contributed"),
-            );
+            figure(ui, p, &value(|t| t.contributed), p.ink, hge_i18n::tr!("ui-group-land-contributed"));
         });
         tile(ui, p, w, |ui| {
             ui.label(
@@ -605,11 +599,7 @@ fn details(ui: &mut egui::Ui, p: &Palette, lines: &[AccountLine]) {
         kv(ui, p, &l.description, &lindens(l.amount), amount_color(p, l.amount), false);
     }
     if !any {
-        ui.label(
-            egui::RichText::new(hge_i18n::tr!("ui-group-land-none"))
-                .size(12.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-land-none")).size(12.5).color(p.muted));
     }
     let total: i32 = lines.iter().map(|l| l.amount).fold(0, i32::saturating_add);
     kv(
@@ -640,11 +630,7 @@ fn verb(kind: i32) -> &'static str {
 fn sales(ui: &mut egui::Ui, p: &Palette, list: &[Transaction]) {
     let shown: Vec<&Transaction> = list.iter().filter(|t| t.amount != 0).collect();
     if list.is_empty() {
-        ui.label(
-            egui::RichText::new(hge_i18n::tr!("ui-group-land-none"))
-                .size(12.5)
-                .color(p.muted),
-        );
+        ui.label(egui::RichText::new(hge_i18n::tr!("ui-group-land-none")).size(12.5).color(p.muted));
         return;
     }
     const TIME_W: f32 = 128.0;

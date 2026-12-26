@@ -23,8 +23,8 @@ use super::{GeomEntry, GeomKey, GeomState, GpuGeom, ObjGpu, Scene, anim, animesh
 use crate::fast_hash::FastMap;
 use crate::world::World;
 use crate::world::objects::Object;
-use hge_render::arena::RecordStore;
 use glam::{Mat4, Vec3};
+use hge_render::arena::RecordStore;
 use std::collections::HashMap;
 use std::time::Instant;
 use uuid::Uuid;

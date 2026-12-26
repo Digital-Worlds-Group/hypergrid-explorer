@@ -1184,9 +1184,7 @@ mod platform {
             let frames = stack_by_module(&native);
             assert_eq!(frames.first(), Some(&"00: ?"), "{native}");
             assert!(
-                frames
-                    .get(1)
-                    .is_some_and(|f| f.starts_with("01: hge_viewer") && f.contains("+0x")),
+                frames.get(1).is_some_and(|f| f.starts_with("01: hge_viewer") && f.contains("+0x")),
                 "{native}"
             );
             // On down through libtest to the thread's start.

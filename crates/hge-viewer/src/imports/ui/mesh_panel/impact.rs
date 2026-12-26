@@ -631,10 +631,7 @@ fn fix_words(fix: Fix) -> (String, String, String) {
 /// The gain a fix promises, from the figures it was worked out on.
 fn gain_words(fix: Fix) -> Option<String> {
     match fix {
-        Fix::Level { gain, .. } => Some(hge_i18n::tr!(
-            "import-li-about",
-            delta = format!("−{}", hge_i18n::number(gain, 2))
-        )),
+        Fix::Level { gain, .. } => Some(hge_i18n::tr!("import-li-about", delta = format!("−{}", hge_i18n::number(gain, 2)))),
         Fix::Physics => None,
     }
 }

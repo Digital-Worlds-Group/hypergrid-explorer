@@ -46,8 +46,8 @@
 
 use std::time::Instant;
 
-use hge_net::{ChatType, NetCommand};
 use glam::Vec3;
+use hge_net::{ChatType, NetCommand};
 use uuid::Uuid;
 
 use super::App;
@@ -275,15 +275,9 @@ impl App {
                 Some(o) => {
                     let local_id = o.key.local_id;
                     self.send(NetCommand::Touch { local_id });
-                    self.report_command(hge_i18n::tr!(
-                        "app-chat-commands-touched-object-with-key",
-                        id = format!("{}", id)
-                    ));
+                    self.report_command(hge_i18n::tr!("app-chat-commands-touched-object-with-key", id = format!("{}", id)));
                 }
-                None => self.report_command(hge_i18n::tr!(
-                    "app-chat-commands-object-with-key-not-found",
-                    id = format!("{}", id)
-                )),
+                None => self.report_command(hge_i18n::tr!("app-chat-commands-object-with-key-not-found", id = format!("{}", id))),
             },
             Command::SitOn(id) => match self.world.objects.index_of_uuid(&id).and_then(|i| self.world.objects.get(i)) {
                 Some(o) => {
@@ -307,10 +301,7 @@ impl App {
                         id = format!("{}", id)
                     ));
                 }
-                None => self.report_command(hge_i18n::tr!(
-                    "app-chat-commands-object-with-key-not-found",
-                    id = format!("{}", id)
-                )),
+                None => self.report_command(hge_i18n::tr!("app-chat-commands-object-with-key-not-found", id = format!("{}", id))),
             },
             Command::StandUp => {
                 self.send(NetCommand::OneShotControl(hge_net::control::STAND_UP));
@@ -390,10 +381,7 @@ impl App {
                     let name = cmdline_tracked_name(&self.world, id).unwrap_or(name);
                     self.report_command(hge_i18n::tr!("app-chat-commands-tracking", name = name.to_string()));
                 }
-                None => self.report_command(hge_i18n::tr!(
-                    "app-chat-commands-no-nearby-avatar-matches",
-                    name = name.to_string()
-                )),
+                None => self.report_command(hge_i18n::tr!("app-chat-commands-no-nearby-avatar-matches", name = name.to_string())),
             },
             Command::ClearChat => {
                 self.world.clear_nearby_chat();

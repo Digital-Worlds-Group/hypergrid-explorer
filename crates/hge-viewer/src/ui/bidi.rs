@@ -1252,11 +1252,7 @@ mod tests {
     #[test]
     fn latin_letters_in_a_right_to_left_row_are_read_from_the_left() {
         let rows = visual_rows(&job("שלום HGE"), Base::Auto, &mut units);
-        let latin = rows[0]
-            .segments
-            .iter()
-            .find(|s| s.text.starts_with("HGE"))
-            .expect("the Latin run");
+        let latin = rows[0].segments.iter().find(|s| s.text.starts_with("HGE")).expect("the Latin run");
         // the space after it is read from the right (level 1), the letters
         // from the left (level 2)
         assert_eq!(latin.rtl[..6], [false; 6]);

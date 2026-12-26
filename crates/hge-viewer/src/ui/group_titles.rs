@@ -37,8 +37,8 @@
 use super::widgets::{self, ActionKind, Floater};
 use crate::theme::Palette;
 use crate::world::region_titles::{LookupResult, RegionTitles, Target};
-use hge_net::GroupMembership;
 use egui::{FontId, Rect, RichText, Sense, Vec2};
+use hge_net::GroupMembership;
 use uuid::Uuid;
 
 /// The window's id (Floater.Toggle "fs_group_titles").
@@ -278,14 +278,7 @@ impl GroupTitlesUi {
         widgets::section_header(ui, p, "map-pin-filled", hge_i18n::tr!("group-titles-rules"));
         let saved = &view.titles.saved;
         if saved.rules.is_empty() {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(hge_i18n::tr!("group-titles-rules-empty"))
-                        .size(12.0)
-                        .color(p.muted),
-                )
-                .wrap(),
-            );
+            ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("group-titles-rules-empty")).size(12.0).color(p.muted)).wrap());
             return;
         }
         let radius = ui.visuals().window_corner_radius;
@@ -400,9 +393,7 @@ impl GroupTitlesUi {
         }
         let status = match (&view.titles.lookup, &view.titles.lookup_result) {
             (Some(l), _) => Some((hge_i18n::tr!("group-titles-looking-up", region = l.name.as_str()), p.muted)),
-            (None, Some(LookupResult::NotFound(name))) => {
-                Some((hge_i18n::tr!("group-titles-not-found", region = name.as_str()), p.danger))
-            }
+            (None, Some(LookupResult::NotFound(name))) => Some((hge_i18n::tr!("group-titles-not-found", region = name.as_str()), p.danger)),
             (None, Some(LookupResult::Added(name))) => Some((hge_i18n::tr!("group-titles-added", region = name.as_str()), p.muted)),
             (None, None) => None,
         };

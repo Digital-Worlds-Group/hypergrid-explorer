@@ -1225,10 +1225,7 @@ fn compact_card<R>(
 fn ask_card(ui: &mut egui::Ui, p: &Palette, url: &str, target: &Target, width: f32) -> bool {
     let site = lp::host(url).unwrap_or_default();
     let (icon, title) = match target {
-        Target::Picture | Target::Page(_) => (
-            "photo-filled",
-            hge_i18n::tr!("ui-chat-preview-picture-from", site = site.as_str()),
-        ),
+        Target::Picture | Target::Page(_) => ("photo-filled", hge_i18n::tr!("ui-chat-preview-picture-from", site = site.as_str())),
         Target::Video(_) => (
             "brand-youtube-filled",
             hge_i18n::tr!("ui-chat-preview-video-from", site = site.as_str()),
@@ -1525,14 +1522,7 @@ fn card_menu(resp: &egui::Response, p: &Palette, pv: &mut Previews, k: u64, url:
         if crate::ui::menu::item(ui, p, "eye-off", hge_i18n::tr!("ui-chat-preview-hide")) {
             pv.hidden.insert(k);
         }
-        if !site.is_empty()
-            && crate::ui::menu::item(
-                ui,
-                p,
-                "eye-off",
-                &hge_i18n::tr!("ui-chat-preview-hide-site", site = site.as_str()),
-            )
-        {
+        if !site.is_empty() && crate::ui::menu::item(ui, p, "eye-off", &hge_i18n::tr!("ui-chat-preview-hide-site", site = site.as_str())) {
             pv.hide_site = Some(site.clone());
         }
     });

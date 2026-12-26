@@ -1791,10 +1791,7 @@ fn the_frame_rate_limits_show_under_their_switches() {
         texts = page_frame(&mut frames, &mut s, &mut st, &mut r, Page::Graphics, 5, Vec::new());
     }
     for (switch, limit) in [
-        (
-            hge_i18n::tr!("extra-limit-frame-rate"),
-            hge_i18n::tr!("ui-options-frame-limit"),
-        ),
+        (hge_i18n::tr!("extra-limit-frame-rate"), hge_i18n::tr!("ui-options-frame-limit")),
         (
             hge_i18n::tr!("ui-options-limit-when-unfocused"),
             hge_i18n::tr!("ui-options-frame-limit-unfocused"),
@@ -3410,11 +3407,7 @@ fn legacy_layout_status_shows_shared_folder_append_rule_and_login_prompt() {
         count: 3,
     });
     let question_texts = render(&mut s, &mut st);
-    for line in [
-        question.as_str(),
-        hge_i18n::tr!("common-share"),
-        hge_i18n::tr!("common-cancel"),
-    ] {
+    for line in [question.as_str(), hge_i18n::tr!("common-share"), hge_i18n::tr!("common-cancel")] {
         assert!(question_texts.iter().any(|t| t == line), "{line:?} in {question_texts:?}");
     }
     assert!(!question_texts.iter().any(|t| t == &sharing_line));

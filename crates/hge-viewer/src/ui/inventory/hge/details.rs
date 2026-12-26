@@ -26,8 +26,8 @@ use super::super::*;
 use super::{Layout, rights, rows};
 use crate::ui::{sheet, widgets};
 use crate::world::appearance::Action as Wear;
-use hge_llsd::llsd_map;
 use egui::{Pos2, Rect, Sense, Vec2};
+use hge_llsd::llsd_map;
 use std::collections::HashMap;
 
 /// The height of the card.
@@ -389,11 +389,7 @@ pub(super) fn strip(
     if let Some(permissions) = Permissions::inventory(inv, id) {
         body.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(
-                egui::RichText::new(hge_i18n::tr!("inventory-rights-you"))
-                    .size(12.0)
-                    .color(p.muted),
-            );
+            ui.label(egui::RichText::new(hge_i18n::tr!("inventory-rights-you")).size(12.0).color(p.muted));
             rights::label(ui, p, permissions, Rights::Mine);
             ui.add_space(10.0);
             ui.label(

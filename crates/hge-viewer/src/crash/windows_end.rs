@@ -737,7 +737,10 @@ mod tests {
             let (before, after) = xml.split_once("Jane Doe").unwrap();
             let bytes = [before.as_bytes(), name, after.as_bytes()].concat();
             let xml = String::from_utf8_lossy(&bytes);
-            assert_eq!(app(&[xml.into_owned()]), ["fault c0000409 HyperGridExplorer.exe 0.9.15.50 9eb96c1 -1"]);
+            assert_eq!(
+                app(&[xml.into_owned()]),
+                ["fault c0000409 HyperGridExplorer.exe 0.9.15.50 9eb96c1 -1"]
+            );
         }
     }
 
@@ -816,7 +819,10 @@ mod tests {
     #[test]
     fn a_log_cut_short_gives_the_fault_without_a_fast_fail_code() {
         let events = [fault(), wer("BEX64", "HyperGridExplorer.exe", "c0000409", "00000007")];
-        assert_eq!(app_of(&events, false), ["fault c0000409 HyperGridExplorer.exe 0.9.15.50 9eb96c1 -1"]);
+        assert_eq!(
+            app_of(&events, false),
+            ["fault c0000409 HyperGridExplorer.exe 0.9.15.50 9eb96c1 -1"]
+        );
         assert_eq!(app_of(&events, true).len(), 2);
     }
 

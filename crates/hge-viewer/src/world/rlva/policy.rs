@@ -55,8 +55,8 @@
 //! Enforce outgoing actions at the application's common send boundary.
 
 use super::super::World;
-use hge_net::{NetCommand, control};
 use glam::Vec3;
+use hge_net::{NetCommand, control};
 use uuid::Uuid;
 
 /// What RLVa makes of a double click that walks or teleports to a point.
@@ -861,10 +861,7 @@ impl World {
             } else if c.behaviour == "tpto" {
                 // LLAgent::teleportViaLocation(LookAt): a refused teleport
                 // says so (RlvUtil::notifyBlocked, Blocked::Teleport).
-                self.system_notice(
-                    hge_i18n::tr!("rlva-blocked-teleport"),
-                    super::super::notice_topics::Topic::Warning,
-                );
+                self.system_notice(hge_i18n::tr!("rlva-blocked-teleport"), super::super::notice_topics::Topic::Warning);
             }
         }
         true

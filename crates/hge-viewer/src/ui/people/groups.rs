@@ -32,8 +32,8 @@ use crate::theme::Palette;
 use crate::ui::context::{self, CtxAction};
 use crate::ui::menu;
 use crate::ui::widgets::{self, ActionKind};
-use hge_net::GroupMembership;
 use egui::{FontId, Pos2, Rect, Sense, Vec2};
+use hge_net::GroupMembership;
 use uuid::Uuid;
 
 /// GP_SESSION_JOIN (roles_constants.h): the group's chat can be joined.

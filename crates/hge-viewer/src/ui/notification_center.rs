@@ -27,8 +27,8 @@ use crate::world::World;
 use crate::world::chat_log::format::Slt;
 use crate::world::notification_history::{self as history, Entry, Follow, History, Outcome};
 use crate::world::notifications::{Data, Kind, Notification, Notifications, Response};
-use hge_i18n::UiUpper;
 use egui::{Rangef, Rect, RichText, Vec2};
+use hge_i18n::UiUpper;
 
 /// Width of the panel under the bell (the mockup's 360 px), with
 /// Firestorm's bars; the islands give it theirs (`NotifUi::column`).

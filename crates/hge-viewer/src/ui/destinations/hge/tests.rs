@@ -78,11 +78,7 @@ fn the_search_covers_the_whole_guide_once() {
     let mut listed = names(&g, &cache);
     listed.sort();
     assert_eq!(listed, ["Garden Concert", "Saiko Gardens"]);
-    let expected = hge_i18n::tr!(
-        "destinations-count",
-        category = hge_i18n::tr!("destinations-results"),
-        count = 2i64
-    );
+    let expected = hge_i18n::tr!("destinations-count", category = hge_i18n::tr!("destinations-results"), count = 2i64);
     assert_eq!(cache.count_line, expected);
 }
 

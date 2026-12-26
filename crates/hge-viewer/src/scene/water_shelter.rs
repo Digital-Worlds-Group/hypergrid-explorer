@@ -18,9 +18,9 @@
 //! the core of its box. What moves or is physical is left to the caller to
 //! leave out: a boat must not calm the water it rides.
 
+use glam::{Quat, Vec2, Vec3};
 use hge_render::water_effects::{OPEN_CLEARANCE, OPEN_DEPTH};
 use hge_render::water_shore::{NONE, ShoreCell};
-use glam::{Quat, Vec2, Vec3};
 
 use hge_render::water_effects::{LAND_DEPTH, SEA_GRID};
 

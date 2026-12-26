@@ -167,13 +167,7 @@ impl Lightbox {
                             ) {
                                 self.view.zoom_at(1.0 / 1.25, Vec2::ZERO);
                             }
-                            if widgets::icon_button(
-                                ui,
-                                p,
-                                "zoom-in-filled",
-                                hge_i18n::tr!("ui-worldmap-zoom-in"),
-                                self.view.zoom < 16.0,
-                            ) {
+                            if widgets::icon_button(ui, p, "zoom-in-filled", hge_i18n::tr!("ui-worldmap-zoom-in"), self.view.zoom < 16.0) {
                                 self.view.zoom_at(1.25, Vec2::ZERO);
                             }
                             if widgets::icon_button(ui, p, "arrows-maximize", hge_i18n::tr!("resource-preview-fit"), true) {

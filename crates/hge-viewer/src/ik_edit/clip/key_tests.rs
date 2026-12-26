@@ -1,8 +1,8 @@
 //! Tests of the keyframe document rules (frame matching, copy, paste, delete).
 use super::*;
 use crate::scene::avatar::AvatarLibrary;
-use hge_assets::anim::{JointMotion, PosKey, RotKey};
 use document::{Channel, Keying};
+use hge_assets::anim::{JointMotion, PosKey, RotKey};
 
 fn frame(lib: &AvatarLibrary, rot: &[Quat]) -> Frame {
     let rig = &lib.rig;

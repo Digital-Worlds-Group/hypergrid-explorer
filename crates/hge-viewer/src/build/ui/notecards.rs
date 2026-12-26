@@ -89,8 +89,7 @@ pub(super) fn show(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world
             {
                 let width = ui.available_width();
                 crate::ui::widgets::search_text_edit(ui, p, &mut tool.ui.notecards.filter, |edit| {
-                    edit.desired_width(width)
-                        .hint_text(hge_i18n::tr!("build-layout-filter-notecards"))
+                    edit.desired_width(width).hint_text(hge_i18n::tr!("build-layout-filter-notecards"))
                 })
             };
             let filter = tool.ui.notecards.filter.to_lowercase();

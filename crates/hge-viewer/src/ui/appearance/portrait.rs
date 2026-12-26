@@ -23,8 +23,8 @@ use super::super::{icons, widgets};
 use crate::snapshot::portrait::{Angle, Backdrop, Framing, HdOffer, HdSide, Lighting, PortraitSettings, Pose};
 use crate::theme::Palette;
 use crate::ui::fonts;
-use hge_i18n::UiUpper;
 use egui::{Align2, Rect, RichText, Sense, Vec2};
+use hge_i18n::UiUpper;
 
 /// The auto portrait's window.
 pub const WINDOW: &str = "outfit_portrait";

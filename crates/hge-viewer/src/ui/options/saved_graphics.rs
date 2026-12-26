@@ -5,8 +5,8 @@ use crate::graphics_presets::saved::{self, Saved, valid_name};
 use crate::settings::Settings;
 use crate::theme::Palette;
 use crate::ui::widgets;
-use hge_i18n::tr;
 use egui::{RichText, Vec2};
+use hge_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Editor {

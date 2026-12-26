@@ -37,8 +37,8 @@ use crate::build::edits::{CLICK_ACTION_BUY, CLICK_ACTION_TOUCH, FLAGS_INCLUDE_IN
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::names::NameScope;
-use hge_net::build::{ObjectProps, perm, perm_field};
 use egui::RichText;
+use hge_net::build::{ObjectProps, perm, perm_field};
 use uuid::Uuid;
 
 /// Group powers (roles_constants.h).
@@ -601,10 +601,7 @@ pub fn show(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut Wo
             }
             let deed_ok = can_deed_targets(tool, world, &targets, first.group_id);
             if ui
-                .add_enabled(
-                    deed_ok,
-                    egui::Button::new(RichText::new(hge_i18n::tr!("common-deed")).size(12.0)),
-                )
+                .add_enabled(deed_ok, egui::Button::new(RichText::new(hge_i18n::tr!("common-deed")).size(12.0)))
                 .on_hover_text(hge_i18n::tr!("build-ui-general-deed-this-object-to-group"))
                 .clicked()
             {
@@ -877,11 +874,7 @@ fn ownership_permissions(
             // Transfer remains enabled by the next owner's Copy bit (LLPanelPermissions).
             let (caption, tentative, enabled) = match mask {
                 perm::MODIFY => (hge_i18n::tr!("common-modify"), t, next_ok && base.0 & perm::MODIFY != 0),
-                perm::COPY => (
-                    hge_i18n::tr!("common-copy-2"),
-                    t || !can_copy,
-                    next_ok && base.0 & perm::COPY != 0,
-                ),
+                perm::COPY => (hge_i18n::tr!("common-copy-2"), t || !can_copy, next_ok && base.0 & perm::COPY != 0),
                 _ => (
                     hge_i18n::tr!("common-transfer"),
                     t || !can_transfer,

@@ -12,10 +12,10 @@
 //! every rule: not what the scene is for.)
 
 use super::{floor_at, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -28,8 +28,7 @@ const SKIN_RGB: [u8; 3] = [224, 172, 140];
 
 pub fn enabled() -> bool {
     static ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-        std::env::var("HGE_DEMO").is_ok_and(|v| v.trim() == "1")
-            && std::env::var("HGE_DEMO_BLEND_AO").is_ok_and(|v| v.trim() == "layer")
+        std::env::var("HGE_DEMO").is_ok_and(|v| v.trim() == "1") && std::env::var("HGE_DEMO_BLEND_AO").is_ok_and(|v| v.trim() == "layer")
     });
     *ENABLED
 }

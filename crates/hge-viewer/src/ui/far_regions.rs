@@ -9,8 +9,8 @@ use crate::far_terrain::Cell;
 use crate::far_terrain::saved::Listing;
 use crate::theme::Palette;
 use crate::world::worldmap::SimInfo;
-use hge_i18n::tr;
 use egui::{RichText, Vec2};
+use hge_i18n::tr;
 use std::collections::HashMap;
 
 /// (not "far_regions": a first build let that window grow wider than the

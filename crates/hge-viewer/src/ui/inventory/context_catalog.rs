@@ -155,12 +155,7 @@ fn creation(c: &mut Catalog, zone: &str, parent: Uuid, enabled: bool) {
     );
     for (key, kind, icon, label) in [
         ("new-script", NewItem::Script, "code", hge_i18n::tr!("common-new-script")),
-        (
-            "new-note",
-            NewItem::Note,
-            "file-text-filled",
-            hge_i18n::tr!("common-new-notecard"),
-        ),
+        ("new-note", NewItem::Note, "file-text-filled", hge_i18n::tr!("common-new-notecard")),
         (
             "new-gesture",
             NewItem::Gesture,
@@ -1571,10 +1566,7 @@ mod tests {
         assert_eq!(take_off_items(&[], free), None);
 
         let objects = [(ring, OBJECT)];
-        assert_eq!(
-            take_off_label(&objects),
-            hge_i18n::tr!("ui-inventory-context-detach-from-yourself")
-        );
+        assert_eq!(take_off_label(&objects), hge_i18n::tr!("ui-inventory-context-detach-from-yourself"));
         assert_eq!(take_off_label(&[(shirt, CLOTHING)]), hge_i18n::tr!("common-remove"));
     }
 

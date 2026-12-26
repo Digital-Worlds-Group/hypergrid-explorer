@@ -1282,11 +1282,7 @@ mod tests {
         assert_eq!(e.name, "Resident Renamed");
         assert!(m.sounds_muted(&Uuid::from_u128(1000)));
         assert!(matches!(cmd, NetCommand::UpdateMute { ref name, .. } if name == "Resident Renamed"));
-        assert!(
-            m.to_text().len() <= hge_net::social::MAX_MUTE_FILE,
-            "{} bytes",
-            m.to_text().len()
-        );
+        assert!(m.to_text().len() <= hge_net::social::MAX_MUTE_FILE, "{} bytes", m.to_text().len());
         // a loaded file can already sit past the estimate (loading has no
         // size check): a name no longer than the stored one is still taken
         let past = (hge_net::social::MAX_MUTE_FILE + 1).saturating_sub(m.text_len());
@@ -1378,11 +1374,7 @@ mod tests {
             assert_eq!(m.get(&Uuid::from_u128(id)).map(|e| e.flags), Some(10));
         }
         assert_eq!(m.text_len(), priced);
-        assert!(
-            m.to_text().len() <= hge_net::social::MAX_MUTE_FILE,
-            "{} bytes",
-            m.to_text().len()
-        );
+        assert!(m.to_text().len() <= hge_net::social::MAX_MUTE_FILE, "{} bytes", m.to_text().len());
         // every entry at its widest flags is exactly the priced length
         for id in 1000..2000u128 {
             m.remove(&Uuid::from_u128(id), "", flag::TEXT_CHAT).expect("text unblocked");

@@ -645,12 +645,7 @@ impl SnapshotUi {
                 hge_i18n::tr!("photo-email-to-hint"),
                 usize::MAX,
             ),
-            (
-                hge_i18n::tr!("photo-email-from"),
-                &mut form.name,
-                &mail.sender,
-                POSTCARD_NAME_MAX,
-            ),
+            (hge_i18n::tr!("photo-email-from"), &mut form.name, &mail.sender, POSTCARD_NAME_MAX),
             (
                 hge_i18n::tr!("photo-email-subject"),
                 &mut form.subject,
@@ -1052,11 +1047,7 @@ impl SnapshotUi {
         let mut answer = None;
         let response = Modal::new(egui::Id::unique("photo_quality_warning")).show(ctx, |ui| {
             ui.set_width(380.0);
-            ui.label(
-                RichText::new(hge_i18n::tr!("photo-quality-warning-title"))
-                    .size(17.0)
-                    .color(p.ink),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("photo-quality-warning-title")).size(17.0).color(p.ink));
             ui.add_space(8.0);
             crate::ui::widgets::dialog_text(ui, hge_i18n::tr!("photo-quality-warning-text"));
             ui.add_space(8.0);
@@ -1248,16 +1239,7 @@ fn pano_qualities(ui: &mut egui::Ui, p: &Palette, s: &mut Settings) {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
         for q in Quality::ALL {
             let sub = q.output().0.to_string();
-            if chip(
-                ui,
-                p,
-                hge_i18n::text(q.label_key()),
-                Some(&sub),
-                s.capture_360.quality == q,
-                true,
-            )
-            .clicked()
-            {
+            if chip(ui, p, hge_i18n::text(q.label_key()), Some(&sub), s.capture_360.quality == q, true).clicked() {
                 s.capture_360.quality = q;
             }
         }
@@ -1527,13 +1509,7 @@ fn light_rows(
                 if ui.add(slider).changed() {
                     l.exposure = Some(value);
                 }
-                if widgets::icon_button(
-                    ui,
-                    p,
-                    "restore",
-                    hge_i18n::tr!("photo-light-exposure-reset"),
-                    l.exposure.is_some(),
-                ) {
+                if widgets::icon_button(ui, p, "restore", hge_i18n::tr!("photo-light-exposure-reset"), l.exposure.is_some()) {
                     l.exposure = None;
                 }
             })

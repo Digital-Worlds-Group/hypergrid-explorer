@@ -1236,9 +1236,7 @@ mod tests {
             let mut frames = frames.lines();
             assert_eq!(frames.next(), Some("00: ?"), "{native}");
             assert!(
-                frames
-                    .next()
-                    .is_some_and(|f| f.starts_with("01: hge_viewer") && f.contains("+0x")),
+                frames.next().is_some_and(|f| f.starts_with("01: hge_viewer") && f.contains("+0x")),
                 "{native}"
             );
             assert_eq!(frames.next(), Some("Modules:"), "{native}");

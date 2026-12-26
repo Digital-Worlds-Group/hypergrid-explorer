@@ -21,8 +21,8 @@
 //! (llinventory/llsettingssky.cpp, llsettingswater.cpp, llsettingsdaycycle.cpp,
 //! newview/llenvironment.cpp), Copyright (C) Linden Research, Inc., originally LGPL 2.1.
 
-use hge_llsd::Llsd;
 use glam::{Quat, Vec2, Vec3};
+use hge_llsd::Llsd;
 use std::sync::Arc;
 use uuid::Uuid;
 

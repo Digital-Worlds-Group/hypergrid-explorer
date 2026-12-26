@@ -18,9 +18,9 @@
 
 use super::geom::Cam;
 use crate::theme::Palette;
-use hge_render::WORLD_OVERLAY_NEAR_W;
 use egui::{Color32, FontId, Pos2, Shape, Stroke};
 use glam::{Quat, Vec3};
+use hge_render::WORLD_OVERLAY_NEAR_W;
 
 pub struct Painter3d<'a> {
     pub painter: egui::Painter,

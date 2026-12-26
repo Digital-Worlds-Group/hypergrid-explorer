@@ -84,14 +84,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, entry: &mut Entry, status: &L
             }
         });
         ui.add_space(4.0);
-        ui.add(
-            egui::Label::new(
-                RichText::new(hge_i18n::tr!("blender-live-upload-materials"))
-                    .small()
-                    .color(p.muted),
-            )
-            .wrap(),
-        );
+        ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("blender-live-upload-materials")).small().color(p.muted)).wrap());
     });
     ui.add_space(8.0);
     #[cfg(test)]

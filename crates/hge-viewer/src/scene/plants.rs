@@ -32,11 +32,11 @@
 
 use std::hash::{Hash, Hasher};
 
+use glam::{Mat4, Quat, Vec3};
 use hge_prim::params::{LL_PCODE_LEGACY_GRASS, LL_PCODE_LEGACY_TREE};
 use hge_prim::te::TextureFace;
 use hge_prim::{grass, tree};
 use hge_render::Renderer;
-use glam::{Mat4, Quat, Vec3};
 
 use super::{GeomKey, GeomState, Scene, jobs};
 use crate::world::World;

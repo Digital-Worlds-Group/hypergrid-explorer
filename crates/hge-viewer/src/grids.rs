@@ -224,11 +224,8 @@ pub fn parse_info(address: &str, bytes: &[u8]) -> Result<Grid, Error> {
 
 pub async fn discover(address: &str) -> Result<Grid, Error> {
     let grid = Grid::manual(address)?;
-    let client = hge_proxy::http_client(|b| {
-        b.timeout(std::time::Duration::from_secs(15))
-            .user_agent(hge_version::user_agent())
-    })
-    .map_err(|_| Error::Network)?;
+    let client = hge_proxy::http_client(|b| b.timeout(std::time::Duration::from_secs(15)).user_agent(hge_version::user_agent()))
+        .map_err(|_| Error::Network)?;
     let mut response = client
         .get(format!("{}/get_grid_info", grid.service))
         .send()
@@ -303,8 +300,8 @@ pub fn typed_second_life(settings: &Settings) -> Option<&'static str> {
     typed.then(|| {
         // the host as the login reads it: `authority` refuses what a service
         // address cannot have (a query, a fragment), and the login takes
-        let beta = hge_net::login::login_authority(&settings.custom_login_uri)
-            .is_some_and(|host| host.split('.').any(|label| label == "aditi"));
+        let beta =
+            hge_net::login::login_authority(&settings.custom_login_uri).is_some_and(|host| host.split('.').any(|label| label == "aditi"));
         if beta { "aditi" } else { "agni" }
     })
 }

@@ -60,11 +60,11 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::names::NameScope;
 use crate::world::profiles::{self, Online};
+use egui::{Color32, RichText, Vec2};
+use glam::DVec3;
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::profile::location_text;
 use hge_net::{AvatarProfile, NetCommand, PickInfo};
-use egui::{Color32, RichText, Vec2};
-use glam::DVec3;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -1644,14 +1644,7 @@ fn second_life_tab(
                 // menu_fs_profile_image_actions.xml
                 widgets::icon_menu(ui, p, "settings-filled", hge_i18n::tr!("ui-profile-profile-picture"), |ui| {
                     let soon = hge_i18n::tr!("ui-profile-coming-soon");
-                    menu::item_tip(
-                        ui,
-                        p,
-                        "file-upload-filled",
-                        hge_i18n::tr!("ui-profile-upload-picture"),
-                        false,
-                        soon,
-                    );
+                    menu::item_tip(ui, p, "file-upload-filled", hge_i18n::tr!("ui-profile-upload-picture"), false, soon);
                     if menu::item(ui, p, "photo-filled", hge_i18n::tr!("ui-profile-change-picture")) {
                         *pick_picture = Some((PictureSlot::SecondLife, pr.sl_image));
                     }
@@ -1680,9 +1673,7 @@ fn second_life_tab(
         );
         if own
             && let Some(pr) = profile
-            && r.clone()
-                .on_hover_text(hge_i18n::tr!("ui-profile-click-change-picture"))
-                .clicked()
+            && r.clone().on_hover_text(hge_i18n::tr!("ui-profile-click-change-picture")).clicked()
         {
             *pick_picture = Some((PictureSlot::SecondLife, pr.sl_image));
         } else if !own
@@ -2005,13 +1996,7 @@ fn overflow_menu(
             actions.push(ProfileAction::Share(id));
         }
         // LLAvatarActions::startCall (canCall: voice enabled)
-        if menu::item_if(
-            ui,
-            p,
-            "phone-filled",
-            hge_i18n::tr!("ui-profile-call"),
-            world.calls.voice_enabled,
-        ) {
+        if menu::item_if(ui, p, "phone-filled", hge_i18n::tr!("ui-profile-call"), world.calls.voice_enabled) {
             crate::ui::context::request(ui.ctx(), crate::ui::context::CtxAction::Call(id));
         }
         // menu_profile_other.xml's invite_to_group (LLPanelProfileSecondLife::
@@ -2273,11 +2258,9 @@ fn picks_tab(
     if own {
         ui.vertical_centered(|ui| {
             ui.label(
-                RichText::new(hge_i18n::tr!(
-                    "ui-profile-let-other-residents-know-your-favorite-places-in-second"
-                ))
-                .size(12.0)
-                .color(p.muted),
+                RichText::new(hge_i18n::tr!("ui-profile-let-other-residents-know-your-favorite-places-in-second"))
+                    .size(12.0)
+                    .color(p.muted),
             );
         });
         ui.horizontal(|ui| {
@@ -2473,12 +2456,7 @@ fn pick_detail(
             ui.label(RichText::new(&name).size(12.5).color(p.ink));
         });
     }
-    ui.label(
-        RichText::new(hge_i18n::tr!("common-description"))
-            .size(12.0)
-            .strong()
-            .color(p.ink),
-    );
+    ui.label(RichText::new(hge_i18n::tr!("common-description")).size(12.0).strong().color(p.ink));
     // The description takes the height the pane has left (follows all),
     // 80 px at the least: the pane's bottom is the bottom of the scroll
     // area it is shown in, less what the rows under the description took
@@ -2584,10 +2562,7 @@ fn pick_detail(
                 {
                     save = true;
                 }
-                if ui
-                    .add_enabled(dirty, egui::Button::new(hge_i18n::tr!("common-cancel")))
-                    .clicked()
-                {
+                if ui.add_enabled(dirty, egui::Button::new(hge_i18n::tr!("common-cancel"))).clicked() {
                     *e = base.clone();
                 }
             }

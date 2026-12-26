@@ -104,169 +104,164 @@ fn step(ui: &mut egui::Ui, p: &Palette, number: &str, title: &str, detail: &str,
 fn blender(live: &mut Live, ui: &mut egui::Ui, p: &Palette, first: bool) {
     use super::super::installer::{Action, Phase};
     let version = hge_i18n::tr!("livemesh-blender-included", version = super::super::addon::version());
-    card(
-        ui,
-        p,
-        Some(("brand-blender", hge_i18n::tr!("livemesh-blender"), &version)),
-        |ui| {
-            ui.spacing_mut().item_spacing.y = 6.0;
-            let installer = &live.installer;
-            if installer.busy {
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.weak(match installer.phase() {
-                        Phase::Choosing => hge_i18n::tr!("blender-live-choosing"),
-                        Phase::Scanning => hge_i18n::tr!("blender-live-detecting"),
-                        Phase::Checking => hge_i18n::tr!("blender-live-checking"),
-                        Phase::Installing => hge_i18n::tr!("blender-live-installing"),
-                    });
+    card(ui, p, Some(("brand-blender", hge_i18n::tr!("livemesh-blender"), &version)), |ui| {
+        ui.spacing_mut().item_spacing.y = 6.0;
+        let installer = &live.installer;
+        if installer.busy {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.weak(match installer.phase() {
+                    Phase::Choosing => hge_i18n::tr!("blender-live-choosing"),
+                    Phase::Scanning => hge_i18n::tr!("blender-live-detecting"),
+                    Phase::Checking => hge_i18n::tr!("blender-live-checking"),
+                    Phase::Installing => hge_i18n::tr!("blender-live-installing"),
                 });
-            } else if installer.scanned && installer.installations.is_empty() {
-                note(ui, p, hge_i18n::tr!("blender-live-no-installations"));
-            } else if !installer.scanned && installer.installations.is_empty() {
-                note(ui, p, hge_i18n::tr!("livemesh-not-searched"));
+            });
+        } else if installer.scanned && installer.installations.is_empty() {
+            note(ui, p, hge_i18n::tr!("blender-live-no-installations"));
+        } else if !installer.scanned && installer.installations.is_empty() {
+            note(ui, p, hge_i18n::tr!("livemesh-not-searched"));
+        }
+        if let Some(report) = &installer.success {
+            let [major, minor, patch] = report.version;
+            ui.colored_label(
+                p.success,
+                hge_i18n::tr!("blender-live-install-success", version = format!("{major}.{minor}.{patch}")),
+            );
+            if let Some(backup) = &report.backup {
+                note(ui, p, &hge_i18n::tr!("blender-live-backup", path = backup.display().to_string()));
             }
-            if let Some(report) = &installer.success {
-                let [major, minor, patch] = report.version;
-                ui.colored_label(
-                    p.success,
-                    hge_i18n::tr!("blender-live-install-success", version = format!("{major}.{minor}.{patch}")),
-                );
-                if let Some(backup) = &report.backup {
-                    note(ui, p, &hge_i18n::tr!("blender-live-backup", path = backup.display().to_string()));
-                }
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(hge_i18n::tr!(
-                            "blender-live-install-location",
-                            path = report.target.display().to_string()
-                        ))
-                        .size(11.5)
-                        .color(p.muted),
-                    )
-                    .wrap(),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(hge_i18n::tr!(
+                        "blender-live-install-location",
+                        path = report.target.display().to_string()
+                    ))
+                    .size(11.5)
+                    .color(p.muted),
                 )
-                .on_hover_text(report.profile.display().to_string());
-            }
-            if let Some(error) = &installer.error {
-                ui.colored_label(p.danger, hge_i18n::tr!("blender-live-installer-error", error = error.as_str()));
-            }
-            let mut target = None;
-            for installation in &installer.installations {
-                ui.push_id(&installation.executable, |ui| {
-                    super::well(ui, p)
-                        .inner_margin(egui::Margin {
-                            left: 10,
-                            right: 8,
-                            top: 7,
-                            bottom: 7,
-                        })
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            let state = installation.action();
-                            let report = &installation.report;
-                            ui.horizontal(|ui| {
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    let (icon, label) = match state {
-                                        Action::Install => ("download-filled", hge_i18n::tr!("blender-live-install")),
-                                        Action::Update => ("download-filled", hge_i18n::tr!("blender-live-update")),
-                                        Action::Enable => ("plug-connected", hge_i18n::tr!("blender-live-enable-addon")),
-                                        Action::Reinstall => ("refresh", hge_i18n::tr!("blender-live-reinstall")),
-                                        Action::Newer => ("", hge_i18n::tr!("blender-live-newer")),
-                                        Action::Unsupported => ("", hge_i18n::tr!("blender-live-unsupported-version")),
-                                        Action::Failed => ("", hge_i18n::tr!("blender-live-detection-failed")),
-                                    };
-                                    let tip = report.error.as_deref().unwrap_or(label);
-                                    match state {
-                                        Action::Install | Action::Update | Action::Enable => {
-                                            if action(ui, p, icon, label, widgets::ActionKind::Flat, !installer.busy)
-                                                .on_hover_text(tip)
-                                                .clicked()
-                                            {
-                                                target = Some(installation.executable.clone());
-                                            }
-                                        }
-                                        Action::Reinstall => {
-                                            // up to date: said in green, Reinstall
-                                            // kept within reach
-                                            if widgets::icon_button(ui, p, icon, label, !installer.busy) {
-                                                target = Some(installation.executable.clone());
-                                            }
-                                            ui.label(RichText::new(hge_i18n::tr!("livemesh-up-to-date")).size(11.5).color(p.success));
-                                        }
-                                        _ => {
-                                            ui.label(RichText::new(label).size(11.5).color(p.muted)).on_hover_text(tip);
+                .wrap(),
+            )
+            .on_hover_text(report.profile.display().to_string());
+        }
+        if let Some(error) = &installer.error {
+            ui.colored_label(p.danger, hge_i18n::tr!("blender-live-installer-error", error = error.as_str()));
+        }
+        let mut target = None;
+        for installation in &installer.installations {
+            ui.push_id(&installation.executable, |ui| {
+                super::well(ui, p)
+                    .inner_margin(egui::Margin {
+                        left: 10,
+                        right: 8,
+                        top: 7,
+                        bottom: 7,
+                    })
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let state = installation.action();
+                        let report = &installation.report;
+                        ui.horizontal(|ui| {
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let (icon, label) = match state {
+                                    Action::Install => ("download-filled", hge_i18n::tr!("blender-live-install")),
+                                    Action::Update => ("download-filled", hge_i18n::tr!("blender-live-update")),
+                                    Action::Enable => ("plug-connected", hge_i18n::tr!("blender-live-enable-addon")),
+                                    Action::Reinstall => ("refresh", hge_i18n::tr!("blender-live-reinstall")),
+                                    Action::Newer => ("", hge_i18n::tr!("blender-live-newer")),
+                                    Action::Unsupported => ("", hge_i18n::tr!("blender-live-unsupported-version")),
+                                    Action::Failed => ("", hge_i18n::tr!("blender-live-detection-failed")),
+                                };
+                                let tip = report.error.as_deref().unwrap_or(label);
+                                match state {
+                                    Action::Install | Action::Update | Action::Enable => {
+                                        if action(ui, p, icon, label, widgets::ActionKind::Flat, !installer.busy)
+                                            .on_hover_text(tip)
+                                            .clicked()
+                                        {
+                                            target = Some(installation.executable.clone());
                                         }
                                     }
-                                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                                        ui.spacing_mut().item_spacing.y = 1.0;
-                                        ui.add(
-                                            egui::Label::new(
-                                                RichText::new(installation.label())
-                                                    .size(12.5)
-                                                    .family(crate::ui::fonts::semibold(ui.ctx()))
-                                                    .color(p.ink),
-                                            )
-                                            .truncate(),
+                                    Action::Reinstall => {
+                                        // up to date: said in green, Reinstall
+                                        // kept within reach
+                                        if widgets::icon_button(ui, p, icon, label, !installer.busy) {
+                                            target = Some(installation.executable.clone());
+                                        }
+                                        ui.label(RichText::new(hge_i18n::tr!("livemesh-up-to-date")).size(11.5).color(p.success));
+                                    }
+                                    _ => {
+                                        ui.label(RichText::new(label).size(11.5).color(p.muted)).on_hover_text(tip);
+                                    }
+                                }
+                                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                                    ui.spacing_mut().item_spacing.y = 1.0;
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(installation.label())
+                                                .size(12.5)
+                                                .family(crate::ui::fonts::semibold(ui.ctx()))
+                                                .color(p.ink),
                                         )
-                                        .on_hover_text(installation.path_label());
-                                        let status = if let Some(version) = &report.plugin_version {
-                                            hge_i18n::tr!("blender-live-installed-version", version = version.as_str())
-                                        } else {
-                                            hge_i18n::tr!("blender-live-not-installed").to_owned()
-                                        };
-                                        ui.add(
-                                            egui::Label::new(
-                                                RichText::new(format!("{status} · {}", installation.path_label()))
-                                                    .size(11.0)
-                                                    .color(p.muted),
-                                            )
-                                            .truncate(),
+                                        .truncate(),
+                                    )
+                                    .on_hover_text(installation.path_label());
+                                    let status = if let Some(version) = &report.plugin_version {
+                                        hge_i18n::tr!("blender-live-installed-version", version = version.as_str())
+                                    } else {
+                                        hge_i18n::tr!("blender-live-not-installed").to_owned()
+                                    };
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(format!("{status} · {}", installation.path_label()))
+                                                .size(11.0)
+                                                .color(p.muted),
                                         )
-                                        .on_hover_text(installation.path_label());
-                                    });
+                                        .truncate(),
+                                    )
+                                    .on_hover_text(installation.path_label());
                                 });
                             });
                         });
-                });
-            }
-            if target.is_some() {
-                live.installer_target = target;
-            }
-            let busy = live.installer.busy;
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                // the first time, Get started holds the search
-                if !first
-                    && action(
-                        ui,
-                        p,
-                        "search-filled",
-                        hge_i18n::tr!("blender-live-detect"),
-                        widgets::ActionKind::Flat,
-                        !busy,
-                    )
-                    .clicked()
-                {
-                    live.installer_scan = true;
-                }
-                if action(
+                    });
+            });
+        }
+        if target.is_some() {
+            live.installer_target = target;
+        }
+        let busy = live.installer.busy;
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            // the first time, Get started holds the search
+            if !first
+                && action(
                     ui,
                     p,
-                    "folder-filled",
-                    hge_i18n::tr!("livemesh-install-in-blender"),
+                    "search-filled",
+                    hge_i18n::tr!("blender-live-detect"),
                     widgets::ActionKind::Flat,
                     !busy,
                 )
-                .on_hover_text(hge_i18n::tr!("blender-live-choose-executable"))
                 .clicked()
-                {
-                    live.installer_choose = true;
-                }
-            });
-            note(ui, p, hge_i18n::tr!("blender-live-plugins-help"));
-        },
-    );
+            {
+                live.installer_scan = true;
+            }
+            if action(
+                ui,
+                p,
+                "folder-filled",
+                hge_i18n::tr!("livemesh-install-in-blender"),
+                widgets::ActionKind::Flat,
+                !busy,
+            )
+            .on_hover_text(hge_i18n::tr!("blender-live-choose-executable"))
+            .clicked()
+            {
+                live.installer_choose = true;
+            }
+        });
+        note(ui, p, hge_i18n::tr!("blender-live-plugins-help"));
+    });
 }
 
 /// The Maya plug-in: its version, how to install it and the save action.

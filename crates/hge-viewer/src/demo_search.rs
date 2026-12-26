@@ -9,12 +9,12 @@
 //! replies.
 
 use super::{DEMO_GROUP1, DEMO_GROUP2, DEMO_LOUP, DEMO_NOVA, TEX_SNAPSHOT};
+use glam::DVec3;
 use hge_net::search::{
     ClassifiedRow, DirQuery, DirReply, DirRows, EventInfo, EventRow, GroupProfile, GroupRow, LandRow, PersonRow, PlaceRow, dfq,
     event_flags, status,
 };
 use hge_net::{NetCommand, NetEvent};
-use glam::DVec3;
 use uuid::Uuid;
 
 /// Ids of the demo classifieds and of the residents invented for the list.

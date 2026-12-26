@@ -29,8 +29,8 @@ use crate::ui::sheet::{self, RowText, editable, line, srow, srow_ext, why};
 use crate::ui::widgets;
 use crate::world::World;
 use crate::world::estate::Role;
-use hge_net::estate::{ESTATE_LAST_LINDEN, RegionDebug, RegionRules, TerrainSettings, estate_flags as ef, land_stat};
 use egui::{RichText, Sense, Vec2};
+use hge_net::estate::{ESTATE_LAST_LINDEN, RegionDebug, RegionRules, TerrainSettings, estate_flags as ef, land_stat};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -346,10 +346,7 @@ pub(super) fn access(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &View,
     let can = v.manages() && server.is_some();
     let mut now = server.map(|a| s.manage.access.shown(&a)).unwrap_or_default();
     let before = now;
-    let options = [
-        (hge_i18n::tr!("common-everyone"), true),
-        (hge_i18n::tr!("region-lists-only"), true),
-    ];
+    let options = [(hge_i18n::tr!("common-everyone"), true), (hge_i18n::tr!("region-lists-only"), true)];
     title(ui, p, Section::Access, |ui| {
         if v.manages() {
             editable(ui, can, |ui| {
@@ -777,11 +774,7 @@ pub(super) fn terrain(
     }
     for (n, (corner, name)) in corners().into_iter().enumerate() {
         line(ui, p);
-        let desc = if n == 0 {
-            hge_i18n::tr!("region-terrain-heights-desc")
-        } else {
-            ""
-        };
+        let desc = if n == 0 { hge_i18n::tr!("region-terrain-heights-desc") } else { "" };
         srow(ui, p, name, desc, 170.0, |ui| {
             // right to left: high, then low
             number(ui, &mut now.height_range[corner], -500.0..=500.0, 0.5, 1, "", 76.0, can);

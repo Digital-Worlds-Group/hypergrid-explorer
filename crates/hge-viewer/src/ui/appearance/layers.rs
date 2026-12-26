@@ -18,8 +18,8 @@
 //! LGPL 2.1).
 
 use crate::{theme::Palette, world::inventory::Inventory};
-use hge_net::outfits::OutfitLink;
 use egui::{Pos2, Rect, Response};
+use hge_net::outfits::OutfitLink;
 use std::collections::BTreeSet;
 use uuid::Uuid;
 

@@ -82,10 +82,10 @@ use super::{GeomKey, Scene, hover};
 use crate::fast_hash::FastMap;
 use crate::world::World;
 use crate::world::objects::Object;
+use glam::{Mat4, Quat, Vec3};
 use hge_render::Renderer;
 use hge_render::arena::RangeAllocator;
 use hge_render::gpu_cull::JointBox;
-use glam::{Mat4, Quat, Vec3};
 use std::collections::HashMap;
 use std::time::Instant;
 use uuid::Uuid;
@@ -1022,10 +1022,7 @@ impl Scene {
                 |q| {
                     let [bed, level] = ground.sample(q)?;
                     let at = ground.sea_point(q, sea, level - bed);
-                    Some((
-                        hge_render::water_effects::surface_level(q, clock, settings, sea, level, &at),
-                        level,
-                    ))
+                    Some((hge_render::water_effects::surface_level(q, clock, settings, sea, level, &at), level))
                 },
             );
             self.avatar_wet = wet;

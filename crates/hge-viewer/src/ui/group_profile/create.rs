@@ -47,9 +47,9 @@ use crate::ui::texture_picker::TexturePicker;
 use crate::ui::widgets::{self, ActionKind, DialogButton, Floater};
 use crate::world::World;
 use crate::world::names::NameScope;
+use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use hge_llsd::Llsd;
 use hge_net::groups::{GroupInfo, name};
-use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -357,12 +357,7 @@ impl GroupCreateUi {
                 floater.show(ctx, c.p, &mut open, |ui| self.classic(ui, c, &mut actions));
             } else {
                 let size = Vec2::new(820.0, 720.0);
-                let mut floater = Floater::new(
-                    WINDOW,
-                    hge_i18n::tr!("ui-group-create-title"),
-                    screen.center() - size * 0.5,
-                    size,
-                );
+                let mut floater = Floater::new(WINDOW, hge_i18n::tr!("ui-group-create-title"), screen.center() - size * 0.5, size);
                 floater.min_size = Vec2::new(560.0, 460.0);
                 floater.show(ctx, c.p, &mut open, |ui| self.hge(ui, c, &mut actions));
             }
@@ -579,15 +574,9 @@ impl GroupCreateUi {
         match self.draft.rating {
             Some(moderate) => {
                 let (rating, text) = if moderate {
-                    (
-                        hge_i18n::tr!("common-moderate"),
-                        hge_i18n::tr!("ui-group-profile-moderate-content"),
-                    )
+                    (hge_i18n::tr!("common-moderate"), hge_i18n::tr!("ui-group-profile-moderate-content"))
                 } else {
-                    (
-                        hge_i18n::tr!("common-general"),
-                        hge_i18n::tr!("ui-group-profile-general-content"),
-                    )
+                    (hge_i18n::tr!("common-general"), hge_i18n::tr!("ui-group-profile-general-content"))
                 };
                 view::badge_with(ui, p, text, neutral.0, neutral.1, 13.0, |ui, r| {
                     widgets::paint_maturity_badge(ui.painter(), p, rating, r, widgets::inner_radius(ui.visuals()));
@@ -765,9 +754,7 @@ impl GroupCreateUi {
                     {
                         self.press(c.world, actions);
                     }
-                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 24.0))
-                        .clicked()
-                    {
+                    if widgets::action_button(ui, p, "", hge_i18n::tr!("common-cancel"), ActionKind::Flat, Vec2::new(0.0, 24.0)).clicked() {
                         self.open = false;
                     }
                 });

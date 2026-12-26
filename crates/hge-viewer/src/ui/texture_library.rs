@@ -25,9 +25,9 @@ use crate::{
         inventory::{FetchState, Inventory, actions as rules},
     },
 };
-use hge_net::inventory::operations::{Mutation, Operation};
 use catalogue::{Catalogue, Entry, ResourceKind};
 use egui::{RichText, Vec2};
+use hge_net::inventory::operations::{Mutation, Operation};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -248,22 +248,17 @@ impl LibraryUi {
             } else {
                 hge_i18n::tr!("texture-library-bottom")
             };
-            let mut floater = Floater::new(
-                prefs.presentation.window(),
-                hge_i18n::tr!("texture-library-title"),
-                position,
-                size,
-            )
-            .compact_header()
-            .action(
-                if horizontal {
-                    "layout-sidebar-right-filled"
-                } else {
-                    "layout-bottombar-filled"
-                },
-                tip,
-                &mut flip,
-            );
+            let mut floater = Floater::new(prefs.presentation.window(), hge_i18n::tr!("texture-library-title"), position, size)
+                .compact_header()
+                .action(
+                    if horizontal {
+                        "layout-sidebar-right-filled"
+                    } else {
+                        "layout-bottombar-filled"
+                    },
+                    tip,
+                    &mut flip,
+                );
             floater.min_size = if horizontal {
                 Vec2::new(size.x.min(660.0), 130.0)
             } else {

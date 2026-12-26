@@ -68,8 +68,8 @@
 use super::*;
 use crate::world::contact_sets::appearance::{Appearance, ICON_LABELS, ICONS, MARKER_FADE_DEFAULT, MARKER_FADE_RANGE};
 use crate::world::contact_sets::{ContactSet, MarkerScope, MarkerShape, PlateSize, ResponseMode, SetResponse, Visuals};
-use hge_i18n::UiUpper;
 use egui::{Pos2, Rect};
+use hge_i18n::UiUpper;
 
 /// The window's size when it first opens, and the preview's column.
 const SIZE: Vec2 = Vec2::new(980.0, 720.0);
@@ -410,12 +410,7 @@ fn tab_bar(ui: &mut egui::Ui, p: &Palette, tab: &mut EditorTab, members: usize) 
             hge_i18n::tr!("set-editor-tab-replies"),
             None,
         ),
-        (
-            EditorTab::Members,
-            "users",
-            hge_i18n::tr!("set-editor-tab-members"),
-            Some(members),
-        ),
+        (EditorTab::Members, "users", hge_i18n::tr!("set-editor-tab-members"), Some(members)),
     ];
     let w = (bar.width() - 6.0 - 3.0 * 3.0) / 4.0;
     // the raised face slides to the tab chosen, as the theme's segments do
@@ -601,14 +596,7 @@ fn look(ui: &mut egui::Ui, p: &Palette, world: &mut World, st: &mut ContactsUi, 
                     }
                 });
                 ui.add_space(6.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(hge_i18n::tr!("contact-visual-marker-hint"))
-                            .size(11.0)
-                            .color(p.muted),
-                    )
-                    .wrap(),
-                );
+                ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("contact-visual-marker-hint")).size(11.0).color(p.muted)).wrap());
             }
         });
     ui.add_space(28.0);
@@ -628,14 +616,7 @@ fn look(ui: &mut egui::Ui, p: &Palette, world: &mut World, st: &mut ContactsUi, 
         v.size = [PlateSize::Inherit, PlateSize::Expanded, PlateSize::Reduced][i];
     }
     ui.add_space(6.0);
-    ui.add(
-        egui::Label::new(
-            RichText::new(hge_i18n::tr!("contact-visual-size-hint"))
-                .size(11.0)
-                .color(p.muted),
-        )
-        .wrap(),
-    );
+    ui.add(egui::Label::new(RichText::new(hge_i18n::tr!("contact-visual-size-hint")).size(11.0).color(p.muted)).wrap());
     world.contact_sets.set_visuals(set, v);
 }
 
@@ -1281,11 +1262,7 @@ fn footer(ui: &mut egui::Ui, p: &Palette, world: &mut World, st: &mut ContactsUi
             close(world, st, set);
             widgets::closed_by_user(ui.ctx(), "contact_set_config");
         }
-        ui.label(
-            RichText::new(hge_i18n::tr!("set-editor-applies-at-once"))
-                .size(11.5)
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("set-editor-applies-at-once")).size(11.5).color(p.muted));
     });
 }
 
@@ -1541,21 +1518,12 @@ mod tests {
         assert_eq!(marker_caption(&v), None, "no marker: no preview");
         v.marker = MarkerScope::Region;
         let region = hge_i18n::text("set-editor-preview-far-region");
-        assert_eq!(
-            marker_caption(&v),
-            Some([region, hge_i18n::text("set-editor-preview-near-stays")])
-        );
+        assert_eq!(marker_caption(&v), Some([region, hge_i18n::text("set-editor-preview-near-stays")]));
         v.marker_fade = Some(10);
-        assert_eq!(
-            marker_caption(&v),
-            Some([region, hge_i18n::text("set-editor-preview-near-fades")])
-        );
+        assert_eq!(marker_caption(&v), Some([region, hge_i18n::text("set-editor-preview-near-fades")]));
         // with a badge it lands on it, fading or not
         v.icon = Some(0);
-        assert_eq!(
-            marker_caption(&v),
-            Some([region, hge_i18n::text("set-editor-preview-near-lands")])
-        );
+        assert_eq!(marker_caption(&v), Some([region, hge_i18n::text("set-editor-preview-near-lands")]));
         v.marker = MarkerScope::Parcel;
         assert_eq!(
             marker_caption(&v).map(|c| c[0]),

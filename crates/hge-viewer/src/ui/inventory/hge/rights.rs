@@ -18,8 +18,8 @@
 use super::super::permissions::{Permissions, Rights};
 use crate::theme::Palette;
 use crate::ui::{menu, sheet};
-use hge_net::build::perm;
 use egui::{Color32, Pos2, Sense, Stroke, Vec2};
+use hge_net::build::perm;
 
 /// The room of one letter.
 const SLOT: f32 = 14.0;

@@ -4,9 +4,9 @@
 use super::{Scene, anchors, anim, water_contacts};
 use crate::frame_par::Grain;
 use crate::world::World;
+use glam::{Mat4, Vec2, Vec3};
 use hge_render::water_effects::SEA_EXTENT;
 use hge_render::{WaterEffects, WaterEvent, WaterGround};
-use glam::{Mat4, Vec2, Vec3};
 use std::collections::HashMap;
 use std::time::Instant;
 use uuid::Uuid;

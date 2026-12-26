@@ -40,20 +40,12 @@ fn write_all(s: &mut Settings, look: Look) {
     if !hge {
         s.lookat.aim = Aim::Direction;
     }
-    s.notifications_style = if hge {
-        NotificationsStyle::Hge
-    } else {
-        NotificationsStyle::Legacy
-    };
+    s.notifications_style = if hge { NotificationsStyle::Hge } else { NotificationsStyle::Legacy };
     s.world_map_style = if hge { WorldMapStyle::Hge } else { WorldMapStyle::Legacy };
     s.classic_bars = !hge;
     s.classic_people = !hge;
     s.classic_profiles = !hge;
-    s.photo_window = if hge {
-        PhotoWindowStyle::Hge
-    } else {
-        PhotoWindowStyle::Legacy
-    };
+    s.photo_window = if hge { PhotoWindowStyle::Hge } else { PhotoWindowStyle::Legacy };
     s.classic_about_land = !hge;
     s.classic_search = !hge;
     s.classic_region_estate = !hge;
@@ -61,11 +53,7 @@ fn write_all(s: &mut Settings, look: Look) {
     s.classic_outfit_gallery = !hge;
     s.build.legacy_window = !hge;
     s.classic_places = !hge;
-    s.destinations_style = if hge {
-        DestinationsStyle::Hge
-    } else {
-        DestinationsStyle::Legacy
-    };
+    s.destinations_style = if hge { DestinationsStyle::Hge } else { DestinationsStyle::Legacy };
     s.classic_pay_window = !hge;
     s.legacy_money_tracker = !hge;
     s.classic_controls = !hge;
@@ -521,10 +509,7 @@ pub fn page(cx: &mut Cx, tab: usize) {
             // the Legacy Viewer's until the human has tried it on the grid,
             // marked experimental meanwhile
             cx.group(tr!("ui-options-hge-movement"), |cx| {
-                let help = warned(
-                    tr!("ui-options-hge-own-motion-help"),
-                    tr!("ui-options-hge-own-motion-experimental"),
-                );
+                let help = warned(tr!("ui-options-hge-own-motion-help"), tr!("ui-options-hge-own-motion-experimental"));
                 cx.wide().experimental().choice(
                     tr!("ui-options-hge-own-motion"),
                     &help,
@@ -675,10 +660,7 @@ mod tests {
         assert!(!fresh.classic_about_land, "the HGE About Land is the default");
         assert!(!s.classic_search && !fresh.classic_search, "the HGE Search is the default");
         assert!(!s.classic_region_estate && !fresh.classic_region_estate);
-        assert!(
-            !s.classic_inventory && !fresh.classic_inventory,
-            "the HGE inventory is the default"
-        );
+        assert!(!s.classic_inventory && !fresh.classic_inventory, "the HGE inventory is the default");
         assert!(!s.classic_places && !fresh.classic_places, "HGE's Places is the default");
         assert_eq!(s.destinations_style, DestinationsStyle::Hge);
         assert_eq!(

@@ -29,10 +29,10 @@
 //! connecting again.
 
 use crate::world::calls::{CallChannel, CallMember, ChannelStatus};
+use glam::{DVec3, Quat};
 use hge_audio::{AudioEngine, MicCapture, OVERDRIVEN_POWER_LEVEL};
 use hge_net::parcel_flags;
 use hge_voice::{ChannelKind, VoiceConnectParams, VoiceHttp, VoiceSession, VoiceStatus};
-use glam::{DVec3, Quat};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -780,9 +780,7 @@ fn crossing(current: Option<&ChannelKey>, wanted: &ChannelKey) -> Option<(u64, u
 /// a channel already joined go on.
 fn region_wide_until_parcel(current: Option<&ChannelKey>, region: u64, v: &VoiceInputs) -> Option<(ChannelKey, ChannelKind)> {
     let on_region_wide = matches!(current, Some(ChannelKey::Local { parcel: None, .. }));
-    let allowed = v
-        .region_flags
-        .is_some_and(|flags| flags & hge_net::region_flags::ALLOW_VOICE != 0);
+    let allowed = v.region_flags.is_some_and(|flags| flags & hge_net::region_flags::ALLOW_VOICE != 0);
     (on_region_wide && allowed && v.parcel.is_none() && v.call.is_none()).then_some((
         ChannelKey::Local { region, parcel: None },
         ChannelKind::Local { parcel_local_id: None },
@@ -1602,8 +1600,7 @@ mod tests {
                             | if estate { parcel_flags::USE_ESTATE_VOICE_CHAN } else { 0 },
                         ..Default::default()
                     };
-                    let flags =
-                        hge_net::region_flags::ALLOW_DAMAGE | if region_voice { hge_net::region_flags::ALLOW_VOICE } else { 0 };
+                    let flags = hge_net::region_flags::ALLOW_DAMAGE | if region_voice { hge_net::region_flags::ALLOW_VOICE } else { 0 };
                     let channel = Voice::channel(7, Some(flags), Some(&parcel), None);
                     if region_voice && parcel_voice {
                         let parcel_id = (!estate).then_some(42);

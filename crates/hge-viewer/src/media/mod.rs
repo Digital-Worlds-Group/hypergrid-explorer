@@ -69,11 +69,11 @@ use crate::scene::sync_sets::IndexSet;
 use crate::scene::textures::TextureStreamer;
 use crate::scene::{CullView, Scene};
 use crate::world::World;
+use entry::{MINI_CONTROLS, MediaDataClient, MediaEntry, ObjectMediaData};
+use glam::{Mat4, Vec2, Vec3};
 use hge_llsd::{Llsd, Map};
 use hge_media::{BrowserSettings, MediaEvent, MediaPlugin, MediaStatus, Modifiers, MouseEvent, PluginPaths, Priority};
 use hge_render::{MipLevel, Renderer};
-use entry::{MINI_CONTROLS, MediaDataClient, MediaEntry, ObjectMediaData};
-use glam::{Mat4, Vec2, Vec3};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -288,9 +288,7 @@ impl MediaImpl {
     }
 
     pub fn is_time_media(&self) -> bool {
-        self.plugin
-            .as_ref()
-            .is_some_and(|p| p.plugin_name == hge_media::TIME_MEDIA_PLUGIN)
+        self.plugin.as_ref().is_some_and(|p| p.plugin_name == hge_media::TIME_MEDIA_PLUGIN)
     }
 
     /// navigateTo: a new URL; the plugin is kept when its type still fits.

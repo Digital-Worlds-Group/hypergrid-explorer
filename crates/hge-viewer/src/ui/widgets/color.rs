@@ -582,8 +582,7 @@ fn close(ctx: &egui::Context, id: egui::Id) {
 /// frame 300.
 fn demo_opens(ctx: &egui::Context) -> bool {
     static DEMO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*DEMO.get_or_init(|| std::env::var_os("HGE_DEMO_COLORPICK").is_some())
-        || ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT) != 300
+    if !*DEMO.get_or_init(|| std::env::var_os("HGE_DEMO_COLORPICK").is_some()) || ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT) != 300
     {
         return false;
     }

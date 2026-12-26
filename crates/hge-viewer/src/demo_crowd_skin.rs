@@ -3,9 +3,9 @@
 
 use crate::scene::anim::Rig;
 use crate::scene::jobs::{self, FaceData, FaceGeom};
+use glam::Vec3;
 use hge_assets::SkinInfo;
 use hge_render::{SkinVertex, Vertex};
-use glam::Vec3;
 use std::sync::OnceLock;
 use std::time::Instant;
 

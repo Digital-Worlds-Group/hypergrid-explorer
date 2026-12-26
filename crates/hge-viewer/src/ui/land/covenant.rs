@@ -15,8 +15,8 @@
 use super::{View, dim, row, text};
 use crate::theme::Palette;
 use crate::world::World;
-use hge_net::region_flags as rf;
 use egui::RichText;
+use hge_net::region_flags as rf;
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, v: &View, world: &mut World) {
     let covenant = world.land.covenant.clone().filter(|c| c.handle == v.handle);

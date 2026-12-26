@@ -48,8 +48,8 @@ use super::chat_service::{Action, Context, Env, Gates, Manager, PreparedArchive,
 use super::names::{AvatarName, AvatarNames, NameScope};
 use super::{ChatKind, ChatLine, Origin, World};
 use crate::ui::bars::clock::{self, ReceiptClock};
-use hge_net::NetCommand;
 use crossbeam_channel::{Receiver, Sender};
+use hge_net::NetCommand;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};

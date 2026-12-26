@@ -30,8 +30,8 @@ use super::super::{OptionsUi, SLIDER_W};
 use crate::settings::Settings;
 use crate::theme::Palette;
 use crate::ui::widgets::{self, ActionKind, action_button};
-use hge_proxy::{Endpoint, HttpProxyType, SocksAuth};
 use egui::{RichText, Vec2};
+use hge_proxy::{Endpoint, HttpProxyType, SocksAuth};
 
 /// The window's state for the credentials (the store is read once, for the
 /// user name alone).

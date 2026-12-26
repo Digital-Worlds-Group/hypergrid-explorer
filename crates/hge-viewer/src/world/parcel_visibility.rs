@@ -14,8 +14,8 @@
 //! The configurable isolation and connected same-owner parcels are HGE options.
 
 use super::World;
-use hge_net::{NetCommand, ParcelInfo, RegionHandle, build::BuildCmd};
 use glam::DVec3;
+use hge_net::{NetCommand, ParcelInfo, RegionHandle, build::BuildCmd};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};

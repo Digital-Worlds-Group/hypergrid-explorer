@@ -132,19 +132,11 @@ pub(super) fn show(
                     }
                 }
             });
-            if dialog.track != before
-                && (dialog.name == hge_i18n::tr!("ao-new-stack") || dialog.name == hge_i18n::tr!("ao-new-layer-name"))
+            if dialog.track != before && (dialog.name == hge_i18n::tr!("ao-new-stack") || dialog.name == hge_i18n::tr!("ao-new-layer-name"))
             {
                 dialog.name = hge_i18n::text(if dialog.track { "ao-new-layer-name" } else { "ao-new-stack" }).into();
             }
-            ui.label(
-                RichText::new(hge_i18n::text(if dialog.track {
-                    "ao-layer-example"
-                } else {
-                    "ao-stack-example"
-                }))
-                .color(p.muted),
-            );
+            ui.label(RichText::new(hge_i18n::text(if dialog.track { "ao-layer-example" } else { "ao-stack-example" })).color(p.muted));
         }
         ui.label(hge_i18n::text(if dialog.track { "ao-layer-name" } else { "ao-stack-name" }));
         widgets::restricted_text_field(ui, true, &mut dialog.name, widgets::TextPolicy::AoName, |b, _| {
@@ -156,10 +148,7 @@ pub(super) fn show(
         {
             let title = hge_i18n::tr!("ao-combine-existing", state = dialog.state.label());
             widgets::collapsing(ui, p, "ao_combine_existing", &title, !dialog.selected.is_empty(), |ui| {
-                crate::ui::widgets::dialog_text(
-                    ui,
-                    RichText::new(hge_i18n::tr!("ao-combine-existing-help")).small().color(p.muted),
-                );
+                crate::ui::widgets::dialog_text(ui, RichText::new(hge_i18n::tr!("ao-combine-existing-help")).small().color(p.muted));
                 crate::ui::scroll_area::ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
                     for step in c.steps.iter().filter(|s| !s.group && s.members.len() == 1) {
                         let mut checked = dialog.selected.contains(&step.id);

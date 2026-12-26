@@ -1900,9 +1900,8 @@ fn image(cx: &mut Cx) {
         // MetalFX's reactive mask (hge_render metalfx.rs), an HGE
         // addition, experimental, off by default: with MetalFX chosen on a
         // Mac, greyed before macOS 14.4, which has no reactive mask
-        let metalfx_chosen = cx.st.metalfx != hge_render::MetalFxSupport::NotMacOs
-            && cx.s.antialiasing == 7
-            && hge_render::metalfx_wanted(cx.s.metalfx);
+        let metalfx_chosen =
+            cx.st.metalfx != hge_render::MetalFxSupport::NotMacOs && cx.s.antialiasing == 7 && hge_render::metalfx_wanted(cx.s.metalfx);
         cx.conditional(metalfx_chosen, |cx| {
             let usable = hge_render::metalfx_reactive_supported();
             cx.also_greyed(!usable);
@@ -2537,8 +2536,8 @@ pub(in crate::ui::options) fn dlss_install_modal(
 ) {
     use crate::dlss_install::State;
     use crate::ui::widgets;
-    use hge_i18n::tr;
     use egui::Vec2;
+    use hge_i18n::tr;
     if !st.dlss_install.active() {
         return;
     }

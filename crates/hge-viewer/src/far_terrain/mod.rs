@@ -21,13 +21,13 @@ pub mod tree;
 pub use heights::{Cell, RegionHeights, SAMPLES, STEP};
 
 use crate::world::World;
+use build::{Job, Known};
+use glam::Vec3;
+use heights::Store;
 use hge_render::curvature::horizon_distance;
 use hge_render::far_objects::{FarModel, FarModelDraw};
 use hge_render::far_survey::Picture;
 use hge_render::far_terrain::{FarDraw, FarFrame, FarPatch, RealLand};
-use build::{Job, Known};
-use glam::Vec3;
-use heights::Store;
 use objects::{Found, Looks, RegionObjects};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -793,11 +793,8 @@ impl FarTerrain {
                 entry.2 = region.heightmap.size_x != 256;
             }
         }
-        self.seen.retain(|cell, _| {
-            world
-                .regions
-                .contains_key(&hge_net::origin_to_handle(cell.0 * 256, cell.1 * 256))
-        });
+        self.seen
+            .retain(|cell, _| world.regions.contains_key(&hge_net::origin_to_handle(cell.0 * 256, cell.1 * 256)));
     }
 
     /// The regions of the world map, and the patches that have one.

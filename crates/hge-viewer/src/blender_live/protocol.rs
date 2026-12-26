@@ -17,8 +17,8 @@
 //! are accepted. Skinning uses the normal local mesh pipeline (VJLocalMeshObject,
 //! indra/newview/vjlocalmesh.cpp); the live transport is an HGE extension.
 
-use hge_assets::import_mesh::{self, Instance, Model, Scene, Skin, Vertex, encode};
 use glam::{Mat4, Vec3};
+use hge_assets::import_mesh::{self, Instance, Model, Scene, Skin, Vertex, encode};
 use serde::Deserialize;
 use std::{collections::HashSet, sync::Arc};
 use uuid::Uuid;

@@ -26,11 +26,7 @@ use crate::world::rlva_location_tests::showloc_world;
 fn showloc_names_a_photo_after_the_hidden_place() {
     let mut w = showloc_world();
     let place = super::snapshot::photo_place(&w);
-    let hidden = format!(
-        "{}, {}",
-        hge_i18n::tr!("rlva-hidden-parcel"),
-        hge_i18n::tr!("rlva-hidden-region")
-    );
+    let hidden = format!("{}, {}", hge_i18n::tr!("rlva-hidden-parcel"), hge_i18n::tr!("rlva-hidden-region"));
     assert!(place.starts_with(&hidden), "{place}");
     assert!(!place.contains(&w.region_name()), "{place}");
     assert!(

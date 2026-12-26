@@ -44,10 +44,10 @@ use super::{Bounds, BuildSettings, EditMode, Grid, Mods, PrimLimits, selection_b
 use crate::scene::Scene;
 use crate::world::World;
 use crate::world::objects::ObjKey;
-use hge_net::RegionHandle;
-use hge_net::build::{BuildCmd, TransformUpdate};
 use egui::{Pos2, Stroke};
 use glam::{Quat, Vec3};
+use hge_net::RegionHandle;
+use hge_net::build::{BuildCmd, TransformUpdate};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 

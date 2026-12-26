@@ -429,11 +429,7 @@ fn person(
         egui::FontId::proportional(11.0),
         p.muted,
     );
-    let shown = if name.is_empty() {
-        hge_i18n::tr!("common-loading-2")
-    } else {
-        name
-    };
+    let shown = if name.is_empty() { hge_i18n::tr!("common-loading-2") } else { name };
     widgets::paint_elided(ui, shown, egui::pos2(left, y + off), room, bold(ui, 12.5), p.ink);
     let label = format!("{title} {shown}");
     let role = if can_open { egui::Role::Button } else { egui::Role::Label };

@@ -2,9 +2,9 @@
 use super::*;
 use crate::build::BuildTool;
 use crate::interaction::{Contents, Target};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
 use hge_net::build::perm;
 use hge_net::inventory::InvItem;
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
 use uuid::Uuid;
 
 struct Window {

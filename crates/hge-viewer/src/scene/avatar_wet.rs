@@ -32,8 +32,8 @@
 //! effects; nothing is sent anywhere.
 
 use super::anim::{ANCHOR_BASE, ANCHORS};
-use hge_render::{AVATAR_WET_BLOCKS, AVATAR_WET_JOINTS};
 use glam::{Mat3, Mat4, Vec2, Vec3};
+use hge_render::{AVATAR_WET_BLOCKS, AVATAR_WET_JOINTS};
 use std::collections::HashMap;
 use uuid::Uuid;
 

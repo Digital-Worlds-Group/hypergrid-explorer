@@ -20,10 +20,10 @@
 //! System avatar: base meshes (`*.llm`), skeleton and attachment points,
 //! rendered in default pose with server-side baked textures.
 
+use glam::{Mat4, Quat, Vec3};
 use hge_assets::{LlmMesh, Skeleton};
 use hge_llsd::xml;
 use hge_render::{SkinVertex, Vertex};
-use glam::{Mat4, Quat, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -229,12 +229,7 @@ fn llm_skin(m: &LlmMesh, list: &[u8], fixed_joint: Option<u8>) -> Vec<SkinVertex
             let j1 = list.get((idx + 1).min(last)).copied().unwrap_or(j0);
             SkinVertex {
                 joints: [j0, j1, 0, 0],
-                weights: [
-                    hge_render::pack_skin_weight(1.0 - frac),
-                    hge_render::pack_skin_weight(frac),
-                    0,
-                    0,
-                ],
+                weights: [hge_render::pack_skin_weight(1.0 - frac), hge_render::pack_skin_weight(frac), 0, 0],
             }
         })
         .collect()
@@ -443,9 +438,8 @@ impl AvatarLibrary {
         }
         let mut parts = Vec::new();
         let off = Vec3::ZERO;
-        let load = |f: &str| -> Option<LlmMesh> {
-            Self::file(f).and_then(|d| hge_assets::parse_llm(d).map_err(|e| log::warn!("{f}: {e}")).ok())
-        };
+        let load =
+            |f: &str| -> Option<LlmMesh> { Self::file(f).and_then(|d| hge_assets::parse_llm(d).map_err(|e| log::warn!("{f}: {e}")).ok()) };
         let morph_params = lad.map(super::morph::mesh_params).unwrap_or_default();
         // UVs stay in GL convention: the object shader flips V.
         for (file, name, te) in [

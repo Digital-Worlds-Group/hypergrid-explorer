@@ -9,9 +9,9 @@
 //! world still frozen: the teleport thaws it, and our avatar is drawn where
 //! it arrives (before, it stayed held where it left until the thaw).
 
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_net::objects::ParticleUpdate;
-use glam::{Quat, Vec3};
 
 fn value() -> Option<String> {
     std::env::var("HGE_DEMO_FREEZE_WORLD").ok().map(|v| v.trim().to_owned())

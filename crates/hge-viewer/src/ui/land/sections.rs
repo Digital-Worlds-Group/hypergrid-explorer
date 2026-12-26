@@ -25,8 +25,8 @@
 //! stage, so it waits for "Review and save".
 
 use super::access::AccessState;
-use super::hge::{Pictures, caps_galley, cover_uv, semibold};
 use super::dialogs::{Confirm, SellForm};
+use super::hge::{Pictures, caps_galley, cover_uv, semibold};
 use super::manage::{Env, Line, Rows, Section, button, choice, group, heading, heading_caption, missing_power, switch};
 use super::options::{self, Shown};
 use super::settings::{self, Setting};
@@ -35,10 +35,10 @@ use crate::ui::sheet::{editable, icon_at, lock_line};
 use crate::ui::widgets;
 use crate::world::World;
 use crate::world::land::{EnvState, PrimUsage, powers};
-use hge_net::land::{AL_ALLOW_EXPERIENCE, AL_BLOCK_EXPERIENCE, OS_LEASED, RT_GROUP, RT_OTHER, RT_OWNER};
-use hge_net::{parcel_flags as pf, region_flags as rf};
 use egui::{CornerRadius, Rect, RichText, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};
 use glam::Vec3;
+use hge_net::land::{AL_ALLOW_EXPERIENCE, AL_BLOCK_EXPERIENCE, OS_LEASED, RT_GROUP, RT_OTHER, RT_OWNER};
+use hge_net::{parcel_flags as pf, region_flags as rf};
 use uuid::Uuid;
 
 /// The quick picks of auto return (minutes); the third is recommended.
@@ -146,20 +146,16 @@ fn general(ui: &mut egui::Ui, e: &Env, s: &mut LandUi, world: &mut World, pics: 
                     });
             });
         });
-        rows.row(
-            e,
-            Line::of(Setting::Picture, hge_i18n::tr!("ui-land-manage-picture-desc")),
-            |ui| {
-                if button(ui, p, "photo-filled", hge_i18n::tr!("common-choose"), can_identity).clicked() {
-                    s.texture_snapshot = true;
-                    s.texture
-                        .open_copy_transfer(hge_i18n::tr!("ui-land-options-land-picture"), parcel.snapshot_id);
-                }
-                let (rect, _) = ui.allocate_exact_size(vec2(64.0, 40.0), Sense::hover());
-                thumb(ui, p, s, pics, parcel.snapshot_id, rect);
-                s.texture.drop_target_slot_copy_transfer(ui, rect, can_identity, 1);
-            },
-        );
+        rows.row(e, Line::of(Setting::Picture, hge_i18n::tr!("ui-land-manage-picture-desc")), |ui| {
+            if button(ui, p, "photo-filled", hge_i18n::tr!("common-choose"), can_identity).clicked() {
+                s.texture_snapshot = true;
+                s.texture
+                    .open_copy_transfer(hge_i18n::tr!("ui-land-options-land-picture"), parcel.snapshot_id);
+            }
+            let (rect, _) = ui.allocate_exact_size(vec2(64.0, 40.0), Sense::hover());
+            thumb(ui, p, s, pics, parcel.snapshot_id, rect);
+            s.texture.drop_target_slot_copy_transfer(ui, rect, can_identity, 1);
+        });
         let group_name = Setting::Group.words(parcel, &e.now);
         rows.row(e, Line::of(Setting::Group, hge_i18n::tr!("ui-land-m-group-says")), |ui| {
             let can = !e.lock && v.can(powers::NONE) && !parcel.is_group_owned;
@@ -183,10 +179,7 @@ fn general(ui: &mut egui::Ui, e: &Env, s: &mut LandUi, world: &mut World, pics: 
         };
         rows.row(e, Line::of(Setting::Rating, says), |ui| {
             if sim_access == 21 {
-                let opts = [
-                    (hge_i18n::tr!("common-general"), None),
-                    (hge_i18n::tr!("common-moderate"), None),
-                ];
+                let opts = [(hge_i18n::tr!("common-general"), None), (hge_i18n::tr!("common-moderate"), None)];
                 let w = e.control_w;
                 let changed = e.changed.contains(&Setting::Rating);
                 if let Some(i) = choice(ui, p, w, &opts, usize::from(now.mature), can_identity, changed) {
@@ -361,10 +354,7 @@ fn passes(rows: &mut Rows, e: &Env, now: &mut AccessState, can: bool, group_know
     });
     rows.row(e, Line::plain(hge_i18n::tr!("ui-land-m-pass-to"), ""), |ui| {
         let no_group = (!group_known).then_some(hge_i18n::tr!("ui-land-m-no-group-set"));
-        let to = [
-            (hge_i18n::tr!("common-everyone"), None),
-            (hge_i18n::tr!("common-group"), no_group),
-        ];
+        let to = [(hge_i18n::tr!("common-everyone"), None), (hge_i18n::tr!("common-group"), no_group)];
         if let Some(i) = choice(ui, p, e.control_w, &to, usize::from(now.pass_group), can, false) {
             now.pass_group = i == 1;
         }
@@ -449,9 +439,7 @@ fn landing_point(rows: &mut Rows, e: &Env, s: &mut LandUi, world: &mut World, ca
             });
         }
         if button(&mut child, p, "", hge_i18n::tr!("ui-land-m-set"), can)
-            .on_hover_text(hge_i18n::tr!(
-                "ui-land-options-sets-the-landing-point-for-visitors-to-your-avatar"
-            ))
+            .on_hover_text(hge_i18n::tr!("ui-land-options-sets-the-landing-point-for-visitors-to-your-avatar"))
             .clicked()
         {
             // onClickSet: only from inside the parcel
@@ -611,12 +599,9 @@ fn objects(ui: &mut egui::Ui, e: &Env, s: &mut LandUi, world: &mut World, pics: 
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.label(semibold(ui, &hge_i18n::integer(i64::from(parcel.total_prims)), 22.0, p.ink));
                 ui.label(
-                    RichText::new(hge_i18n::tr!(
-                        "ui-land-m-out-of",
-                        max = hge_i18n::integer(i64::from(capacity))
-                    ))
-                    .size(12.5)
-                    .color(p.muted),
+                    RichText::new(hge_i18n::tr!("ui-land-m-out-of", max = hge_i18n::integer(i64::from(capacity))))
+                        .size(12.5)
+                        .color(p.muted),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let free = (capacity - parcel.total_prims).max(0);
@@ -1500,10 +1485,7 @@ fn ownership(ui: &mut egui::Ui, e: &Env, s: &mut LandUi, world: &mut World) {
             ));
         } else if !is_public && parcel.auction_id != 0 {
             says.push_str(" · ");
-            says.push_str(&hge_i18n::tr!(
-                "ui-land-general-auction-id",
-                value0 = parcel.auction_id.to_string()
-            ));
+            says.push_str(&hge_i18n::tr!("ui-land-general-auction-id", value0 = parcel.auction_id.to_string()));
         }
         rows.row(e, Line::of(Setting::Sale, &says), |ui| {
             let mut on = for_sale;

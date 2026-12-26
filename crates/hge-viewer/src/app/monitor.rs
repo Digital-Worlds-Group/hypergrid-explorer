@@ -138,10 +138,7 @@ impl App {
             (self.marketplace_ui.web_process_id(), hge_i18n::tr!("monitor-media-marketplace")),
             (self.web_browser_ui.web_process_id(), hge_i18n::tr!("web-browser-title")),
             (self.avatar_welcome_ui.web_process_id(), hge_i18n::tr!("toolbar-command-avatar")),
-            (
-                self.destinations_ui.web_process_id(),
-                hge_i18n::tr!("toolbar-command-destinations"),
-            ),
+            (self.destinations_ui.web_process_id(), hge_i18n::tr!("toolbar-command-destinations")),
         ];
         let signup = self.signup_ui.web_process_ids().map(|pid| (pid, hge_i18n::tr!("signup-title")));
         for (pid, label) in pages.into_iter().chain(signup) {

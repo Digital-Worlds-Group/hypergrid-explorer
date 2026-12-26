@@ -172,32 +172,30 @@ impl Export {
         let file_name = format!("{}.xml", crate::world::outfit_backup::file_stem(name, "appearance"));
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
-        let spawned = std::thread::Builder::new()
-            .name("hge-appearance-xml-export".into())
-            .spawn(move || {
-                let path = path.or_else(|| {
-                    rfd::FileDialog::new()
-                        .set_title(hge_i18n::tr!("appearance-xml-export"))
-                        .add_filter(hge_i18n::tr!("appearance-xml-file-type"), &["xml"])
-                        .set_file_name(file_name)
-                        .save_file()
-                });
-                let outcome = match path {
-                    None => Outcome::Cancelled,
-                    Some(path) => match crate::atomic_file::write(&path, text.as_bytes()) {
-                        Ok(()) => {
-                            log::info!("appearance XML exported ({} bytes)", text.len());
-                            Outcome::Saved(path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
-                        }
-                        Err(e) => {
-                            log::warn!("appearance XML export failed: {e}");
-                            Outcome::Failed
-                        }
-                    },
-                };
-                let _ = sender.send(outcome);
-                ctx.request_repaint();
+        let spawned = std::thread::Builder::new().name("hge-appearance-xml-export".into()).spawn(move || {
+            let path = path.or_else(|| {
+                rfd::FileDialog::new()
+                    .set_title(hge_i18n::tr!("appearance-xml-export"))
+                    .add_filter(hge_i18n::tr!("appearance-xml-file-type"), &["xml"])
+                    .set_file_name(file_name)
+                    .save_file()
             });
+            let outcome = match path {
+                None => Outcome::Cancelled,
+                Some(path) => match crate::atomic_file::write(&path, text.as_bytes()) {
+                    Ok(()) => {
+                        log::info!("appearance XML exported ({} bytes)", text.len());
+                        Outcome::Saved(path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
+                    }
+                    Err(e) => {
+                        log::warn!("appearance XML export failed: {e}");
+                        Outcome::Failed
+                    }
+                },
+            };
+            let _ = sender.send(outcome);
+            ctx.request_repaint();
+        });
         match spawned {
             Ok(_) => self.job = Some(receiver),
             Err(e) => {

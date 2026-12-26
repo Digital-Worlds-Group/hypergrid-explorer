@@ -29,9 +29,9 @@ use crate::ui::sheet::{self, PICTURE, Tone, card_title, cards, fact, kv, pill, s
 use crate::ui::{menu, presence, widgets};
 use crate::world::World;
 use crate::world::estate::Role;
+use egui::{RichText, Sense, Vec2};
 use hge_net::estate::{RestartSchedule, SimStats, estate_flags as ef, sim_stat};
 use hge_net::region_flags as rf;
-use egui::{RichText, Sense, Vec2};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -101,11 +101,7 @@ pub(super) fn grid_position(handle: hge_net::RegionHandle) -> (u32, u32) {
 
 /// "12 / 40": agents in the region against its limit.
 fn count_of(used: f32, max: u32) -> String {
-    format!(
-        "{} / {}",
-        hge_i18n::integer(used.round() as i64),
-        hge_i18n::integer(i64::from(max))
-    )
+    format!("{} / {}", hge_i18n::integer(used.round() as i64), hge_i18n::integer(i64::from(max)))
 }
 
 fn fraction(used: f32, max: u32) -> f32 {

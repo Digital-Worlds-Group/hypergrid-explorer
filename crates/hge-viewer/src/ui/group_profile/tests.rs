@@ -18,10 +18,10 @@
 
 use super::*;
 use crate::demo::{DEMO_AGENT, DEMO_GROUP1};
+use egui::{Pos2, Rect, Shape};
 use hge_net::NetEvent;
 use hge_net::groups::powers;
 use hge_net::search::GroupProfile;
-use egui::{Pos2, Rect, Shape};
 
 /// The demo's group as a member sees it (a builder), its data answered by
 /// the demo group server.

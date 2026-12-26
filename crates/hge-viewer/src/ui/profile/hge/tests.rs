@@ -220,11 +220,7 @@ fn the_compact_window_stacks_its_cards() {
     let texts = body_texts(&world, &mut w, 380.0);
     let tr = hge_i18n::text;
     // the tabs in a drop-down list, About and Info without their heads
-    assert!(
-        texts
-            .iter()
-            .any(|t| t == &hge_i18n::tr!("ui-profile-hge-sections", count = 6))
-    );
+    assert!(texts.iter().any(|t| t == &hge_i18n::tr!("ui-profile-hge-sections", count = 6)));
     assert!(texts.iter().all(|t| t != tr("ui-profile-hge-tab-picks")));
     assert!(texts.iter().all(|t| *t != tr("ui-profile-hge-about").to_uppercase()));
     assert!(texts.iter().all(|t| t != tr("ui-profile-hge-view-in-people")));
@@ -383,10 +379,7 @@ fn the_unsaved_bar_names_what_is_edited() {
     w.notes.text = "b".into();
     assert_eq!(
         unsaved_parts(&w),
-        [
-            hge_i18n::tr!("ui-profile-hge-part-bio"),
-            hge_i18n::tr!("ui-profile-hge-part-notes")
-        ]
+        [hge_i18n::tr!("ui-profile-hge-part-bio"), hge_i18n::tr!("ui-profile-hge-part-notes")]
     );
     assert!(has_unsaved(&w));
     // Cancel puts the server's texts back

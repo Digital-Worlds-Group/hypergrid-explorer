@@ -155,15 +155,9 @@ pub(in crate::imports::ui) fn show(
     // line, the shape's in "Checked for you" (one spinner per job)
     let triangles = draft.scene.models.iter().map(|model| model.triangles()).sum::<usize>();
     changed |= super::impact::show(ui, p, id, draft, triangles, shaping);
-    card(
-        ui,
-        p,
-        hge_i18n::tr!("import-lods"),
-        hge_i18n::tr!("import-lod-card-hint"),
-        |ui| {
-            changed |= levels(ui, p, id, draft, actions, from_live, triangles);
-        },
-    );
+    card(ui, p, hge_i18n::tr!("import-lods"), hge_i18n::tr!("import-lod-card-hint"), |ui| {
+        changed |= levels(ui, p, id, draft, actions, from_live, triangles);
+    });
     model(ui, p, id, draft);
     // shown for any skinned mesh: one with joints Second Life does not
     // know says so there, and its weights cannot go up
@@ -604,9 +598,7 @@ fn levels(
                 // track, its fill, a round knob; the level that weighs most
                 // in gold, its share said on hover
                 let bar = match lit.filter(|_| !held) {
-                    Some((_, share)) => {
-                        bar.on_hover_text(hge_i18n::tr!("import-lod-hot", percent = hge_i18n::number(share * 100.0, 0)))
-                    }
+                    Some((_, share)) => bar.on_hover_text(hge_i18n::tr!("import-lod-hot", percent = hge_i18n::number(share * 100.0, 0))),
                     None => bar,
                 };
                 let thin = egui::Rect::from_center_size(track.center(), Vec2::new(track.width(), 6.0));
@@ -1222,11 +1214,7 @@ fn physics(
             // triangles first, and leave out those that would run into it
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if analyzing {
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("import-collision-analyzing"))
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("import-collision-analyzing")).size(12.0).color(p.muted));
                     ui.spinner();
                 } else if bad > 0 {
                     if collision_chip(ui, p, true, &hge_i18n::tr!("import-collision-bad", count = bad), true)
@@ -1246,12 +1234,7 @@ fn physics(
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if !own_shape {
                         ui.add(
-                            egui::Label::new(
-                                RichText::new(hge_i18n::tr!("import-collision-builtin"))
-                                    .size(12.0)
-                                    .color(p.muted),
-                            )
-                            .truncate(),
+                            egui::Label::new(RichText::new(hge_i18n::tr!("import-collision-builtin")).size(12.0).color(p.muted)).truncate(),
                         );
                         return;
                     }

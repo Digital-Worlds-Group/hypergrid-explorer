@@ -64,10 +64,7 @@ fn source_label(s: Source) -> (&'static str, &'static str) {
             hge_i18n::tr!("omnifilter-source-nearby"),
             hge_i18n::tr!("omnifilter-source-nearby-tip"),
         ),
-        Source::InstantMessage => (
-            hge_i18n::tr!("omnifilter-source-im"),
-            hge_i18n::tr!("omnifilter-source-im-tip"),
-        ),
+        Source::InstantMessage => (hge_i18n::tr!("omnifilter-source-im"), hge_i18n::tr!("omnifilter-source-im-tip")),
         Source::GroupChat => (
             hge_i18n::tr!("omnifilter-source-group"),
             hge_i18n::tr!("omnifilter-source-group-tip"),
@@ -104,18 +101,12 @@ fn source_label(s: Source) -> (&'static str, &'static str) {
             hge_i18n::tr!("omnifilter-source-friendship"),
             hge_i18n::tr!("omnifilter-source-friendship-tip"),
         ),
-        Source::Lure => (
-            hge_i18n::tr!("omnifilter-source-lure"),
-            hge_i18n::tr!("omnifilter-source-lure-tip"),
-        ),
+        Source::Lure => (hge_i18n::tr!("omnifilter-source-lure"), hge_i18n::tr!("omnifilter-source-lure-tip")),
         Source::TeleportRequest => (
             hge_i18n::tr!("omnifilter-source-tp-request"),
             hge_i18n::tr!("omnifilter-source-tp-request-tip"),
         ),
-        Source::UrlRequest => (
-            hge_i18n::tr!("omnifilter-source-url"),
-            hge_i18n::tr!("omnifilter-source-url-tip"),
-        ),
+        Source::UrlRequest => (hge_i18n::tr!("omnifilter-source-url"), hge_i18n::tr!("omnifilter-source-url-tip")),
     }
 }
 

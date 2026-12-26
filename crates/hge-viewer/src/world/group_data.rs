@@ -143,9 +143,7 @@ pub struct GroupData {
 impl GroupData {
     /// The members online now (OnlineStatus "Online").
     pub fn online(&self) -> impl Iterator<Item = &GroupMember> {
-        self.members
-            .values()
-            .filter(|m| m.last_seen == hge_net::groups::LastSeen::Online)
+        self.members.values().filter(|m| m.last_seen == hge_net::groups::LastSeen::Online)
     }
 
     /// A ban waits for the group's members and roles (mPendingBanRequest).
@@ -1341,11 +1339,11 @@ mod tests {
     }
 
     fn banned_and_ejected(cmds: &[NetCommand], who: Uuid) -> bool {
-        cmds.iter().any(
-            |c| matches!(c, NetCommand::GroupBans { action: Some(a), ids, .. } if *a == hge_net::groups::ban::CREATE && ids == &[who]),
-        ) && cmds
-            .iter()
-            .any(|c| matches!(c, NetCommand::EjectGroupMembers { members, .. } if members == &[who]))
+        cmds.iter()
+            .any(|c| matches!(c, NetCommand::GroupBans { action: Some(a), ids, .. } if *a == hge_net::groups::ban::CREATE && ids == &[who]))
+            && cmds
+                .iter()
+                .any(|c| matches!(c, NetCommand::EjectGroupMembers { members, .. } if members == &[who]))
     }
 
     #[test]

@@ -83,11 +83,7 @@ fn worn_drop_keys(ui: &mut egui::Ui, p: &crate::theme::Palette, shift: bool, lin
         ui,
         p,
         &[
-            (
-                shift_key(),
-                hge_i18n::tr!("texture-library-worn-drop-all-faces"),
-                shift && !linkset,
-            ),
+            (shift_key(), hge_i18n::tr!("texture-library-worn-drop-all-faces"), shift && !linkset),
             (
                 crate::keybinds::Binding { ctrl: true, ..shift_key() },
                 hge_i18n::tr!("texture-library-worn-drop-linked"),
@@ -833,11 +829,7 @@ impl App {
             self.world.inventory.add_items(vec![item]);
         }
     }
-    pub(super) fn texture_library_result(
-        &mut self,
-        request: Uuid,
-        result: &Result<hge_net::inventory::operations::Reply, String>,
-    ) -> bool {
+    pub(super) fn texture_library_result(&mut self, request: Uuid, result: &Result<hge_net::inventory::operations::Reply, String>) -> bool {
         if !self.texture_library.mutation_result(request, result) {
             return false;
         }
@@ -1236,10 +1228,8 @@ impl App {
                         .any(|i| i.asset_id == item.asset_id && i.asset_type as i32 == item.asset_type)
                 }) && super::inventory_drag::target_allowed(&self.world, *idx, &item, true).is_err()
                 {
-                    self.world.system_notice(
-                        hge_i18n::tr!("texture-library-locked"),
-                        crate::world::notice_topics::Topic::Items,
-                    );
+                    self.world
+                        .system_notice(hge_i18n::tr!("texture-library-locked"), crate::world::notice_topics::Topic::Items);
                     return;
                 }
             }

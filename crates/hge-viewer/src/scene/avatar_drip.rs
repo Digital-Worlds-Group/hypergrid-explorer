@@ -22,9 +22,9 @@
 
 use super::anim::ANCHOR_BASE;
 use super::avatar_wet::AvatarWet;
+use glam::{Mat4, Vec3};
 use hge_render::WaterEvent;
 use hge_render::water_effects::WaterGround;
-use glam::{Mat4, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
 

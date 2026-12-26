@@ -7,8 +7,8 @@ use super::model::{Column, RowId};
 use super::snapshot::Snapshot;
 use super::{Action, Page, fmt};
 use crate::theme::Palette;
-use hge_i18n::tr;
 use egui::{Color32, Sense, vec2};
+use hge_i18n::tr;
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &Snapshot, out: &mut Vec<Action>) {
     super::heading(ui, p, tr!("monitor-tab-memory"), tr!("monitor-memory-sub"), |_| {});

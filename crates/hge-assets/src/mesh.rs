@@ -300,8 +300,8 @@ pub fn section_bytes(asset: &[u8], range: (usize, usize)) -> Option<&[u8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hge_llsd::{Map, llsd_map, to_binary};
     use glam::Mat4;
+    use hge_llsd::{Map, llsd_map, to_binary};
     const MAX_FACE_VERTICES: usize = 65535;
     const MAX_SKIN_JOINTS: usize = 1024;
 

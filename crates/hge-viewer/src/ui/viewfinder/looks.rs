@@ -53,11 +53,7 @@ impl Viewfinder {
                     ui.set_width(WIDTH);
                     ui.spacing_mut().item_spacing.y = 6.0;
                     ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(hge_i18n::tr!("photo-looks"))
-                                .font(bold(ctx, 14.0))
-                                .color(p.ink),
-                        );
+                        ui.label(egui::RichText::new(hge_i18n::tr!("photo-looks")).font(bold(ctx, 14.0)).color(p.ink));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if widgets::icon_button(ui, p, "x", hge_i18n::tr!("common-close"), true) {
                                 self.looks = false;

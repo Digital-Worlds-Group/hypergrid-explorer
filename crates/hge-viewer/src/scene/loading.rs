@@ -2038,8 +2038,7 @@ mod tests {
     fn an_awaited_avatar_stays_a_cloud_past_the_limit() {
         let (mut world, mut scene, _, _) = cloud_self();
         let loup = crate::demo::DEMO_LOUP;
-        let Some(hge_net::NetEvent::Appearance(mut look)) =
-            crate::demo::classic_events(&world.avatar_lib.shape_params).into_iter().nth(1)
+        let Some(hge_net::NetEvent::Appearance(mut look)) = crate::demo::classic_events(&world.avatar_lib.shape_params).into_iter().nth(1)
         else {
             panic!("the wolf's appearance");
         };

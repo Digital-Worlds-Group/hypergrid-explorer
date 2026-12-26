@@ -41,10 +41,10 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::inventory::Inventory;
 use crate::world::landmarks::Landmarks;
+use egui::{RichText, Vec2};
 use hge_llsd::Llsd;
 use hge_net::inventory::operations::{Mutation, NewItem, Operation};
 use hge_net::{NetCommand, ParcelInfo};
-use egui::{RichText, Vec2};
 use std::collections::HashSet;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -616,10 +616,7 @@ mod tests {
     #[test]
     fn title_is_the_parcel_or_the_region_and_position() {
         assert_eq!(default_title("Lagune", "HGE", glam::Vec3::new(1.0, 2.0, 3.0)), "Lagune");
-        assert_eq!(
-            default_title("", "HGE", glam::Vec3::new(128.4, 64.6, 22.0)),
-            "HGE (128, 65, 22)"
-        );
+        assert_eq!(default_title("", "HGE", glam::Vec3::new(128.4, 64.6, 22.0)), "HGE (128, 65, 22)");
     }
 
     #[test]

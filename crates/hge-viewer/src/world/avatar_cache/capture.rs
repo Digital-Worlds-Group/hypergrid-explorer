@@ -23,9 +23,9 @@
 use super::file::{KeptAvatar, KeptLook, KeptMotion, WornObject, WornPrim};
 use crate::world::World;
 use crate::world::objects::Object;
+use glam::Vec3;
 use hge_net::objects::{ObjectUpdate, ParticleUpdate};
 use hge_net::types::AvatarAppearance;
-use glam::Vec3;
 use std::hash::{Hash, Hasher};
 use uuid::Uuid;
 

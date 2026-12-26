@@ -20,11 +20,11 @@
 use super::edit_echo::{SentEdits, Transform};
 use super::motion::{self, Correction, ScaleCorrection};
 use crate::fast_hash::FastMap;
+use glam::{Quat, Vec3, Vec4};
 use hge_net::RegionHandle;
 use hge_net::build::TransformUpdate;
 use hge_net::objects::{ObjectUpdate, ParticleUpdate, TerseUpdate, TextureAnim};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams};
-use glam::{Quat, Vec3, Vec4};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;

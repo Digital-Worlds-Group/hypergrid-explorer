@@ -1388,10 +1388,7 @@ mod tests {
                 "no_ability_error",
                 hge_i18n::tr!("world-groups-session-error-no-ability").to_string(),
             ),
-            (
-                "not_a_mod_error",
-                hge_i18n::tr!("world-groups-session-error-not-a-mod").to_string(),
-            ),
+            ("not_a_mod_error", hge_i18n::tr!("world-groups-session-error-not-a-mod").to_string()),
             ("muted", hge_i18n::tr!("world-groups-session-error-muted").to_string()),
             ("muted_error", hge_i18n::tr!("world-groups-session-error-muted").to_string()),
             ("removed", hge_i18n::tr!("world-groups-session-error-removed").to_string()),

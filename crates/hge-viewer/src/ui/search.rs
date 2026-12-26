@@ -32,11 +32,11 @@
 //! Legacy look (Preferences › HGE); HGE's own, one field and the
 //! details beside rich rows, is `search/hge.rs`, on the same lists.
 
+mod details;
 mod hge;
 mod hge_details;
 #[cfg(test)]
 mod hge_tests;
-mod details;
 
 use super::place_details::Ctx;
 use super::web_view::WebView;
@@ -44,11 +44,9 @@ use super::widgets::{self, ActionKind, Floater};
 use crate::settings::ClockZone;
 use crate::theme::Palette;
 use crate::world::search::{Key, List, RatingBoxes, Request, Row, RowIcon, SearchSettings, Status, Tab, Value};
-use hge_net::search::{
-    AgentAccess, EventsMode, LandFilter, LandKind, LandSort, PLACE_CATEGORY_ANY, SIM_ACCESS_ADULT, SIM_ACCESS_MATURE,
-};
 use egui::{Rect, RichText, Sense, Vec2};
 use glam::DVec3;
+use hge_net::search::{AgentAccess, EventsMode, LandFilter, LandKind, LandSort, PLACE_CATEGORY_ANY, SIM_ACCESS_ADULT, SIM_ACCESS_MATURE};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

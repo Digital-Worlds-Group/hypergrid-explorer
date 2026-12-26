@@ -127,10 +127,7 @@ fn the_torn_off_window_keeps_hge_s_look() {
     let mut frames = Frames::new();
     let mut state = State::new(true);
     let texts = settle(&mut frames, &mut state);
-    assert!(
-        drawn(&texts, hge_i18n::tr!("people-friends-filter")),
-        "the friends pane's filter"
-    );
+    assert!(drawn(&texts, hge_i18n::tr!("people-friends-filter")), "the friends pane's filter");
     assert!(drawn(&texts, "Friend 00"), "a friend of the list");
     assert!(!drawn(&texts, hge_i18n::tr!("ui-contacts-contact-sets")), "no contact list tabs");
 }
@@ -141,10 +138,7 @@ fn the_torn_off_window_keeps_the_legacy_look() {
     let mut frames = Frames::new();
     let mut state = State::new(false);
     let texts = settle(&mut frames, &mut state);
-    assert!(
-        drawn(&texts, hge_i18n::tr!("ui-contacts-contact-sets")),
-        "the contact list's tabs"
-    );
+    assert!(drawn(&texts, hge_i18n::tr!("ui-contacts-contact-sets")), "the contact list's tabs");
     assert!(!drawn(&texts, hge_i18n::tr!("people-friends-filter")), "not the friends pane");
 }
 
@@ -252,10 +246,7 @@ fn the_torn_off_window_follows_the_look_and_keeps_the_filter() {
     assert!(!drawn(&texts, "Friend 05"), "the filter carried over");
     state.hge = false;
     let texts = settle(&mut frames, &mut state);
-    assert!(
-        drawn(&texts, hge_i18n::tr!("ui-contacts-contact-sets")),
-        "back to the contact list"
-    );
+    assert!(drawn(&texts, hge_i18n::tr!("ui-contacts-contact-sets")), "back to the contact list");
 }
 
 /// The window keeps its size in both looks.

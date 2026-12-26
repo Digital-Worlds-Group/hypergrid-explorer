@@ -27,8 +27,8 @@
 //! Faces whose vertices carry no tangent keep the per-pixel frame of
 //! perturb_normal (common.wgsl).
 
-use hge_render::{Vertex, pack_tangent};
 use glam::Vec3;
+use hge_render::{Vertex, pack_tangent};
 
 mod frames;
 #[cfg(test)]

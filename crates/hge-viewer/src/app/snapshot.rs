@@ -46,10 +46,10 @@ use crate::snapshot::reel::Place;
 use crate::snapshot::{self, ContextPass, PausedPart, TilePass, gallery, inventory, profile, save};
 use crate::ui::snapshot::{Action, Destination, EmailView, InventoryView, ProfileView};
 use crate::ui_sound::UiSound;
+use glam::Mat4;
 use hge_net::NetCommand;
 use hge_net::inventory::upload::{self as upload, Kind, Prices, Receipt};
 use hge_render::{Renderer, SnapshotSpec};
-use glam::Mat4;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -1985,11 +1985,7 @@ impl App {
     /// tiles show, a still of the photo's frame now and then and one look
     /// drawn on it a frame, at its settings, the photo's proportions cropped
     /// to the tiles'.
-    pub(super) fn look_thumbs_request(
-        &mut self,
-        window: (u32, u32),
-        focus: Option<f32>,
-    ) -> Option<hge_render::look_thumbs::ThumbRequest> {
+    pub(super) fn look_thumbs_request(&mut self, window: (u32, u32), focus: Option<f32>) -> Option<hge_render::look_thumbs::ThumbRequest> {
         use hge_render::look_thumbs::{MAX_THUMBS, THUMB_SIZE, still_rect};
         // the tiles the catalogues drew last frame, the photo window's, the
         // Director's and the World filters window's (none: none is shown)
@@ -2053,9 +2049,7 @@ impl App {
     /// as their rays reach at this photo's scale.
     fn photo_tiles(&self, renderer: &Renderer, size: (u32, u32)) -> Vec<snapshot::TilePass> {
         let bloom = if self.settings.bloom { self.settings.bloom_strength } else { 0.0 };
-        let dof = self
-            .photo_dof_max_coc(size, renderer.size())
-            .map_or(0, hge_render::dof_tile_reach);
+        let dof = self.photo_dof_max_coc(size, renderer.size()).map_or(0, hge_render::dof_tile_reach);
         let scale = snapshot::viewfinder_scale(size, renderer.size(), self.settings.render_scale_percent);
         let contact = hge_render::contact_tile_reach(self.settings.contact_shadows, scale);
         let soft = hge_render::soft_shadow_tile_reach(self.settings.soft_shadows);
@@ -4517,11 +4511,7 @@ pub(crate) fn photo_place(w: &crate::world::World) -> String {
         .map(|i| crate::ui::bars::maturity_name(i.sim_access))
         .unwrap_or("");
     if w.rlva.has("showloc") {
-        let mut s = format!(
-            "{}, {}",
-            hge_i18n::tr!("rlva-hidden-parcel"),
-            hge_i18n::tr!("rlva-hidden-region")
-        );
+        let mut s = format!("{}, {}", hge_i18n::tr!("rlva-hidden-parcel"), hge_i18n::tr!("rlva-hidden-region"));
         if !maturity.is_empty() {
             s.push_str(" - ");
             s.push_str(maturity);

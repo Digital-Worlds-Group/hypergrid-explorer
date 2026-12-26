@@ -1,6 +1,6 @@
 use super::*;
-use hge_assets::import_mesh::Skin;
 use glam::Vec3;
+use hge_assets::import_mesh::Skin;
 use std::sync::Arc;
 use std::time::Duration;
 

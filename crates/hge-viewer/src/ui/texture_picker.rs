@@ -32,8 +32,8 @@ use super::widgets::{self, Floater};
 use crate::theme::Palette;
 use crate::world::inventory::{Inventory, actions};
 use crate::world::{LocalAssetRequest, World};
-use hge_net::inventory::InvItem;
 use egui::{RichText, Vec2};
+use hge_net::inventory::InvItem;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 mod keys;
@@ -823,11 +823,7 @@ impl TexturePicker {
                     self.preview_drop(ui, p, world, rect);
                 });
                 ui.vertical(|ui| {
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("ui-texture-picker-preview"))
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("ui-texture-picker-preview")).size(12.0).color(p.muted));
                     let name = self
                         .selected_item
                         .and_then(|id| world.inventory.items.get(&id))
@@ -1700,8 +1696,7 @@ pub(crate) fn demo_events(ctx: &egui::Context) -> Vec<egui::Event> {
 fn wearable_demo_input() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var("HGE_DEMO").as_deref() == Ok("1")
-            && std::env::var("HGE_DEMO_WEARABLE").is_ok_and(|mode| mode.contains(":picker-"))
+        std::env::var("HGE_DEMO").as_deref() == Ok("1") && std::env::var("HGE_DEMO_WEARABLE").is_ok_and(|mode| mode.contains(":picker-"))
     })
 }
 

@@ -18,9 +18,9 @@
 
 use crate::build::BuildSettings;
 use crate::world::World;
-use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, Renderer, rez_mode};
 use crossbeam_channel::{Receiver, TryRecvError};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::{DrawCmd, DrawLists, DrawRecord, MeshAlloc, Renderer, rez_mode};
 use std::collections::HashMap;
 use std::time::Instant;
 

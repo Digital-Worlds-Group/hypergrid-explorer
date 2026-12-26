@@ -26,10 +26,10 @@ use crate::theme::Palette;
 use crate::ui::sheet::icon_at;
 use crate::ui::widgets;
 use crate::world::World;
-use hge_net::groups::BuiltinRole;
-use hge_net::{GroupMembership, ParcelInfo};
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
 use egui::{Color32, Pos2, Rect, Sense, Shape, Vec2, pos2, vec2};
+use hge_net::groups::BuiltinRole;
+use hge_net::{GroupMembership, ParcelInfo};
 use std::collections::HashMap;
 use uuid::Uuid;
 

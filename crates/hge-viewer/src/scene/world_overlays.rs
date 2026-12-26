@@ -19,8 +19,8 @@ use crate::frame_par::{self, Grain};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::beacons::{Beacons, Kind, Overlays};
-use hge_render::{DrawRecord, MipLevel, Renderer};
 use glam::Mat4;
+use hge_render::{DrawRecord, MipLevel, Renderer};
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 

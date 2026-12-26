@@ -9,10 +9,10 @@
 //! again: the stripes replace the cross.
 
 use super::{HANDLE, height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;

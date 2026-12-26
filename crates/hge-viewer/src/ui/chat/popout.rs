@@ -1078,10 +1078,7 @@ mod tests {
                 !in_column(&texts, hge_i18n::tr!("common-nearby-chat")),
                 "{style:?}: detached nearby chat"
             );
-            assert!(
-                !in_column(&texts, hge_i18n::tr!("common-contacts")),
-                "{style:?}: detached Contacts"
-            );
+            assert!(!in_column(&texts, hge_i18n::tr!("common-contacts")), "{style:?}: detached Contacts");
         }
     }
 

@@ -30,9 +30,9 @@ use super::{BuildTool, GrabMode, Mods};
 use crate::scene::Scene;
 use crate::world::World;
 use crate::world::objects::ObjKey;
+use glam::{Quat, Vec3};
 use hge_net::build::BuildCmd;
 use hge_net::{NetCommand, TouchSurface};
-use glam::{Quat, Vec3};
 use std::time::Instant;
 use uuid::Uuid;
 

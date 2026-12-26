@@ -1,6 +1,6 @@
 use super::*;
-use hge_net::{NetEvent, bridge::query::ScriptInfo};
 use glam::Vec3;
+use hge_net::{NetEvent, bridge::query::ScriptInfo};
 
 fn id(n: u128) -> Uuid {
     Uuid::from_u128(n)

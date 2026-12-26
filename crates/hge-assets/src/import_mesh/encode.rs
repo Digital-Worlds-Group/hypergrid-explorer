@@ -14,8 +14,8 @@
 //! Per-section compression and every size/count are bounded before upload.
 
 use super::*;
-use hge_llsd::{Llsd, llsd_map};
 use flate2::{Compression, write::ZlibEncoder};
+use hge_llsd::{Llsd, llsd_map};
 use rayon::prelude::*;
 use std::{io::Write, num::NonZeroU64};
 

@@ -1043,12 +1043,7 @@ mod tests {
 
     #[test]
     fn only_the_viewer_logs_are_pruned() {
-        for name in [
-            "hge-1234.log",
-            "hge-1234.previous.log",
-            "hge-demo-test-x.log",
-            "hge.log",
-        ] {
+        for name in ["hge-1234.log", "hge-1234.previous.log", "hge-demo-test-x.log", "hge.log"] {
             assert!(is_viewer_log(name), "{name}");
         }
         for name in ["resource-monitor_2026.csv", "crashes", "mine.log", "hge-1234.log.txt"] {

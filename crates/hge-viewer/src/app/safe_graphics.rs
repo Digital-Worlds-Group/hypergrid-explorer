@@ -1341,8 +1341,7 @@ mod tests {
 
     /// The settings' refused writes in the tests, kept apart from the
     /// viewer's own (`Settings::save_then`).
-    static SETTINGS_OWED: crate::save_retry::OwedFiles =
-        crate::save_retry::OwedFiles::new("hge-test-safe-graphics-settings", "settings");
+    static SETTINGS_OWED: crate::save_retry::OwedFiles = crate::save_retry::OwedFiles::new("hge-test-safe-graphics-settings", "settings");
 
     fn read_backup(path: &std::path::Path) -> Option<Backup> {
         load_kept(path).ok().map(|kept| kept.backup)

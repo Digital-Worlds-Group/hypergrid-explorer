@@ -232,8 +232,8 @@ impl HgeMap {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let field_views = ["hge across", "hge slope", "hge slow"]
-            .map(|label| texture(device, label, FIELD_SIZE).create_view(&Default::default()));
+        let field_views =
+            ["hge across", "hge slope", "hge slow"].map(|label| texture(device, label, FIELD_SIZE).create_view(&Default::default()));
         let [across, slope, slow] = &field_views;
         let field_group = group(
             device,

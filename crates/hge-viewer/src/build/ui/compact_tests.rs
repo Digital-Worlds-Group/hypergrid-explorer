@@ -20,8 +20,8 @@
 
 //! Native presentation regressions: actual panel content and pointer selection.
 use super::*;
-use hge_net::build::{ObjectProps, perm};
 use egui::vec2;
+use hge_net::build::{ObjectProps, perm};
 use std::sync::Arc;
 
 #[path = "contents_keyboard_tests.rs"]
@@ -102,10 +102,7 @@ fn object_section_contains_the_object_flags_and_shared_text_modes() {
                 "Shared text action: {key}"
             );
         }
-        assert_eq!(
-            texts.iter().any(|(text, _)| text == hge_i18n::tr!("replace-link-label")),
-            tab == 5
-        );
+        assert_eq!(texts.iter().any(|(text, _)| text == hge_i18n::tr!("replace-link-label")), tab == 5);
         if tab == 5 {
             let label = |key| texts.iter().find(|(text, _)| text == hge_i18n::text(key)).unwrap().1;
             let locked = label("build-ui-object-locked");
@@ -1406,10 +1403,13 @@ fn megaprim_edit_keeps_server_dimensions_until_a_size_edit() {
                     original,
                     "Opening Edit changed the megaprim (legacy={legacy}, modifiable={modifiable})"
                 );
-                assert!(!inspector.tool.out.iter().any(|command| matches!(
-                    command,
-                    hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })
-                )));
+                assert!(
+                    !inspector
+                        .tool
+                        .out
+                        .iter()
+                        .any(|command| matches!(command, hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })))
+                );
             }
             if modifiable {
                 // Moving or rotating a megaprim must not submit its size either.
@@ -1829,10 +1829,7 @@ fn construction_large_keeps_each_section_and_tool_inside_a_stable_window() {
         }
         let (rect, texts) = inspector.show(vec![]);
         assert!((rect.size() - size).length() < 1.0, "Section {tab} changed the window size");
-        for label in [
-            hge_i18n::tr!("build-compact-select-face"),
-            hge_i18n::tr!("build-compact-root-axis"),
-        ] {
+        for label in [hge_i18n::tr!("build-compact-select-face"), hge_i18n::tr!("build-compact-root-axis")] {
             let controls: Vec<_> = texts.iter().filter(|(text, _)| text == label).collect();
             assert_eq!(controls.len(), 1, "Shared command duplicated in section {tab}: {label}");
             assert!(rect.contains_rect(controls[0].1));
@@ -2940,9 +2937,7 @@ fn material_spinner_drags_commit_all_uv_channels_and_glow_only_on_release() {
             let point = texts
                 .iter()
                 .find(|(text, rect)| {
-                    hge_i18n::parse_number(text).is_some()
-                        && rect.left() > glow.right()
-                        && (rect.center().y - glow.center().y).abs() < 10.0
+                    hge_i18n::parse_number(text).is_some() && rect.left() > glow.right() && (rect.center().y - glow.center().y).abs() < 10.0
                 })
                 .unwrap()
                 .1
@@ -3268,12 +3263,7 @@ fn typed_transparency_reaches_every_selected_face_even_over_a_mixed_value() {
             .tool
             .out
             .iter()
-            .filter(|command| {
-                matches!(
-                    command,
-                    hge_net::NetCommand::Build(hge_net::build::BuildCmd::SetTextures { .. })
-                )
-            })
+            .filter(|command| matches!(command, hge_net::NetCommand::Build(hge_net::build::BuildCmd::SetTextures { .. })))
             .count()
     };
     for legacy in [false, true] {
@@ -3565,9 +3555,7 @@ fn a_pbr_uv_edit_keeps_the_other_component_inherited_from_the_material() {
                     .out
                     .iter()
                     .filter_map(|command| match command {
-                        hge_net::NetCommand::Build(hge_net::build::BuildCmd::Cap { cap, body, .. })
-                            if cap == "ModifyMaterialParams" =>
-                        {
+                        hge_net::NetCommand::Build(hge_net::build::BuildCmd::Cap { cap, body, .. }) if cap == "ModifyMaterialParams" => {
                             Some(body.as_array().to_vec())
                         }
                         _ => None,
@@ -3927,12 +3915,11 @@ fn a_typed_position_over_a_mixed_axis_is_sent_only_when_it_changes() {
             inspector.show(vec![egui::Event::Text(typed.into())]);
             key(&mut inspector, egui::Key::Enter);
             inspector.show(vec![]);
-            let sent = inspector.tool.out.iter().any(|command| {
-                matches!(
-                    command,
-                    hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })
-                )
-            });
+            let sent = inspector
+                .tool
+                .out
+                .iter()
+                .any(|command| matches!(command, hge_net::NetCommand::Build(hge_net::build::BuildCmd::Transform { .. })));
             assert_eq!(sent, moves, "{case}: {:?}", inspector.tool.out);
         }
     }
@@ -4975,10 +4962,7 @@ fn the_create_window_fits_its_content_and_hides_its_options_part() {
         }
     };
     let keep = hge_i18n::tr!("build-create-keep-creating");
-    assert!(!shows(
-        &mut inspector,
-        hge_i18n::tr!("build-ui-tools-click-in-the-world-to-build")
-    ));
+    assert!(!shows(&mut inspector, hge_i18n::tr!("build-ui-tools-click-in-the-world-to-build")));
     assert!(shows(&mut inspector, keep), "shown by default");
     fits(&inspector);
     let open = window(&inspector);

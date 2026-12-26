@@ -243,8 +243,8 @@ pub fn uri_escape(s: &str) -> String {
 mod tests {
     use super::super::model::{SourceFace, SourcePrim, build};
     use super::*;
-    use hge_prim::te::TextureFace;
     use glam::{Quat, Vec3};
+    use hge_prim::te::TextureFace;
     use uuid::Uuid;
 
     fn model(settings: &Settings) -> Model {

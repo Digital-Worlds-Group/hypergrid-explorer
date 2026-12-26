@@ -25,8 +25,8 @@
 //! (Firestorm sources, originally LGPL 2.1).
 
 use crate::types::RegionHandle;
-use hge_prim::params::RawShape;
 use glam::{Quat, Vec3};
+use hge_prim::params::RawShape;
 use uuid::Uuid;
 
 /// MultipleObjectUpdate `Type` bits (llprimitive/llprimitive.h UPD_*).

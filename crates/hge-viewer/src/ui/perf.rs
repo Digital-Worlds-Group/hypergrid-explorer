@@ -5,9 +5,9 @@
 use crate::scene::SceneStats;
 use crate::theme::Palette;
 use crate::ui::widgets::Floater;
+use egui::{Color32, Rect, RichText, Sense, Stroke, pos2, vec2};
 use hge_net::NetStatsSnapshot;
 use hge_render::{GpuElement, GpuInfo, RenderStats};
-use egui::{Color32, Rect, RichText, Sense, Stroke, pos2, vec2};
 use std::collections::VecDeque;
 use std::time::Instant;
 
@@ -844,10 +844,7 @@ pub(crate) fn gpu_part_names() -> [(&'static str, &'static str); GpuElement::ALL
             hge_i18n::tr!("ui-perf-transparent-objects-and-particles"),
             hge_i18n::tr!("ui-perf-semi-transparent-faces-and-particles"),
         ),
-        GpuElement::Weather => (
-            hge_i18n::tr!("ui-perf-weather"),
-            hge_i18n::tr!("ui-perf-rain-and-wet-surfaces"),
-        ),
+        GpuElement::Weather => (hge_i18n::tr!("ui-perf-weather"), hge_i18n::tr!("ui-perf-rain-and-wet-surfaces")),
         GpuElement::Post => (
             hge_i18n::tr!("ui-perf-post-processing"),
             hge_i18n::tr!("ui-perf-glow-anti-aliasing-taa-smaa-tone-mapping"),

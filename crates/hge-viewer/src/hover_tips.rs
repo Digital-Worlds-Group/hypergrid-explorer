@@ -30,10 +30,10 @@
 
 use crate::settings::HoverTips;
 use crate::world::World;
-use hge_net::build::{ObjectProps, perm};
-use hge_net::{ParcelInfo, RegionHandle, parcel_flags as pf};
 use egui::{Pos2, Rect};
 use glam::{DVec3, Vec3};
+use hge_net::build::{ObjectProps, perm};
+use hge_net::{ParcelInfo, RegionHandle, parcel_flags as pf};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -778,10 +778,7 @@ fn sale_line(price: i32) -> String {
 fn impact_text(prims: usize, impact: Option<f32>) -> String {
     let prims = hge_i18n::tr!("hover-tips-prims", count = prims as i64);
     match impact {
-        Some(li) => format!(
-            "{prims} · {}",
-            hge_i18n::tr!("hover-tips-land-impact", count = li.round() as i64)
-        ),
+        Some(li) => format!("{prims} · {}", hge_i18n::tr!("hover-tips-land-impact", count = li.round() as i64)),
         None => prims,
     }
 }

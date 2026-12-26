@@ -20,10 +20,10 @@
 
 use super::{DEMO_LOUP, TEX_SNAPSHOT, demo_sims, u};
 use crate::world::tphistory::{HistoryItem, TpEntry};
+use glam::{DVec3, Vec3};
 use hge_net::inventory::{FolderContents, InvFolder, InvItem};
 use hge_net::land::RemoteParcelError;
 use hge_net::{NetEvent, ParcelSummary, RegionHandle};
-use glam::{DVec3, Vec3};
 use uuid::Uuid;
 
 /// Inventory folders of the demo skeleton (`demo_raw`).
@@ -670,13 +670,7 @@ pub fn session() -> Vec<TpEntry> {
         grid: None,
     };
     vec![
-        entry(
-            (999, 999),
-            hge_i18n::tr!("common-sandbox"),
-            "",
-            Vec3::new(128.0, 128.0, 25.0),
-            95,
-        ),
+        entry((999, 999), hge_i18n::tr!("common-sandbox"), "", Vec3::new(128.0, 128.0, 25.0), 95),
         entry(
             (1000, 1001),
             "Nordheim",

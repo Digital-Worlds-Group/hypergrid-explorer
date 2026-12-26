@@ -36,8 +36,8 @@ use crate::ui::context::{self, AvatarList, CtxAction};
 use crate::ui::{menu, widgets};
 use crate::world::World;
 use crate::world::radar::{Radar, chat_ranges};
-use hge_net::profile::flags;
 use egui::{Color32, Rect, Sense, Vec2};
+use hge_net::profile::flags;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -907,13 +907,7 @@ pub(super) fn options_menu(ui: &mut egui::Ui, p: &Palette, s: &mut RadarSettings
             }
         }
     });
-    menu::toggle(
-        ui,
-        p,
-        "palette-filled",
-        hge_i18n::tr!("radar-opt-color-names"),
-        &mut s.color_names,
-    );
+    menu::toggle(ui, p, "palette-filled", hge_i18n::tr!("radar-opt-color-names"), &mut s.color_names);
     menu::separator(ui, p);
     menu::submenu(ui, p, "send-filled", hge_i18n::tr!("radar-opt-report-to"), true, |ui| {
         if menu::check(ui, p, "messages-filled", hge_i18n::tr!("radar-report-chat"), !s.toasts, true) {

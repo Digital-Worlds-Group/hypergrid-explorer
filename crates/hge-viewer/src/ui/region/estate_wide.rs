@@ -37,9 +37,9 @@ use crate::world::World;
 use crate::world::env_select::{SettingsCatalog, SettingsKind};
 use crate::world::estate::Role;
 use crate::world::land::EnvSummary;
+use egui::{RichText, Sense, Vec2};
 use hge_net::estate::{ESTATE_LAST_LINDEN, ESTATE_MAX_EXPERIENCE_IDS, estate_access as ea, estate_experience as xe};
 use hge_net::land::{DEFAULT_SKY_ALTITUDES, FoundExperience, LandCommand, REGION_PARCEL_ID, XP_PROPERTY_GRID, XP_PROPERTY_PRIVILEGED};
-use egui::{RichText, Sense, Vec2};
 use uuid::Uuid;
 
 /// Altitude slider range and step (sld_altitudes).
@@ -252,11 +252,7 @@ pub(super) fn environment(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &
     );
     if let Some((h, m, pct)) = summary.as_ref().filter(|e| e.has_day).and_then(|e| e.apparent_time(now())) {
         desc.push(' ');
-        desc.push_str(&hge_i18n::tr!(
-            "region-env-apparent",
-            time = format!("{h}:{m:02}"),
-            percent = pct
-        ));
+        desc.push_str(&hge_i18n::tr!("region-env-apparent", time = format!("{h}:{m:02}"), percent = pct));
     }
     srow(ui, p, &name, &desc, 200.0, |ui| {
         if v.manages() {
@@ -389,10 +385,7 @@ fn advanced(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, world: &mut World,
             altitudes: alts,
         });
     }
-    for (label, track) in [
-        (hge_i18n::tr!("ui-land-environment-ground"), 1),
-        (hge_i18n::tr!("common-water"), 0),
-    ] {
+    for (label, track) in [(hge_i18n::tr!("ui-land-environment-ground"), 1), (hge_i18n::tr!("common-water"), 0)] {
         line(ui, p);
         srow(ui, p, label, &name(track), 120.0, |ui| {
             if widgets::action_button_if(
@@ -735,13 +728,7 @@ fn show_dialog(ctx: &egui::Context, p: &Palette, s: &mut RegionUi, v: &View, wor
         ui.set_width(420.0);
         match &mut dialog {
             Dialog::Environment { track, filter, selected } => {
-                if super::interventions::head(
-                    ui,
-                    p,
-                    "sun-high-filled",
-                    hge_i18n::tr!("ui-land-picker-environment-title"),
-                    false,
-                ) {
+                if super::interventions::head(ui, p, "sun-high-filled", hge_i18n::tr!("ui-land-picker-environment-title"), false) {
                     answer = Some(false);
                 }
                 let loading = crate::world::env_select::scan_step(&mut world.inventory) > 0;

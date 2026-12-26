@@ -63,8 +63,8 @@ use crate::world::World;
 use crate::world::contact_sets::{self, ContactSets};
 use crate::world::names::{AvatarName, NameOptions, NameScope};
 use crate::world::social::rights;
-use hge_net::NetCommand;
 use egui::{Color32, RichText, Sense, Stroke, Vec2};
+use hge_net::NetCommand;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -1150,10 +1150,7 @@ fn friend_table(
     .map(|c| (c.1, c.2, c.3))
     .collect();
     let rights_cols: [(&str, &str); 5] = [
-        (
-            "eye-filled",
-            hge_i18n::tr!("ui-contacts-this-person-can-see-when-you-are-online"),
-        ),
+        ("eye-filled", hge_i18n::tr!("ui-contacts-this-person-can-see-when-you-are-online")),
         ("map-pin-filled", hge_i18n::tr!("ui-contacts-this-person-can-locate-you")),
         (
             "pencil-filled",
@@ -1400,13 +1397,7 @@ fn friend_menu(
     if menu::item_if(ui, p, "car-filled", hge_i18n::tr!("common-request-teleport"), online) {
         st.ask_teleport_request(id, world.status.cfg.reject_teleports);
     }
-    if menu::item_if(
-        ui,
-        p,
-        "coin-filled",
-        hge_i18n::tr!("common-pay"),
-        context::can_pay_resident(world),
-    ) {
+    if menu::item_if(ui, p, "coin-filled", hge_i18n::tr!("common-pay"), context::can_pay_resident(world)) {
         context::request(ui.ctx(), CtxAction::PayResident(id));
     }
     menu::todo(ui, p, "current-location-filled", hge_i18n::tr!("common-follow"));
@@ -1717,12 +1708,9 @@ fn group_list(
                         );
                     } else if let Some(query) = &plan.no_match {
                         ui.label(
-                            RichText::new(hge_i18n::tr!(
-                                "ui-contacts-no-group-containing-was-found",
-                                value0 = query.clone()
-                            ))
-                            .size(12.0)
-                            .color(p.muted),
+                            RichText::new(hge_i18n::tr!("ui-contacts-no-group-containing-was-found", value0 = query.clone()))
+                                .size(12.0)
+                                .color(p.muted),
                         );
                     }
                     let pinned = plan.items.iter().filter(|g| world.groups.favorites.contains(&g.id)).count();
@@ -2436,12 +2424,7 @@ fn dialogs(ctx: &egui::Context, p: &Palette, world: &mut World, st: &mut Contact
             } else {
                 hge_i18n::tr!("ui-contacts-offer-teleport-to", value0 = name(&to[0]).to_string())
             };
-            (
-                hge_i18n::tr!("common-offer-teleport"),
-                text,
-                hge_i18n::tr!("common-send"),
-                true,
-            )
+            (hge_i18n::tr!("common-offer-teleport"), text, hge_i18n::tr!("common-send"), true)
         }
         Dialog::AddSet(_) => (
             hge_i18n::tr!("ui-contacts-new-contact-set"),

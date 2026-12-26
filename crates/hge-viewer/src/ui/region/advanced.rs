@@ -30,8 +30,8 @@ use crate::ui::sheet::{self, RowText, editable, line, srow, srow_ext, why};
 use crate::ui::widgets::{self, ActionKind};
 use crate::world::World;
 use crate::world::estate::{RawDone, Role};
-use hge_net::estate::{MAX_SPAWNPOINTS_PER_TELEHUB, RawTransfer, TelehubVerb, TerrainSettings, TerrainTransform};
 use egui::{RichText, Sense, Vec2};
+use hge_net::estate::{MAX_SPAWNPOINTS_PER_TELEHUB, RawTransfer, TelehubVerb, TerrainSettings, TerrainTransform};
 use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 use uuid::Uuid;
@@ -212,16 +212,7 @@ pub(super) fn rules_fold(ui: &mut egui::Ui, p: &Palette, s: &mut RegionUi, v: &V
     line(ui, p);
     srow(ui, p, hge_i18n::tr!("region-telehub"), &desc, 320.0, |ui| {
         if connected
-            && widgets::action_button_if(
-                ui,
-                p,
-                "",
-                hge_i18n::tr!("region-telehub-disconnect"),
-                ActionKind::Flat,
-                size,
-                can,
-            )
-            .clicked()
+            && widgets::action_button_if(ui, p, "", hge_i18n::tr!("region-telehub-disconnect"), ActionKind::Flat, size, can).clicked()
         {
             world.estate.telehub(v.handle, TelehubVerb::Delete, objects.clone());
         }

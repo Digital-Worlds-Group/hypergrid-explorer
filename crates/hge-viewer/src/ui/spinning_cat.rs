@@ -4,8 +4,8 @@
 
 use super::widgets::{self, ActionKind};
 use crate::theme::Palette;
-use hge_i18n::tr;
 use egui::{Id, Vec2};
+use hge_i18n::tr;
 
 /// The warning: Some(true) to start the show, Some(false) to leave. Cancel
 /// comes first and is what Escape answers: nothing starts by accident. It

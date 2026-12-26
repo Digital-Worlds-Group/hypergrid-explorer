@@ -197,15 +197,7 @@ pub(super) fn show(
     // a group chat's snooze beside its close (FSFloaterIM's title bar)
     if let Some(other) = selected
         && super::can_snooze(world, &other)
-        && tool(
-            ui,
-            p,
-            slot(),
-            super::SNOOZE_ICON,
-            hge_i18n::tr!("ui-chat-snooze-tip"),
-            Tone::Plain,
-        )
-        .clicked()
+        && tool(ui, p, slot(), super::SNOOZE_ICON, hge_i18n::tr!("ui-chat-snooze-tip"), Tone::Plain).clicked()
     {
         actions.push(ConvAction::Snooze(other));
     }

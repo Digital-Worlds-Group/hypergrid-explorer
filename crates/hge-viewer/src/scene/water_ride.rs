@@ -14,9 +14,9 @@ use crate::movement::water_ride::{
     HULL_POINTS, Hull, HullBox, HullSea, box_reach, fit_hull, footprint, hull_box, hull_points, waterline_pivot,
 };
 use crate::world::World;
+use glam::{Vec2, Vec3};
 use hge_render::water_sea::Sea;
 use hge_render::{WaterEffects, WaterGround};
-use glam::{Vec2, Vec3};
 use std::time::Instant;
 
 /// How far from the camera objects ride (m), and how many at most.

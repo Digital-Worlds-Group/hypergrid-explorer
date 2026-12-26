@@ -637,12 +637,7 @@ pub(super) fn build(c: &mut Catalog, inv: &Inventory, id: Uuid, st: &InventoryUi
         for (kind, key, label, local) in [
             (1, "play-sound", hge_i18n::tr!("common-play-locally"), true),
             (1, "play-sound-world", hge_i18n::tr!("common-play-in-world"), false),
-            (
-                20,
-                "play-world",
-                hge_i18n::tr!("ui-inventory-context-play-in-second-life"),
-                false,
-            ),
+            (20, "play-world", hge_i18n::tr!("ui-inventory-context-play-in-second-life"), false),
             (20, "play-local", hge_i18n::tr!("common-play-locally"), true),
         ] {
             if complete_selection && selected.iter().all(|item| item.asset_type == kind) {

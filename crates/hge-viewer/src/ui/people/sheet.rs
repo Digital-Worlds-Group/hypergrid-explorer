@@ -32,8 +32,8 @@ use crate::ui::{menu, presence};
 use crate::world::World;
 use crate::world::names::NameScope;
 use crate::world::social::{Friend, rights};
-use hge_i18n::UiUpper;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
+use hge_i18n::UiUpper;
 use uuid::Uuid;
 
 /// Height of the buttons, of the bar of buttons at the bottom, and of a line
@@ -601,10 +601,7 @@ fn nearby(ui: &mut egui::Ui, p: &Palette, data: &RadarData, row: &Row) {
         Age::Days(days) => {
             // red up to the age alert's threshold, as in the radar table
             let young = (0..=i64::from(data.settings.age_alert_days)).contains(&days);
-            Some((
-                hge_i18n::tr!("radar-age-days", days = days),
-                if young { p.danger } else { p.muted },
-            ))
+            Some((hge_i18n::tr!("radar-age-days", days = days), if young { p.danger } else { p.muted }))
         }
     };
     if let Some((text, color)) = age {
@@ -650,17 +647,7 @@ fn footer(ui: &mut egui::Ui, p: &Palette, world: &World, id: Uuid, friend: Optio
     }
     // LLInspectAvatar::enablePay
     let payable = context::can_pay_resident(world);
-    if widgets::action_button_if(
-        ui,
-        p,
-        "coin-filled",
-        hge_i18n::tr!("common-pay"),
-        ActionKind::Flat,
-        size,
-        payable,
-    )
-    .clicked()
-    {
+    if widgets::action_button_if(ui, p, "coin-filled", hge_i18n::tr!("common-pay"), ActionKind::Flat, size, payable).clicked() {
         context::request(ui.ctx(), CtxAction::PayResident(id));
     }
     if friend.is_some() {

@@ -7,11 +7,11 @@ mod common;
 mod make;
 #[path = "inflate/reference.rs"]
 mod reference;
+use common::{Rng, all_paths, alone};
 use hge_mesh::build::{Bounds, Builder, Shared};
 use hge_mesh::llsd::Stream;
 use hge_mesh::unpack::{Domain, copy_indices, unpack};
 use hge_mesh::{decode_lod, weights};
-use common::{Rng, all_paths, alone};
 use reference::{Pair, Random, compress, data};
 use std::alloc::{GlobalAlloc, Layout};
 use std::ffi::c_void;

@@ -241,12 +241,7 @@ pub fn show(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut Wo
                 f.softness = soft as u8;
                 for (name, v, range, inc) in [
                     (hge_i18n::tr!("build-ui-features-gravity"), &mut f.gravity, -10.0..=10.0, 0.5),
-                    (
-                        hge_i18n::tr!("build-ui-features-elasticity"),
-                        &mut f.air_friction,
-                        0.0..=10.0,
-                        0.5,
-                    ),
+                    (hge_i18n::tr!("build-ui-features-elasticity"), &mut f.air_friction, 0.0..=10.0, 0.5),
                     (hge_i18n::tr!("common-wind"), &mut f.wind_sensitivity, 0.0..=10.0, 0.5),
                     (hge_i18n::tr!("build-ui-features-tension"), &mut f.tension, 0.0..=10.0, 0.5),
                 ] {
@@ -599,10 +594,7 @@ fn probe_section(
     let pr = probe.unwrap_or(PROBE_DEFAULT);
     let mut np = pr;
     let mut send = false;
-    let shape_items = [
-        (hge_i18n::tr!("common-sphere"), 0u8),
-        (hge_i18n::tr!("common-box"), PROBE_BOX),
-    ];
+    let shape_items = [(hge_i18n::tr!("common-sphere"), 0u8), (hge_i18n::tr!("common-box"), PROBE_BOX)];
     ui.horizontal(|ui| {
         if let Some(v) = check(ui, p, probe.is_some(), false, hge_i18n::tr!("common-reflection-probe"), enabled) {
             if v {

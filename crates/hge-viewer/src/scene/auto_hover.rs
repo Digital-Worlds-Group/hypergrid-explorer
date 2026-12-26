@@ -19,10 +19,10 @@
 use super::meshes::MeshView;
 use super::{GpuGeom, Scene, anim, avatar::AvatarLibrary};
 use crate::world::{World, objects::Object};
-use hge_assets::{MeshFace, SkinInfo};
-use hge_render::SkinVertex;
 use crossbeam_channel::{Receiver, Sender};
 use glam::{Mat4, Vec3};
+use hge_assets::{MeshFace, SkinInfo};
+use hge_render::SkinVertex;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -362,8 +362,7 @@ fn hidden_faces(object: &Object) -> u64 {
     (0..hge_prim::te::MAX_TES.min(64))
         .filter(|&face| {
             super::te_invisible(object, face)
-                || (object.visual_texture_face(face).texture == hge_prim::te::TRANSPARENT_TEXTURE
-                    && object.visual_material(face).is_none())
+                || (object.visual_texture_face(face).texture == hge_prim::te::TRANSPARENT_TEXTURE && object.visual_material(face).is_none())
         })
         .fold(0, |mask, face| mask | 1 << face)
 }
@@ -1063,8 +1062,8 @@ impl Estimate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hge_net::NetEvent;
     use glam::{Quat, Vec4};
+    use hge_net::NetEvent;
 
     fn library() -> Arc<AvatarLibrary> {
         static LIB: std::sync::OnceLock<Arc<AvatarLibrary>> = std::sync::OnceLock::new();

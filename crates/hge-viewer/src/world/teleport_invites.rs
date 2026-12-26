@@ -30,8 +30,8 @@
 use super::notifications::{Data, Kind, im};
 use super::rlva::legacy_strings::{Remote, remote};
 use super::{ChatKind, ChatLine, Origin, UiSound, World};
-use hge_net::{InstantMessage, NetCommand};
 use glam::Vec3;
+use hge_net::{InstantMessage, NetCommand};
 use std::time::SystemTime;
 use uuid::Uuid;
 

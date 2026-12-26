@@ -182,11 +182,7 @@ fn body(ui: &mut egui::Ui, p: &Palette, st: &mut NearbyMediaUi, rows: &[Row], zo
     // Show (show_combo), on its own line: its longest choices would run
     // into the buttons
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(hge_i18n::tr!("ui-nearby-media-show-label"))
-                .size(12.0)
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("ui-nearby-media-show-label")).size(12.0).color(p.muted));
         let resp = widgets::action_button(
             ui,
             p,
@@ -260,13 +256,7 @@ fn list_row(ui: &mut egui::Ui, p: &Palette, st: &mut NearbyMediaUi, row: &Row, o
         st.selected = Some(row.key);
     }
     menu::context_menu(&resp, p, |ui| {
-        if menu::item_if(
-            ui,
-            p,
-            "copy-filled",
-            hge_i18n::tr!("ui-nearby-media-copy-url"),
-            !row.url.is_empty(),
-        ) {
+        if menu::item_if(ui, p, "copy-filled", hge_i18n::tr!("ui-nearby-media-copy-url"), !row.url.is_empty()) {
             out.push(Action::Copy(row.url.clone()));
         }
         if let Some(data) = copy_data(&row.url)
@@ -295,8 +285,7 @@ fn controls(ui: &mut egui::Ui, p: &Palette, row: Option<&Row>, zoomed: Option<Me
         } else if !playing && widgets::icon_button(ui, p, "player-play-filled", hge_i18n::tr!("ui-media-playback"), true) {
             out.push(Action::Play(row.key));
         }
-        if (row.on || row.time_based) && widgets::icon_button(ui, p, "player-stop-filled", hge_i18n::tr!("ui-nearby-media-stop"), row.on)
-        {
+        if (row.on || row.time_based) && widgets::icon_button(ui, p, "player-stop-filled", hge_i18n::tr!("ui-nearby-media-stop"), row.on) {
             out.push(Action::On(row.key, false));
         }
         let icon = super::audio::speaker_icon(row.volume, row.muted);

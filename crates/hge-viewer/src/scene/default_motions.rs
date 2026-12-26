@@ -34,8 +34,8 @@
 //! reach the GPU as live morph weights (live_morphs.rs).
 
 use super::anim::{AnimStreamer, BoundAnim, Rig};
-use hge_assets::Animation;
 use glam::Quat;
+use hge_assets::Animation;
 use std::sync::Arc;
 use std::time::Instant;
 use uuid::Uuid;

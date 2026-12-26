@@ -39,12 +39,7 @@ pub enum HgeColours {
 }
 
 impl HgeColours {
-    pub const ALL: [HgeColours; 4] = [
-        HgeColours::Green,
-        HgeColours::Violet,
-        HgeColours::Red,
-        HgeColours::Hge,
-    ];
+    pub const ALL: [HgeColours; 4] = [HgeColours::Green, HgeColours::Violet, HgeColours::Red, HgeColours::Hge];
 
     /// Its number in the code and for the shader (hge_map.wgsl `emission`).
     pub fn index(self) -> u8 {
@@ -844,11 +839,7 @@ fn env_snow_deep() -> Option<bool> {
 /// is used (demo captures: whatever the shared settings hold).
 fn env_footprints_reach() -> Option<f32> {
     static REACH: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
-    *REACH.get_or_init(|| {
-        std::env::var("HGE_SNOW_FOOTPRINTS_REACH")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-    })
+    *REACH.get_or_init(|| std::env::var("HGE_SNOW_FOOTPRINTS_REACH").ok().and_then(|v| v.trim().parse().ok()))
 }
 
 /// `HGE_SNOW_DEEP_REACH=<m>`: deep snow's reach until the menu is used

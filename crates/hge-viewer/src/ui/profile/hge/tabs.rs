@@ -32,11 +32,11 @@ use crate::ui::{menu, widgets};
 use crate::world::World;
 use crate::world::profiles;
 use crate::world::worldmap::WorldMap;
+use egui::{Color32, FontId, Rect, RichText, Sense, Vec2, pos2};
+use glam::DVec3;
 use hge_llsd::llsd_map;
 use hge_net::profile::{ClassifiedClick, MINIMUM_PRICE_FOR_LISTING, classified_flags};
 use hge_net::{ClassifiedInfo, NetCommand, ParcelSummary};
-use egui::{Color32, FontId, Rect, RichText, Sense, Vec2, pos2};
-use glam::DVec3;
 use uuid::Uuid;
 
 /// Heights of the featured pick's picture and of a thumbnail's.
@@ -1176,15 +1176,9 @@ fn classified_more(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, c: &Classif
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
         let (rating, content) = if classified_flags::is_mature(c.flags) {
-            (
-                hge_i18n::text("common-moderate"),
-                hge_i18n::tr!("ui-profile-hge-content-moderate"),
-            )
+            (hge_i18n::text("common-moderate"), hge_i18n::tr!("ui-profile-hge-content-moderate"))
         } else {
-            (
-                hge_i18n::text("common-general"),
-                hge_i18n::tr!("ui-profile-hge-content-general"),
-            )
+            (hge_i18n::text("common-general"), hge_i18n::tr!("ui-profile-hge-content-general"))
         };
         widgets::maturity_badge(ui, p, rating, 14.0);
         ui.label(RichText::new(content).size(11.5).color(p.muted));
@@ -1414,10 +1408,7 @@ fn classified_form(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, compact: bo
         },
         &mut |ui| {
             field(ui, p, hge_i18n::tr!("ui-profile-hge-content"), |ui| {
-                let options = [
-                    (hge_i18n::tr!("common-general"), true),
-                    (hge_i18n::tr!("common-moderate"), true),
-                ];
+                let options = [(hge_i18n::tr!("common-general"), true), (hge_i18n::tr!("common-moderate"), true)];
                 let mut selected = usize::from(mature);
                 if widgets::segmented(ui, p, &mut selected, &options) {
                     mature = selected == 1;
@@ -1459,11 +1450,7 @@ fn classified_form(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, compact: bo
         &mut |ui| {
             field(ui, p, hge_i18n::tr!("ui-profile-hge-renewal"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("ui-profile-hge-renew-weekly"))
-                            .size(12.5)
-                            .color(p.ink),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("ui-profile-hge-renew-weekly")).size(12.5).color(p.ink));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         widgets::switch(ui, p, &mut renew);
                     });
@@ -1523,8 +1510,7 @@ fn classified_form(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, compact: bo
                 env.actions.push(ProfileAction::ShowOnMap(e.pos));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                delete =
-                    widgets::action_button(ui, p, "trash-filled", hge_i18n::tr!("common-delete"), ActionKind::Danger, size).clicked();
+                delete = widgets::action_button(ui, p, "trash-filled", hge_i18n::tr!("common-delete"), ActionKind::Danger, size).clicked();
             });
         }
     });
@@ -1710,13 +1696,7 @@ fn photo_menu(ui: &mut egui::Ui, env: &mut Env, rect: Rect, image: Uuid) {
             hge_i18n::tr!("ui-profile-coming-soon"),
         );
         choose = menu::item(ui, p, "photo-filled", hge_i18n::tr!("ui-profile-hge-choose-from-inventory"));
-        remove = menu::item_if(
-            ui,
-            p,
-            "trash-filled",
-            hge_i18n::tr!("ui-profile-hge-remove-photo"),
-            !image.is_nil(),
-        );
+        remove = menu::item_if(ui, p, "trash-filled", hge_i18n::tr!("ui-profile-hge-remove-photo"), !image.is_nil());
     });
     if choose {
         *env.pick_picture = Some((PictureSlot::FirstLife, image));

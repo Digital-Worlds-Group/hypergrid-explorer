@@ -29,8 +29,8 @@
 //! (`actions::appearance_xml_export_allowed`).
 use super::World;
 use crate::scene::avatar::AvatarLibrary;
-use hge_llsd::xml::{self, Element};
 use glam::{Mat4, Vec3};
+use hge_llsd::xml::{self, Element};
 use std::{collections::BTreeMap, fmt::Write, sync::Arc};
 
 pub fn ready(world: &World) -> bool {

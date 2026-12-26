@@ -285,14 +285,7 @@ fn empty(ui: &mut egui::Ui, p: &Palette, icons: &Icons, here: bool, out: &mut Op
         // the mockup's 310 px column
         ui.scope(|ui| {
             ui.set_max_width(310.0);
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new(hge_i18n::tr!("favorites-empty-text"))
-                        .size(12.0)
-                        .color(p.muted),
-                )
-                .wrap(),
-            );
+            ui.add(egui::Label::new(egui::RichText::new(hge_i18n::tr!("favorites-empty-text")).size(12.0).color(p.muted)).wrap());
         });
         ui.add_space(8.0);
         let label = hge_i18n::tr!("favorites-add-here");
@@ -510,11 +503,7 @@ pub fn menu_body(ui: &mut egui::Ui, p: &Palette, icons: &Icons, view: &View, out
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = ROW_GAP;
                 if rows.is_empty() {
-                    ui.label(
-                        egui::RichText::new(hge_i18n::tr!("favorites-no-match"))
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(egui::RichText::new(hge_i18n::tr!("favorites-no-match")).size(12.0).color(p.muted));
                 }
                 for (i, fav) in &rows {
                     let r = menu_row(ui, p, icons, fav, view.added == Some(fav.item), dragging, out);
@@ -732,11 +721,7 @@ pub fn row(ctx: &egui::Context, p: &Palette, icons: &Icons, view: &View, under: 
                 if !facts.is_empty() {
                     ui.label(egui::RichText::new(facts.join(" · ")).size(12.0).color(p.ink));
                 }
-                ui.label(
-                    egui::RichText::new(hge_i18n::tr!("favorites-pill-hints"))
-                        .size(11.5)
-                        .color(p.muted),
-                );
+                ui.label(egui::RichText::new(hge_i18n::tr!("favorites-pill-hints")).size(11.5).color(p.muted));
             });
             if resp.clicked() {
                 out = Some(FavAction::Teleport(fav.asset));

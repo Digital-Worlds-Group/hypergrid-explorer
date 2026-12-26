@@ -13,8 +13,8 @@
 //! Conversations window shows them in the style named (`1` is `compact`).
 
 use crate::settings::ChatStyle;
-use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use glam::Vec3;
+use hge_net::{ChatMessage, ChatSourceType, ChatType, NetEvent};
 use uuid::Uuid;
 
 /// The Conversations window's style; None: not this scenario.

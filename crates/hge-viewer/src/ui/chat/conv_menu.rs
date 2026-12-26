@@ -156,13 +156,7 @@ fn voice(ui: &mut egui::Ui, p: &Palette, world: &World, actions: &mut Vec<ConvAc
         if menu::item(ui, p, "phone-off", hge_i18n::tr!("ui-call-hang-up")) {
             actions.push(ConvAction::HangUp);
         }
-    } else if menu::item_if(
-        ui,
-        p,
-        "phone-filled",
-        hge_i18n::tr!("common-voice-call"),
-        world.calls.voice_enabled,
-    ) {
+    } else if menu::item_if(ui, p, "phone-filled", hge_i18n::tr!("common-voice-call"), world.calls.voice_enabled) {
         actions.push(ConvAction::Call(id));
     }
 }

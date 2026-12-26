@@ -13,11 +13,11 @@
 //! the simulator saw the message; only a separate resident reply accepts it.
 use super::{Inventory, actions};
 use crate::world::chat_log::service::message::LiveContext;
+use crossbeam_channel::{Receiver, TryRecvError};
 use hge_net::{
     InventoryOfferStatus, NetCommand,
     inventory::{InvItem, ais::ItemReads},
 };
-use crossbeam_channel::{Receiver, TryRecvError};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

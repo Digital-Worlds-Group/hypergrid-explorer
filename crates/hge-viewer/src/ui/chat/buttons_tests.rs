@@ -2555,10 +2555,7 @@ fn the_field_acts() {
         h.press(control_id("box-volume"));
         h.press_text(hge_i18n::tr!("ui-chat-volume-shout"));
         assert_eq!(h.st.volume, Volume::Shout, "{style:?}");
-        assert!(
-            h.painted(hge_i18n::tr!("ui-chat-volume-shout")),
-            "{style:?}: the button names it"
-        );
+        assert!(h.painted(hge_i18n::tr!("ui-chat-volume-shout")), "{style:?}: the button names it");
         h.st.conv_focus_request = true;
         h.settle();
         h.enter(Default::default());
@@ -3424,8 +3421,8 @@ fn ooc_shortcut_uses_the_enter_events_modifiers() {
 /// `paragraph_chord_edits_…`).
 #[test]
 fn ooc_shortcut_keeps_bar_channel_focus_and_event_volume() {
-    use hge_net::ChatType as C;
     use egui::Modifiers as M;
+    use hge_net::ChatType as C;
     let cases = [
         (M::ALT, M::NONE, Some((0, "(( /5 brb ))", C::Normal))),
         (M::CTRL | M::ALT, M::ALT, None),

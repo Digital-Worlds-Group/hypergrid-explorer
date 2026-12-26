@@ -38,9 +38,9 @@ use crate::theme::Palette;
 use crate::ui::fonts::chat_size;
 use crate::world::chat_log::format::Slt;
 use crate::world::{ChatKind, ChatLine, Origin};
+use egui::{Color32, RichText};
 use hge_i18n::UiUpper;
 use hge_net::ChatType;
-use egui::{Color32, RichText};
 use std::collections::HashSet;
 
 /// The gutter of the pictures (roomy) and their side.

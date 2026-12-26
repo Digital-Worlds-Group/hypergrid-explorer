@@ -28,9 +28,9 @@
 //! the screen again only when the sky turns or the map changes size.
 
 use super::globe::Light;
-use hge_render::stars::{MILKY_WAY_HEIGHT, MILKY_WAY_REACH, MILKY_WAY_WIDTH, milky_way_texels, real_stars};
 use egui::{Color32, Mesh, Pos2, Rect, pos2, vec2};
 use glam::{Mat3, Quat, Vec3};
+use hge_render::stars::{MILKY_WAY_HEIGHT, MILKY_WAY_REACH, MILKY_WAY_WIDTH, milky_way_texels, real_stars};
 use std::sync::{Arc, Once, OnceLock};
 
 /// Stars fainter than this (the sky's intensity, about magnitude 6) are left

@@ -67,10 +67,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Step::Say(Who::Controller, "@showloc=n"),
                 Step::Expect(
                     "the invitation says (Hidden)",
-                    holds(
-                        |w, _| w.rlva_lure_region() == hge_i18n::tr!("rlva-hidden-generic"),
-                        "another label",
-                    ),
+                    holds(|w, _| w.rlva_lure_region() == hge_i18n::tr!("rlva-hidden-generic"), "another label"),
                 ),
                 Step::Say(Who::Controller, "@showloc=y"),
                 Step::Expect(

@@ -254,18 +254,9 @@ pub(super) fn manipulation_choice(
 ) {
     let (title, caption) = match mode {
         EditMode::Move => (hge_i18n::tr!("build-compact-move"), hge_i18n::tr!("build-compact-mode-move")),
-        EditMode::Rotate => (
-            hge_i18n::tr!("build-compact-rotate"),
-            hge_i18n::tr!("build-compact-mode-rotate"),
-        ),
-        EditMode::Stretch => (
-            hge_i18n::tr!("build-compact-stretch"),
-            hge_i18n::tr!("build-compact-mode-stretch"),
-        ),
-        EditMode::Align => (
-            hge_i18n::tr!("build-compact-align"),
-            hge_i18n::tr!("build-compact-mode-align"),
-        ),
+        EditMode::Rotate => (hge_i18n::tr!("build-compact-rotate"), hge_i18n::tr!("build-compact-mode-rotate")),
+        EditMode::Stretch => (hge_i18n::tr!("build-compact-stretch"), hge_i18n::tr!("build-compact-mode-stretch")),
+        EditMode::Align => (hge_i18n::tr!("build-compact-align"), hge_i18n::tr!("build-compact-mode-align")),
         EditMode::Face => return,
     };
     let mut active = tool.effective_mode(mods) == mode;

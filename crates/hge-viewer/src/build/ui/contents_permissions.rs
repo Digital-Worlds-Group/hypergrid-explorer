@@ -21,8 +21,8 @@ use crate::build::BuildTool;
 use crate::theme::Palette;
 use crate::ui::widgets::{self, Floater};
 use crate::world::World;
-use hge_net::build::{BuildCmd, TaskItem, perm};
 use egui::Vec2;
+use hge_net::build::{BuildCmd, TaskItem, perm};
 use std::collections::{HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -300,13 +300,7 @@ pub(crate) fn controls(
             // the columns' widths, wider than the layout's when a larger text size
             // would wrap their words ("Shar/e")
             let group_width = column_width(ui, p, 82.0, hge_i18n::tr!("common-group-2"), hge_i18n::tr!("common-share"));
-            let anyone_width = column_width(
-                ui,
-                p,
-                90.0,
-                hge_i18n::tr!("content-perms-anyone"),
-                hge_i18n::tr!("common-copy-2"),
-            );
+            let anyone_width = column_width(ui, p, 90.0, hge_i18n::tr!("content-perms-anyone"), hge_i18n::tr!("common-copy-2"));
             let next_width = column_width(
                 ui,
                 p,
@@ -383,9 +377,7 @@ pub(crate) fn controls(
                     .clicked();
             } else {
                 let enabled = !running && b.types.iter().any(|on| *on);
-                apply = ui
-                    .add_enabled(enabled, egui::Button::new(hge_i18n::tr!("common-apply")))
-                    .clicked();
+                apply = ui.add_enabled(enabled, egui::Button::new(hge_i18n::tr!("common-apply"))).clicked();
             }
             close = ui.button(hge_i18n::tr!("common-close")).clicked();
         });

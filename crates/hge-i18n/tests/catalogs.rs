@@ -1,5 +1,5 @@
-use hge_i18n::{SOURCES, resolve_language, upper_in};
 use fluent_syntax::ast;
+use hge_i18n::{SOURCES, resolve_language, upper_in};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn inline(value: &ast::InlineExpression<&str>, variables: &mut BTreeSet<String>) {
@@ -155,10 +155,7 @@ fn brazilian_portuguese_uses_regional_dates_numbers_and_counts() {
     date.set("day", "16");
     date.set("month", "novembro");
     date.set("year", "2026");
-    assert_eq!(
-        hge_i18n::format_in("pt-BR", "date-day-month-year", &date),
-        "16 de novembro de 2026"
-    );
+    assert_eq!(hge_i18n::format_in("pt-BR", "date-day-month-year", &date), "16 de novembro de 2026");
 
     for (count, expected) in [(0, "0 itens"), (1, "1 item"), (2, "2 itens")] {
         let mut args = FluentArgs::new();

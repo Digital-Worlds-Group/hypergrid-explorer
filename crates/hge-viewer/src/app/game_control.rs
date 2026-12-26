@@ -401,9 +401,7 @@ impl App {
         let me = self.world.agent.position;
         let mut best: Option<(f32, uuid::Uuid, hge_net::RegionHandle)> = None;
         for (idx, o) in self.world.objects.iter() {
-            if o.pcode != hge_prim::params::LL_PCODE_VOLUME
-                || o.is_attachment()
-                || o.click_action != crate::build::edits::CLICK_ACTION_SIT
+            if o.pcode != hge_prim::params::LL_PCODE_VOLUME || o.is_attachment() || o.click_action != crate::build::edits::CLICK_ACTION_SIT
             {
                 continue;
             }

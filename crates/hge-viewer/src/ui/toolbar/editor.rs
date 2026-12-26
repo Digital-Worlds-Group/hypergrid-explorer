@@ -201,9 +201,9 @@ impl ToolbarUi {
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
             ui.horizontal(|ui| {
-                let name = source.as_ref().map_or(hge_i18n::tr!("toolbar-preset-custom"), |source| {
-                    self.notecards.preset_label(source)
-                });
+                let name = source
+                    .as_ref()
+                    .map_or(hge_i18n::tr!("toolbar-preset-custom"), |source| self.notecards.preset_label(source));
                 let caption = hge_i18n::tr!("toolbar-current-preset", name = name);
                 let personal = matches!(source.as_ref(), Some(super::selection::Source::Personal { .. }));
                 let spacing = ui.spacing().item_spacing.x;
@@ -417,11 +417,7 @@ impl ToolbarUi {
                 }
             });
             if searching {
-                ui.label(
-                    egui::RichText::new(hge_i18n::tr!("toolbar-search-all"))
-                        .size(12.0)
-                        .color(p.muted),
-                );
+                ui.label(egui::RichText::new(hge_i18n::tr!("toolbar-search-all")).size(12.0).color(p.muted));
             }
             ui.horizontal_wrapped(|ui| {
                 let selected = self

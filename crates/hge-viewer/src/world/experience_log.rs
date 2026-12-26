@@ -28,8 +28,8 @@
 //! [`MAX_ENTRIES`] at most: a script alternating two events would otherwise
 //! add an entry each time for the whole kept period.
 
-use hge_net::ExperienceLogEvent;
 use crossbeam_channel::{self as mpsc, Sender};
+use hge_net::ExperienceLogEvent;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;

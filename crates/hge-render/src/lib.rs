@@ -33,7 +33,6 @@ pub mod adapter_choice;
 #[cfg(test)]
 mod alpha_mask_tests;
 pub mod arena;
-mod hge_map;
 pub mod bc7;
 mod blend_exact;
 #[cfg(test)]
@@ -47,6 +46,7 @@ mod compute_modules;
 mod contact_shadows;
 pub mod curvature;
 mod cutout;
+mod hge_map;
 #[cfg(test)]
 mod shadow_plane_tests;
 // (Vulkan only: Metal textures stay with wgpu's allocator)

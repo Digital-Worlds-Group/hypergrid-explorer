@@ -21,8 +21,8 @@
 
 use super::*;
 use crate::scene::avatar::AvatarLibrary;
-use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 use glam::Mat4;
+use hge_assets::import_mesh::{self, Face, Model, Skin, Vertex, encode};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::thread::JoinHandle;

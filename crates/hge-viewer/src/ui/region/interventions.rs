@@ -35,11 +35,11 @@ use crate::ui::sheet::{self, editable, line, semibold, srow, why};
 use crate::ui::widgets::{self, ActionKind, DialogButton};
 use crate::world::World;
 use crate::world::estate::Role;
+use egui::{RichText, Sense, Vec2};
 use hge_net::estate::{
     self as net, ESTATE_LAST_LINDEN, EstateCommand, RESTART_DELAY_DEFAULT, RESTART_DELAY_MAX, RESTART_DELAY_MIN, RestartSchedule,
     estate_access as ea,
 };
-use egui::{RichText, Sense, Vec2};
 use uuid::Uuid;
 
 /// The restart delays offered before "Other" (seconds); the first is the
@@ -547,11 +547,7 @@ fn show_dialog(
                     if widgets::radio(ui, p, *target == Some(Home::Everyone), everyone.as_str()).clicked() {
                         *target = Some(Home::Everyone);
                     }
-                    ui.label(
-                        RichText::new(hge_i18n::tr!("region-int-home-all-desc"))
-                            .size(11.5)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(hge_i18n::tr!("region-int-home-all-desc")).size(11.5).color(p.muted));
                 });
                 ui.add_space(2.0);
                 if ui

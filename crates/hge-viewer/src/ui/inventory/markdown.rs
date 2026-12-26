@@ -142,10 +142,10 @@ pub(super) fn editor(
             let command = formatting::toolbar(ui, p, id, can_format);
             let toolbar_height = ui.cursor().top() - top;
             ui.columns(2, |columns| {
-                for (column, label) in columns.iter_mut().zip([
-                    hge_i18n::tr!("notecard-source-heading"),
-                    hge_i18n::tr!("notecard-preview-heading"),
-                ]) {
+                for (column, label) in columns
+                    .iter_mut()
+                    .zip([hge_i18n::tr!("notecard-source-heading"), hge_i18n::tr!("notecard-preview-heading")])
+                {
                     column.add(egui::Label::new(egui::RichText::new(label).color(p.muted)).truncate());
                 }
                 let height = (size.y - toolbar_height - ui_heading_height(&columns[0])).max(24.0);

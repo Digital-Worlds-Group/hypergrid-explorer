@@ -54,8 +54,8 @@
 
 use super::sound_occlusion::Surface;
 use super::*;
-use hge_audio::ReverbParams;
 use crossbeam_channel::{Receiver, Sender};
+use hge_audio::ReverbParams;
 use std::sync::OnceLock;
 use std::time::Duration;
 

@@ -202,47 +202,45 @@ impl Saves {
     pub fn load(path: PathBuf) -> Self {
         let (loaded_tx, loaded) = mpsc::unbounded();
         let (writer, writes) = mpsc::unbounded::<Write>();
-        let worker = std::thread::Builder::new()
-            .name("hge-parcel-environments".into())
-            .spawn(move || {
-                // a file that is there but cannot be read, or not kept aside
-                // when damaged, is not replaced: it is tried again, and the
-                // saves made meanwhile are put in it then
-                let mut waiting: Option<Write> = None;
-                let (mut told, mut closing) = (false, false);
-                let entries = loop {
-                    let error = match read_file(&path) {
-                        Ok(entries) => break entries,
-                        Err(error) => error,
-                    };
-                    if closing {
-                        log::warn!("Cannot read the parcels' saved environments, this session's are not saved: {error}");
-                        return;
-                    }
-                    if !std::mem::replace(&mut told, true) {
-                        log::warn!("Cannot read the parcels' saved environments, tried again: {error}");
-                    }
-                    match writes.recv_timeout(READ_AGAIN) {
-                        Ok(latest) => waiting = Some(latest),
-                        Err(mpsc::RecvTimeoutError::Timeout) => {}
-                        Err(mpsc::RecvTimeoutError::Disconnected) => closing = true,
-                    }
+        let worker = std::thread::Builder::new().name("hge-parcel-environments".into()).spawn(move || {
+            // a file that is there but cannot be read, or not kept aside
+            // when damaged, is not replaced: it is tried again, and the
+            // saves made meanwhile are put in it then
+            let mut waiting: Option<Write> = None;
+            let (mut told, mut closing) = (false, false);
+            let entries = loop {
+                let error = match read_file(&path) {
+                    Ok(entries) => break entries,
+                    Err(error) => error,
                 };
-                let file = entries.clone();
-                let write = |asked: &Write| {
-                    let mut all = asked.entries.clone();
-                    if !asked.whole {
-                        add_missing(&mut all, file.clone(), &asked.removed);
-                    }
-                    if let Some(parent) = path.parent() {
-                        std::fs::create_dir_all(parent)?;
-                    }
-                    let bytes = serde_json::to_vec(&all).map_err(std::io::Error::other)?;
-                    crate::atomic_file::write(&path, &bytes)
-                };
-                let _ = loaded_tx.send(entries);
-                crate::save_retry::write_owed_then_latest("parcels' saved environments", waiting, &writes, write);
-            });
+                if closing {
+                    log::warn!("Cannot read the parcels' saved environments, this session's are not saved: {error}");
+                    return;
+                }
+                if !std::mem::replace(&mut told, true) {
+                    log::warn!("Cannot read the parcels' saved environments, tried again: {error}");
+                }
+                match writes.recv_timeout(READ_AGAIN) {
+                    Ok(latest) => waiting = Some(latest),
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => closing = true,
+                }
+            };
+            let file = entries.clone();
+            let write = |asked: &Write| {
+                let mut all = asked.entries.clone();
+                if !asked.whole {
+                    add_missing(&mut all, file.clone(), &asked.removed);
+                }
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let bytes = serde_json::to_vec(&all).map_err(std::io::Error::other)?;
+                crate::atomic_file::write(&path, &bytes)
+            };
+            let _ = loaded_tx.send(entries);
+            crate::save_retry::write_owed_then_latest("parcels' saved environments", waiting, &writes, write);
+        });
         match worker {
             Ok(worker) => Saves {
                 storage: Some(Storage {
@@ -479,10 +477,7 @@ impl World {
         if saving.is_none() && (!here.settled || here.shown != target.is_some()) {
             match target {
                 Some(entry) => {
-                    let data = entry
-                        .environment
-                        .as_ref()
-                        .and_then(|e| hge_llsd::from_notation(e.as_bytes()).ok());
+                    let data = entry.environment.as_ref().and_then(|e| hge_llsd::from_notation(e.as_bytes()).ok());
                     self.eep.hold_parcel(data.as_ref(), entry.time_of_day);
                 }
                 None => self.eep.settle_parcel(),

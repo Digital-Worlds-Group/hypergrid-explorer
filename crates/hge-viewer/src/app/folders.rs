@@ -724,10 +724,7 @@ mod tests {
         drop(queue);
         poll(&mut prefs);
         kept(&prefs);
-        assert_eq!(
-            prefs.options_ui.chat_log_status,
-            hge_i18n::tr!("ui-options-chat-logs-move-failed")
-        );
+        assert_eq!(prefs.options_ui.chat_log_status, hge_i18n::tr!("ui-options-chat-logs-move-failed"));
 
         // a working thread again: the default folder taken, its files
         // moved, and nothing left to go back to

@@ -250,10 +250,7 @@ impl Manager {
                         ui,
                         p,
                         &mut self.tab,
-                        &[
-                            (hge_i18n::tr!("grids-connection"), true),
-                            (hge_i18n::tr!("grids-pages"), true),
-                        ],
+                        &[(hge_i18n::tr!("grids-connection"), true), (hge_i18n::tr!("grids-pages"), true)],
                     );
                     crate::ui::scroll_area::ScrollArea::vertical()
                         .id_salt(("grid_fields", self.tab))

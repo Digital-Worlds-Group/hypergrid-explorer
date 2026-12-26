@@ -35,8 +35,8 @@
 
 use super::World;
 use super::objects::{ObjKey, Object};
-use hge_net::{NetEvent, RegionHandle, handle_to_origin};
 use glam::Vec3;
+use hge_net::{NetEvent, RegionHandle, handle_to_origin};
 use std::collections::HashSet;
 use std::sync::Arc;
 use uuid::Uuid;

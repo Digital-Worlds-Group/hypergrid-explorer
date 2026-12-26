@@ -24,8 +24,8 @@
 //! viewer, Copyright (C) Linden Research, Inc., originally LGPL 2.1).
 
 use super::eep::{self, SkyFrame, WaterFrame};
-use hge_render::{SkyParams, WaterParams};
 use glam::Vec3;
+use hge_render::{SkyParams, WaterParams};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy)]

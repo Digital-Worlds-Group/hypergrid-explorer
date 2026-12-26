@@ -28,8 +28,8 @@
 //! `HGE_FLEXI_CULL=0` sweeps every one each frame, as before.
 
 use super::*;
-use hge_prim::flexible::Flexible;
 use glam::Vec2;
+use hge_prim::flexible::Flexible;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// How far a held flexie's shadow is followed toward the light (m): past
@@ -376,12 +376,8 @@ impl Scene {
                 }
             }
             let path = state.sim.render_path(pos, rot);
-            let mesh = hge_prim::volume::generate_flexible_volume(
-                &o.volume,
-                hge_prim::volume::DETAIL_SCALES[g.lod as usize % 4],
-                &path,
-                scale,
-            );
+            let mesh =
+                hge_prim::volume::generate_flexible_volume(&o.volume, hge_prim::volume::DETAIL_SCALES[g.lod as usize % 4], &path, scale);
             let (faces, min, max) = jobs::volume_to_faces(&mesh);
             let prepared = jobs::PreparedGeom::new(faces, min, max, true, None);
             Some((idx, key, prepared, pos, rot, scale))

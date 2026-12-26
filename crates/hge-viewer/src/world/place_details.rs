@@ -32,9 +32,9 @@
 
 use super::landmarks::{Landmarks, Resolved};
 use super::worldmap::WorldMap;
+use glam::{DVec3, Vec3};
 use hge_net::land::RemoteParcelError;
 use hge_net::{NetCommand, RegionHandle};
-use glam::{DVec3, Vec3};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
@@ -401,12 +401,7 @@ mod tests {
         let now = Instant::now();
         let mut lm = Landmarks::default();
         let mut d = PlaceDetails::default();
-        let s = d.open_window(
-            link("HGE Démo", Vec3::new(140.0, 120.0, 25.0)),
-            &WorldMap::default(),
-            &mut lm,
-            now,
-        );
+        let s = d.open_window(link("HGE Démo", Vec3::new(140.0, 120.0, 25.0)), &WorldMap::default(), &mut lm, now);
         assert!(matches!(&d.take_commands()[..], [NetCommand::MapNameRequest { name }] if name == "hge démo"));
         assert!(d.windows[0].global.is_none());
         let map = map_with("HGE Démo", 1000, 1000);

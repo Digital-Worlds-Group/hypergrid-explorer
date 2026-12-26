@@ -581,10 +581,7 @@ fn firestorm_migration_is_explicit_cancellable_and_keeps_native_selection_until_
     );
     assert!(f.click("Firestorm Walk Set").is_empty());
     f.settle();
-    assert!(matches!(
-        f.click(hge_i18n::tr!("ao-migrate-confirm")).as_slice(),
-        [Action::Migrate]
-    ));
+    assert!(matches!(f.click(hge_i18n::tr!("ao-migrate-confirm")).as_slice(), [Action::Migrate]));
     assert_eq!(f.account.selected, selected);
     assert_eq!(f.inv.generation, generation);
     assert!(f.click(hge_i18n::tr!("common-cancel")).is_empty());
@@ -611,10 +608,7 @@ fn alchemy_choice_lists_its_sets_and_migrates_one_without_inventory_writes() {
     assert!(migration.alchemy);
     migration.refresh(&mut f.inv, true);
     f.settle();
-    assert!(matches!(
-        f.click(hge_i18n::tr!("ao-migrate-confirm")).as_slice(),
-        [Action::Migrate]
-    ));
+    assert!(matches!(f.click(hge_i18n::tr!("ao-migrate-confirm")).as_slice(), [Action::Migrate]));
     let migration = f.state.migration.as_ref().expect("picker");
     assert_eq!(migration.name, "Alchemy Dance Set");
     assert_eq!(f.inv.generation, generation);
@@ -935,11 +929,7 @@ fn swimming_rail_marks_only_required_slots_and_clears_the_warning_when_ready() {
             .iter()
             .any(|s| text_rect(&s.shape, hge_i18n::tr!("ao-swim-required")).is_some())
     );
-    assert!(
-        shapes
-            .iter()
-            .any(|s| text_rect(&s.shape, hge_i18n::tr!("ao-swim-ready")).is_some())
-    );
+    assert!(shapes.iter().any(|s| text_rect(&s.shape, hge_i18n::tr!("ao-swim-ready")).is_some()));
 }
 
 #[test]

@@ -1184,11 +1184,7 @@ fn next_owner(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences, kind: Kin
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("import-their-inventory"))
-                        .size(12.0)
-                        .color(p.muted_dim),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("import-their-inventory")).size(12.0).color(p.muted_dim));
                 ui.add_space(4.0);
                 let (glyph, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
                 paint_icon(ui, icon, glyph, p.muted);
@@ -1695,11 +1691,7 @@ fn groups(imports: &Imports) -> Vec<Group> {
     }
     if !single.is_empty() {
         // alone, the single files need no heading under the queue's own
-        let label = if out.is_empty() {
-            ""
-        } else {
-            hge_i18n::tr!("import-group-single")
-        };
+        let label = if out.is_empty() { "" } else { hge_i18n::tr!("import-group-single") };
         out.push(Group {
             label: label.to_owned(),
             extra: String::new(),
@@ -2100,12 +2092,7 @@ fn queue_heading(ui: &mut egui::Ui, p: &Palette, imports: &Imports, shown: usize
     ui.add_space(12.0);
     ui.horizontal(|ui| {
         ui.add_space(4.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("import-queue-heading"))
-                .small()
-                .strong()
-                .color(p.muted),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("import-queue-heading")).small().strong().color(p.muted));
         let galley = ui
             .painter()
             .layout_no_wrap(shown.to_string(), egui::FontId::proportional(10.5), p.ink);
@@ -2705,10 +2692,7 @@ fn footer_bar(
                     const NAMED: usize = 5;
                     let mut names = hidden_names[..hidden.min(NAMED)].join(", ");
                     if hidden > NAMED {
-                        names = format!(
-                            "{names}, {}",
-                            hge_i18n::tr!("import-confirm-hidden-more", count = hidden - NAMED)
-                        );
+                        names = format!("{names}, {}", hge_i18n::tr!("import-confirm-hidden-more", count = hidden - NAMED));
                     }
                     hge_i18n::tr!("import-confirm-hidden", count = hidden, names = names)
                 });

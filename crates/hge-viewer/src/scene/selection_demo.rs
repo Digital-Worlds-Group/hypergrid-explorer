@@ -2,8 +2,8 @@
 //! separate curved islands with holes. All LODs retain the same TE index.
 
 use super::{GeomKey, Scene, jobs};
-use hge_render::{Renderer, Vertex};
 use glam::{Mat4, Quat, Vec3};
+use hge_render::{Renderer, Vertex};
 
 impl Scene {
     /// Four different real geometries for native mesh-inspector captures.

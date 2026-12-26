@@ -17,9 +17,9 @@ use super::{Dialog, LandUi, View, button, check, dim, row, text};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{can_agent_buy, powers};
+use egui::RichText;
 use hge_net::land::{LandCommand, OS_LEASE_PENDING, OS_LEASED};
 use hge_net::{parcel_flags as pf, region_flags as rf};
-use egui::RichText;
 
 pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, world: &mut World) {
     let Some(parcel) = v.parcel.clone() else {
@@ -108,14 +108,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, wor
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // Set...: our own land only, not group owned (GP_NO_POWERS)
-            if button(
-                ui,
-                p,
-                hge_i18n::tr!("common-choose"),
-                v.can(powers::NONE) && !parcel.is_group_owned,
-            )
-            .clicked()
-            {
+            if button(ui, p, hge_i18n::tr!("common-choose"), v.can(powers::NONE) && !parcel.is_group_owned).clicked() {
                 s.dialog = Some(Dialog::GroupPicker);
             }
         });
@@ -212,11 +205,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, wor
     if for_sale {
         ui.horizontal(|ui| {
             ui.add_space(super::KEY_W);
-            ui.label(
-                RichText::new(hge_i18n::tr!("ui-land-general-for-sale-to"))
-                    .size(12.0)
-                    .color(p.ink),
-            );
+            ui.label(RichText::new(hge_i18n::tr!("ui-land-general-for-sale-to")).size(12.0).color(p.ink));
             if parcel.auth_buyer.is_nil() {
                 text(ui, p, hge_i18n::tr!("common-everyone"));
             } else {
@@ -260,9 +249,7 @@ pub(super) fn show(ui: &mut egui::Ui, p: &Palette, s: &mut LandUi, v: &View, wor
             }
         }
     });
-    row(ui, p, hge_i18n::tr!("common-area"), |ui| {
-        text(ui, p, format!("{} m²", parcel.area))
-    });
+    row(ui, p, hge_i18n::tr!("common-area"), |ui| text(ui, p, format!("{} m²", parcel.area)));
     row(ui, p, hge_i18n::tr!("ui-land-general-traffic"), |ui| {
         let dwell = world.land.sel.as_ref().and_then(|s| s.dwell);
         text(

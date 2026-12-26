@@ -760,10 +760,7 @@ fn row_figures(live: &Live, members: &[&links::Row]) -> Vec<(String, &'static st
             .collect();
         joints.sort_unstable();
         joints.dedup();
-        (
-            hge_i18n::integer(joints.len() as i64),
-            hge_i18n::tr!("livemesh-figure-joints"),
-        )
+        (hge_i18n::integer(joints.len() as i64), hge_i18n::tr!("livemesh-figure-joints"))
     } else {
         // the prims as the row's line counts them: a source sent as several
         // meshes is several prims
@@ -780,10 +777,7 @@ fn row_figures(live: &Live, members: &[&links::Row]) -> Vec<(String, &'static st
             hge_i18n::tr!("livemesh-figure-triangles"),
         ),
         second,
-        (
-            hge_i18n::integer(materials as i64),
-            hge_i18n::tr!("livemesh-figure-materials"),
-        ),
+        (hge_i18n::integer(materials as i64), hge_i18n::tr!("livemesh-figure-materials")),
         (changed, hge_i18n::tr!("livemesh-figure-changed")),
     ]
 }

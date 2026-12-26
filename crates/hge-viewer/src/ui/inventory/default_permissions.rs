@@ -127,11 +127,7 @@ fn creation_rows(ui: &mut egui::Ui, p: &Palette, defaults: &mut Defaults) {
             }
         });
     ui.add_space(8.0);
-    ui.label(
-        RichText::new(hge_i18n::tr!("import-permissions-fair-use"))
-            .small()
-            .color(p.muted),
-    );
+    ui.label(RichText::new(hge_i18n::tr!("import-permissions-fair-use")).small().color(p.muted));
 }
 
 fn cell(ui: &mut egui::Ui, width: f32, content: impl FnOnce(&mut egui::Ui)) {

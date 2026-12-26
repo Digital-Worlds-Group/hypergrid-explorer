@@ -22,9 +22,9 @@
 //! the human; Firestorm shows a progress bar over a snapshot.
 
 use crate::theme::Palette;
-use hge_i18n::UiUpper;
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
 use egui::{Color32, Pos2, Rect, Shape, Vec2};
+use hge_i18n::UiUpper;
 
 pub struct LoadingInfo<'a> {
     pub stage: &'a str,

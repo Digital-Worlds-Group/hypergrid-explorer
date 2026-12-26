@@ -13,8 +13,8 @@
 //! bindings. Follows LLDAELoader (Legacy Viewer, originally LGPL 2.1).
 
 use super::*;
-use hge_llsd::xml::{self, Element};
 use glam::Quat;
+use hge_llsd::xml::{self, Element};
 use std::collections::{HashMap, HashSet};
 
 fn tag(element: &Element) -> &str {

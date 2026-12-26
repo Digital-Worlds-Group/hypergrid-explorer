@@ -102,9 +102,7 @@ pub fn show(ctx: &egui::Context, p: &Palette, world: &World, shown: &mut Option<
         if let Some(l) = &place {
             row(ui, hge_i18n::tr!("ui-remote-object-location"), &mut |ui| {
                 let r = ui.add(egui::Link::new(RichText::new(&l.label).size(12.0).color(link_color)));
-                if r.on_hover_text(hge_i18n::tr!("ui-chat-click-to-teleport-to-this-place"))
-                    .clicked()
-                {
+                if r.on_hover_text(hge_i18n::tr!("ui-chat-click-to-teleport-to-this-place")).clicked() {
                     request(ui.ctx(), CtxAction::TeleportToPlace(l.location.target(), l.location.pos));
                 }
             });

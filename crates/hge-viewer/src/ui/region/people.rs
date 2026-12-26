@@ -29,11 +29,11 @@ use crate::ui::sheet::{self, Person, ROW_H, list_title, matches, names, person_h
 use crate::ui::widgets::{self, ActionKind, DialogButton};
 use crate::world::World;
 use crate::world::estate::Role;
+use egui::{RichText, Sense, Vec2};
 use hge_net::estate::{
     BannedAgent, ESTATE_LAST_LINDEN, ESTATE_MAX_ACCESS_IDS, ESTATE_MAX_BANNED_IDS, ESTATE_MAX_GROUP_IDS, ESTATE_MAX_MANAGERS, EstateAccess,
     estate_access as ea,
 };
-use egui::{RichText, Sense, Vec2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 

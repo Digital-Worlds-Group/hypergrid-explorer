@@ -23,8 +23,8 @@ use super::{Dialog, LandUi, View, check, dim, text};
 use crate::theme::Palette;
 use crate::world::World;
 use crate::world::land::{MIN_PARCEL_AREA, powers};
-use hge_net::{ParcelInfo, parcel_flags as pf, region_flags as rf};
 use egui::{RichText, Vec2};
+use hge_net::{ParcelInfo, parcel_flags as pf, region_flags as rf};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -231,9 +231,7 @@ pub(super) fn show(
     line(ui, hge_i18n::tr!("ui-land-options-edit-land"), &mut |ui| {
         col(ui, 130.0, &mut |ui| {
             let (r, on) = check(ui, p, can_terraform, now.terraform, hge_i18n::tr!("common-all"));
-            r.on_hover_text(hge_i18n::tr!(
-                "ui-land-options-when-checked-everyone-can-terraform-your-land-it-is"
-            ));
+            r.on_hover_text(hge_i18n::tr!("ui-land-options-when-checked-everyone-can-terraform-your-land-it-is"));
             now.terraform = on;
         });
         dim(ui, p, hge_i18n::tr!("ui-land-options-use-with-care"));
@@ -461,16 +459,10 @@ pub(super) fn show(
             } else {
                 hge_i18n::tr!("status-none").to_owned()
             };
-            text(
-                ui,
-                p,
-                hge_i18n::tr!("ui-land-options-landing-point", landing = landing.to_string()),
-            );
+            text(ui, p, hge_i18n::tr!("ui-land-options-landing-point", landing = landing.to_string()));
             ui.horizontal(|ui| {
                 if super::button(ui, p, hge_i18n::tr!("ui-land-options-set"), can_landing)
-                    .on_hover_text(hge_i18n::tr!(
-                        "ui-land-options-sets-the-landing-point-for-visitors-to-your-avatar"
-                    ))
+                    .on_hover_text(hge_i18n::tr!("ui-land-options-sets-the-landing-point-for-visitors-to-your-avatar"))
                     .clicked()
                 {
                     // onClickSet: only from inside the parcel

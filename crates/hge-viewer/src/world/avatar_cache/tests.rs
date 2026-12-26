@@ -1,9 +1,9 @@
 use super::*;
 use crate::world::inventory::{FetchState, Folder};
+use glam::Vec3;
 use hge_net::NetEvent;
 use hge_net::inventory::{InvFolder, InvItem};
 use hge_net::objects::ObjectUpdate;
-use glam::Vec3;
 
 const ME: Uuid = Uuid::from_u128(0xA0E0_A6E1_0000_0000_0000_0000_0000_0001);
 const OTHER: Uuid = Uuid::from_u128(0xB0B0_0000_0000_0000_0000_0000_0000_0002);

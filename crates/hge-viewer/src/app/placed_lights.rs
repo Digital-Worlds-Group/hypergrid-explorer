@@ -15,8 +15,8 @@ use crate::ui::hud::Projector;
 use crate::ui::viewfinder::placed_lights::{PlacedView, ShownTexture};
 use crate::world::World;
 use crate::world::inventory::actions;
-use hge_render::Renderer;
 use glam::{Quat, Vec3};
+use hge_render::Renderer;
 use std::time::Instant;
 use uuid::Uuid;
 

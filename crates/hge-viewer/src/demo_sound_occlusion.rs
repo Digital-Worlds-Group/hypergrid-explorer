@@ -6,10 +6,10 @@
 //! turn it off.
 
 use super::{DEMO_AGENT, HANDLE, floor_at, prim, shape, te};
+use glam::{Quat, Vec2, Vec3};
 use hge_net::{NetEvent, objects::AttachedSound};
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec2, Vec3};
 use uuid::Uuid;
 
 /// The scenario is on for this run.

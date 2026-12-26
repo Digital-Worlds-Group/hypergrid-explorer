@@ -21,9 +21,7 @@ use uuid::Uuid;
 
 /// `HGE_DEMO_TOOLBAR=notecard-…`: the scenarios of the saved interfaces.
 fn demo_mode() -> Option<String> {
-    std::env::var("HGE_DEMO_TOOLBAR")
-        .ok()
-        .filter(|mode| mode.starts_with("notecard-"))
+    std::env::var("HGE_DEMO_TOOLBAR").ok().filter(|mode| mode.starts_with("notecard-"))
 }
 
 impl App {

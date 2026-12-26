@@ -16,11 +16,11 @@
 //! of them, taken from the camera and refreshed now and then (more often when
 //! near, at once when the view turns or the avatar moves).
 
+use glam::Vec3;
 use hge_render::{
     IMPOSTOR_CAPTURES, IMPOSTOR_FULLBRIGHT, IMPOSTOR_MAX_TILES, IMPOSTOR_PENDING, IMPOSTOR_TILE, IMPOSTOR_TILES, ImpostorCapture,
     ImpostorSprite,
 };
-use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 

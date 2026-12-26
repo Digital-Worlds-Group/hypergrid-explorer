@@ -58,8 +58,8 @@ use super::ui::contents_permissions::BulkPerms;
 use crate::world::World;
 use crate::world::inventory::actions::{task_agent_mask, task_rez_allowed};
 use crate::world::objects::ObjKey;
-use hge_net::build::{BuildCmd, TaskItem, derez, perm, perm_field};
 use glam::{Quat, Vec3};
+use hge_net::build::{BuildCmd, TaskItem, derez, perm, perm_field};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -1079,8 +1079,7 @@ impl Job {
     }
 
     fn preflight(world: &World, frame: &Frame) -> Result<(), Failure> {
-        let at =
-            Self::rez_point_of(world, frame.object).ok_or_else(|| Failure::Step(hge_i18n::tr!("content-perms-nested-gone").into()))?;
+        let at = Self::rez_point_of(world, frame.object).ok_or_else(|| Failure::Step(hge_i18n::tr!("content-perms-nested-gone").into()))?;
         match world.build_right_at(frame.key.region, at, None) {
             crate::world::land::BuildRight::Denied => {
                 return Err(Failure::Preflight(hge_i18n::tr!("content-perms-nested-land-denied").into()));

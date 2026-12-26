@@ -35,9 +35,9 @@
 use super::{CullView, Scene};
 use crate::snapshot::placed_lights::{FrameLight, is_placed, sharpen};
 use crate::world::World;
+use glam::Vec3;
 use hge_render::projector_shadows::MAX_PROJECTOR_SHADOWS;
 use hge_render::{PointLight, Projector, Renderer, SpotShadow};
-use glam::Vec3;
 use std::time::Instant;
 use uuid::Uuid;
 

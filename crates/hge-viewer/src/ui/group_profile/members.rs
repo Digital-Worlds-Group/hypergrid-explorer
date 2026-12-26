@@ -30,9 +30,9 @@ use crate::ui::context::{self, CtxAction};
 use crate::ui::place_details::Ctx;
 use crate::ui::widgets::{self, ActionKind};
 use crate::world::names::NameScope;
+use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use hge_i18n::UiUpper;
 use hge_net::groups::{BuiltinRole, GroupMember, LastSeen, RoleChange, powers};
-use egui::{FontId, Pos2, Rect, Sense, Vec2};
 use uuid::Uuid;
 
 /// Which members the list shows.
@@ -391,13 +391,7 @@ fn list(st: &mut GroupWindow, ui: &mut egui::Ui, c: &mut Ctx, env: &Env, v: &Vie
         if !compact {
             // room for the pills, Invite and Export
             let w = (ui.available_width() - 350.0).max(120.0);
-            widgets::search_field(
-                ui,
-                p,
-                &mut st.members.filter,
-                hge_i18n::tr!("ui-group-profile-filter-members"),
-                w,
-            );
+            widgets::search_field(ui, p, &mut st.members.filter, hge_i18n::tr!("ui-group-profile-filter-members"), w);
         }
         if pill(ui, p, hge_i18n::tr!("common-all"), st.members.show == Show::All).clicked() {
             st.members.show = Show::All;

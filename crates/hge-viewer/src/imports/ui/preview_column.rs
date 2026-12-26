@@ -78,10 +78,7 @@ pub(super) fn show(
         Some(Source::Mesh(_)) => {
             // `HGE_DEMO_IMPORT_BODY` shows another body for a demo
             // capture, the setting left alone (docs/TESTING.md)
-            let demo_body = imports
-                .demo_started
-                .then(|| std::env::var("HGE_DEMO_IMPORT_BODY").ok())
-                .flatten();
+            let demo_body = imports.demo_started.then(|| std::env::var("HGE_DEMO_IMPORT_BODY").ok()).flatten();
             let chosen = match demo_body.as_deref().map(str::trim) {
                 Some("own") => MeshBody::Own,
                 Some("standard") => MeshBody::Standard,
@@ -89,10 +86,7 @@ pub(super) fn show(
                 _ => prefs.mesh_preview_body,
             };
             // `HGE_DEMO_IMPORT_POSE` the same for the pose
-            let demo_pose = imports
-                .demo_started
-                .then(|| std::env::var("HGE_DEMO_IMPORT_POSE").ok())
-                .flatten();
+            let demo_pose = imports.demo_started.then(|| std::env::var("HGE_DEMO_IMPORT_POSE").ok()).flatten();
             let pose = match demo_pose.as_deref().map(str::trim) {
                 Some("t") => MeshPose::TPose,
                 Some("a") => MeshPose::APose,
@@ -1196,8 +1190,7 @@ fn mesh_preview(
             egui::FontId::proportional(12.0),
             if on || response.hovered() { p.ink } else { p.muted },
         );
-        let count =
-            mesh_panel::level_triangles(draft, level, triangles).map_or_else(|| "—".to_owned(), |n| hge_i18n::number(n as f64, 0));
+        let count = mesh_panel::level_triangles(draft, level, triangles).map_or_else(|| "—".to_owned(), |n| hge_i18n::number(n as f64, 0));
         ui.painter().text(
             egui::pos2(cell.center().x, cell.bottom() - 11.0),
             egui::Align2::CENTER_CENTER,
@@ -1283,16 +1276,7 @@ fn pose_menu(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences, chosen: Me
     } else {
         name(chosen)
     };
-    let response = super::animation_controls::menu_pill(
-        ui,
-        p,
-        hge_i18n::tr!("import-mesh-pose"),
-        icon(chosen),
-        shown,
-        p.ink,
-        false,
-        false,
-    );
+    let response = super::animation_controls::menu_pill(ui, p, hge_i18n::tr!("import-mesh-pose"), icon(chosen), shown, p.ink, false, false);
     let rect = response.rect;
     let response = response.on_hover_text(hge_i18n::tr!("import-mesh-pose-help"));
     crate::ui::menu::dropdown(&response, p, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
@@ -1331,8 +1315,7 @@ fn pose_menu(ui: &mut egui::Ui, p: &Palette, prefs: &mut Preferences, chosen: Me
         }
         crate::ui::menu::heading(ui, p, hge_i18n::tr!("import-mesh-pose-ao-more"));
         crate::ui::menu::info(ui, p, "info-circle-filled", &line);
-        if ao.folders != AoFolders::Loading && crate::ui::menu::item(ui, p, "settings-filled", hge_i18n::tr!("import-mesh-pose-ao-open"))
-        {
+        if ao.folders != AoFolders::Loading && crate::ui::menu::item(ui, p, "settings-filled", hge_i18n::tr!("import-mesh-pose-ao-open")) {
             open_ao = true;
         }
     });

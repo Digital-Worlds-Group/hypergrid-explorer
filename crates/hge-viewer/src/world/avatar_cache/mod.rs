@@ -59,8 +59,8 @@ pub mod file;
 
 use super::objects::{ObjKey, PREVIEW_REGION};
 use super::{PlayingAnimation, World};
-use hge_net::types::AvatarAppearance;
 use file::{KeptAvatar, WornObject};
+use hge_net::types::AvatarAppearance;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;

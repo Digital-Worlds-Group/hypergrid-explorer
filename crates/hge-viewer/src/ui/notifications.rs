@@ -759,11 +759,7 @@ pub(super) fn card(
                     buttons.push((hge_i18n::tr!("ui-notifications-accept").into(), Response::Accept, true));
                     buttons.push((hge_i18n::tr!("ui-notifications-decline").into(), Response::Decline, false));
                     if invite.p2p {
-                        buttons.push((
-                            hge_i18n::tr!("ui-notifications-call-start-im").into(),
-                            Response::Button(0),
-                            false,
-                        ));
+                        buttons.push((hge_i18n::tr!("ui-notifications-call-start-im").into(), Response::Button(0), false));
                     }
                 }
                 Data::RlvaQuery { .. } => {
@@ -1258,9 +1254,7 @@ pub fn show(
                                         // clear a list out of sight
                                         nui.center.tab == super::notification_center::Tab::ToDo && list.clearable(),
                                         egui::Button::new(
-                                            RichText::new(hge_i18n::tr!("ui-notifications-clear-all"))
-                                                .size(11.5)
-                                                .color(p.muted),
+                                            RichText::new(hge_i18n::tr!("ui-notifications-clear-all")).size(11.5).color(p.muted),
                                         )
                                         .frame(false),
                                     )
@@ -1816,10 +1810,7 @@ mod tests {
                     (seg_top, seg_h, url_rel, url_h)
                 };
                 let (seg_top, seg_wide, url_wide, url_h) = render(999.0);
-                assert!(
-                    seg_wide > 0.0 && url_wide >= 0.0,
-                    "hge={hge} width={width}: the body is drawn"
-                );
+                assert!(seg_wide > 0.0 && url_wide >= 0.0, "hge={hge} width={width}: the body is drawn");
                 // The body allotted its own height less four points (its
                 // top offset in the card and the frame's 8-point bottom
                 // margin take the rest): its bar shows.

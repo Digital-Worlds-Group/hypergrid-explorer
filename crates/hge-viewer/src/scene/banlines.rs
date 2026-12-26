@@ -32,10 +32,10 @@ mod layout;
 
 use crate::world::World;
 use crate::world::worldmap::Refusal;
-use hge_render::types::flags;
-use hge_render::{DrawCmd, DrawRecord, MeshAlloc, MipLevel, Renderer, Vertex};
 use crossbeam_channel::{Receiver, TryRecvError};
 use glam::{Mat4, Vec3};
+use hge_render::types::flags;
+use hge_render::{DrawCmd, DrawRecord, MeshAlloc, MipLevel, Renderer, Vertex};
 use layout::{Art, Tint};
 use std::time::{Duration, Instant};
 

@@ -28,8 +28,8 @@
 //! without changing received lures, coordinate destinations or explicit Z.
 
 use super::World;
-use hge_net::{NetCommand, RegionHandle};
 use glam::Vec3;
+use hge_net::{NetCommand, RegionHandle};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 

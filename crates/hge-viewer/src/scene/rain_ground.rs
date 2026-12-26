@@ -10,8 +10,8 @@
 
 use super::Scene;
 use crate::world::World;
-use hge_render::{RAIN_GROUND_SIZE, RainGround};
 use glam::{Vec2, Vec3};
+use hge_render::{RAIN_GROUND_SIZE, RainGround};
 use rayon::prelude::*;
 use std::time::{Duration, Instant};
 

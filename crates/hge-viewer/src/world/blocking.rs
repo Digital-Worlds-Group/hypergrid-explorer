@@ -1101,11 +1101,7 @@ mod tests {
         let now = std::time::Instant::now;
         let greeter = Uuid::from_u128(10);
         let mut w = blocked_world(crate::settings::BlockedChat::Hidden);
-        for t in [
-            hge_net::ChatType::Normal,
-            hge_net::ChatType::Whisper,
-            hge_net::ChatType::Shout,
-        ] {
+        for t in [hge_net::ChatType::Normal, hge_net::ChatType::Whisper, hge_net::ChatType::Shout] {
             w.apply(line(greeter, BOB, t));
         }
         assert_eq!(w.object_bubble_chat.lines(&greeter, now()).count(), 3);

@@ -145,13 +145,8 @@ pub fn content(
                     &mut form.password,
                     Some(&mut form.show_password),
                 );
-                widgets::switch_labeled(
-                    ui,
-                    p,
-                    &mut settings.remember_password,
-                    hge_i18n::tr!("ui-login-remember-password"),
-                )
-                .on_hover_text(super::remember_password_hint());
+                widgets::switch_labeled(ui, p, &mut settings.remember_password, hge_i18n::tr!("ui-login-remember-password"))
+                    .on_hover_text(super::remember_password_hint());
                 super::store_notice(ui, p, form, settings.remember_password, &key);
                 Some(response)
             } else {
@@ -545,10 +540,7 @@ mod tests {
         assert!(form.mfa_waiting(&key));
         let (submitted, texts) = form_frame(&ctx, &mut settings, &mut form, enter_key());
         assert!(!submitted, "the login waits for the read");
-        assert!(
-            drawn(&texts, hge_i18n::tr!("ui-login-store-waiting-mfa")).is_some(),
-            "and says so"
-        );
+        assert!(drawn(&texts, hge_i18n::tr!("ui-login-store-waiting-mfa")).is_some(), "and says so");
         // a code typed instead: its field first, then the login goes ahead
         let code = drawn(&texts, hge_i18n::tr!("ui-login-store-mfa-code")).expect("the way to type a code");
         for pressed in [true, false] {

@@ -11,9 +11,9 @@ use super::{FaceDraw, GeomState, GpuGeom, ObjGpu, Pass, Scene, avatar, classify,
 use crate::world::World;
 use crate::world::inventory::asset_ids::AssetIds;
 use crate::world::objects::Object;
+use glam::Vec3;
 use hge_prim::te::{TRANSPARENT_TEXTURE, TextureFace};
 use hge_render::Renderer;
-use glam::Vec3;
 use std::time::Instant;
 use uuid::Uuid;
 

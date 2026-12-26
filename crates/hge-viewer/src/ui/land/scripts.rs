@@ -23,8 +23,8 @@ use super::View;
 use crate::theme::Palette;
 use crate::ui::widgets::{self, Floater};
 use crate::world::World;
-use hge_net::land::{ScriptObject, ScriptSummary};
 use egui::{RichText, Sense, Vec2};
+use hge_net::land::{ScriptObject, ScriptSummary};
 use std::collections::HashSet;
 use uuid::Uuid;
 

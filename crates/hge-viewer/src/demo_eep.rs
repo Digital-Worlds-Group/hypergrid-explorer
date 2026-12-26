@@ -23,9 +23,9 @@
 //!   and for another region: both ignored, the dusk stays.
 
 use super::HANDLE;
+use glam::{Quat, Vec3};
 use hge_llsd::{Llsd, llsd_map};
 use hge_net::NetEvent;
-use glam::{Quat, Vec3};
 use std::sync::{Arc, OnceLock};
 
 /// Agent parcel of the demo (`AgentParcel` local id).

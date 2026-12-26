@@ -210,11 +210,7 @@ impl App {
         };
         match kind {
             items::Kind::Landmark(asset) => {
-                self.request_user_teleport(
-                    NetCommand::TeleportLandmark(asset),
-                    hge_i18n::tr!("common-landmark").into(),
-                    false,
-                );
+                self.request_user_teleport(NetCommand::TeleportLandmark(asset), hge_i18n::tr!("common-landmark").into(), false);
             }
             items::Kind::Environment(asset, kind) => self.world.eep.request_local(asset, kind),
         }

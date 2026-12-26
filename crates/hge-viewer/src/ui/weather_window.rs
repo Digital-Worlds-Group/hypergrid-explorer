@@ -17,7 +17,7 @@ use super::widgets;
 use crate::theme::Palette;
 use crate::weather::fog::{FOG_ANISOTROPY, FOG_HEIGHT};
 use crate::weather::{
-    HgeColours, DEEP_SNOW_REACH, FogTier, PUDDLE_DISTANCE, Precipitation, SNOW_DISTANCE, WeatherQuality, WeatherSettings,
+    DEEP_SNOW_REACH, FogTier, HgeColours, PUDDLE_DISTANCE, Precipitation, SNOW_DISTANCE, WeatherQuality, WeatherSettings,
 };
 use egui::{Align, Layout, RichText, Sense, Stroke, Vec2};
 
@@ -528,29 +528,16 @@ fn precipitation_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
         ) {
             w.precipitation = Precipitation::Rain;
         }
-        if tile(
-            snow,
-            p,
-            "snowflake",
-            hge_i18n::tr!("ui-weather-snow"),
-            (snow_line, height),
-            snowing,
-        ) {
+        if tile(snow, p, "snowflake", hge_i18n::tr!("ui-weather-snow"), (snow_line, height), snowing) {
             w.precipitation = Precipitation::Snow;
         }
     });
     let snowing = w.snowing();
     let mut amount = w.rain_or_amount();
     let ends = if snowing {
-        (
-            hge_i18n::tr!("ui-weather-now-flurries"),
-            hge_i18n::tr!("ui-weather-now-blizzard"),
-        )
+        (hge_i18n::tr!("ui-weather-now-flurries"), hge_i18n::tr!("ui-weather-now-blizzard"))
     } else {
-        (
-            hge_i18n::tr!("ui-weather-now-drizzle"),
-            hge_i18n::tr!("ui-weather-now-downpour"),
-        )
+        (hge_i18n::tr!("ui-weather-now-drizzle"), hge_i18n::tr!("ui-weather-now-downpour"))
     };
     if slider_row(
         ui,
@@ -575,10 +562,7 @@ fn precipitation_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
         slider_row(
             ui,
             p,
-            (
-                hge_i18n::tr!("ui-weather-flake-size"),
-                hge_i18n::tr!("ui-weather-flake-size-tip"),
-            ),
+            (hge_i18n::tr!("ui-weather-flake-size"), hge_i18n::tr!("ui-weather-flake-size-tip")),
             size,
             Some((hge_i18n::tr!("ui-weather-flake-fine"), hge_i18n::tr!("ui-weather-flake-big"))),
             egui::Slider::new(&mut w.snow_size, 0.0..=1.0),
@@ -832,10 +816,7 @@ fn wind_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
                 slider_row(
                     ui,
                     p,
-                    (
-                        hge_i18n::tr!("ui-weather-wind-from"),
-                        hge_i18n::tr!("ui-weather-wind-from-tip"),
-                    ),
+                    (hge_i18n::tr!("ui-weather-wind-from"), hge_i18n::tr!("ui-weather-wind-from-tip")),
                     &from,
                     None,
                     egui::Slider::new(&mut w.wind_from, 0.0..=355.0).step_by(f64::from(DIRECTION_STEP)),
@@ -931,42 +912,35 @@ fn thunder_card(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
             on: &mut on,
             tip: hge_i18n::tr!("ui-weather-thunder-tip"),
         };
-        card(
-            ui,
-            p,
-            "bolt-filled",
-            hge_i18n::tr!("ui-weather-thunder"),
-            Some(head),
-            |ui, on| {
-                w.thunder = on;
-                let note = if snowing {
-                    hge_i18n::tr!("ui-weather-thunder-snow-note")
+        card(ui, p, "bolt-filled", hge_i18n::tr!("ui-weather-thunder"), Some(head), |ui, on| {
+            w.thunder = on;
+            let note = if snowing {
+                hge_i18n::tr!("ui-weather-thunder-snow-note")
+            } else {
+                hge_i18n::tr!("ui-weather-thunder-tip")
+            };
+            ui.add(egui::Label::new(RichText::new(note).size(VALUE_SIZE).color(p.muted)).wrap());
+            ui.add_enabled_ui(w.thunder, |ui| {
+                let often = if w.thunder_frequency < 0.25 {
+                    hge_i18n::tr!("ui-weather-strikes-seldom")
+                } else if w.thunder_frequency < 0.7 {
+                    hge_i18n::tr!("ui-weather-strikes-storm")
                 } else {
-                    hge_i18n::tr!("ui-weather-thunder-tip")
+                    hge_i18n::tr!("ui-weather-strikes-often")
                 };
-                ui.add(egui::Label::new(RichText::new(note).size(VALUE_SIZE).color(p.muted)).wrap());
-                ui.add_enabled_ui(w.thunder, |ui| {
-                    let often = if w.thunder_frequency < 0.25 {
-                        hge_i18n::tr!("ui-weather-strikes-seldom")
-                    } else if w.thunder_frequency < 0.7 {
-                        hge_i18n::tr!("ui-weather-strikes-storm")
-                    } else {
-                        hge_i18n::tr!("ui-weather-strikes-often")
-                    };
-                    slider_row(
-                        ui,
-                        p,
-                        (hge_i18n::tr!("ui-weather-strikes"), hge_i18n::tr!("ui-weather-strikes-tip")),
-                        often,
-                        Some((
-                            hge_i18n::tr!("ui-weather-strikes-seldom"),
-                            hge_i18n::tr!("ui-weather-strikes-often"),
-                        )),
-                        egui::Slider::new(&mut w.thunder_frequency, 0.0..=1.0),
-                    );
-                });
-            },
-        );
+                slider_row(
+                    ui,
+                    p,
+                    (hge_i18n::tr!("ui-weather-strikes"), hge_i18n::tr!("ui-weather-strikes-tip")),
+                    often,
+                    Some((
+                        hge_i18n::tr!("ui-weather-strikes-seldom"),
+                        hge_i18n::tr!("ui-weather-strikes-often"),
+                    )),
+                    egui::Slider::new(&mut w.thunder_frequency, 0.0..=1.0),
+                );
+            });
+        });
     });
 }
 
@@ -1022,10 +996,7 @@ fn fog_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
     slider_row(
         ui,
         p,
-        (
-            hge_i18n::tr!("ui-weather-fog-density"),
-            hge_i18n::tr!("ui-weather-fog-density-tip"),
-        ),
+        (hge_i18n::tr!("ui-weather-fog-density"), hge_i18n::tr!("ui-weather-fog-density-tip")),
         fog_word(w.fog_density),
         Some((hge_i18n::tr!("ui-weather-fog-mist"), hge_i18n::tr!("ui-weather-fog-dense"))),
         egui::Slider::new(&mut w.fog_density, 0.0..=1.0),
@@ -1034,10 +1005,7 @@ fn fog_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
     slider_row(
         ui,
         p,
-        (
-            hge_i18n::tr!("ui-weather-fog-height"),
-            hge_i18n::tr!("ui-weather-fog-height-tip"),
-        ),
+        (hge_i18n::tr!("ui-weather-fog-height"), hge_i18n::tr!("ui-weather-fog-height-tip")),
         &height,
         Some((hge_i18n::tr!("ui-weather-fog-low"), hge_i18n::tr!("ui-weather-fog-high"))),
         egui::Slider::new(&mut w.fog_height, FOG_HEIGHT).logarithmic(true),
@@ -1048,15 +1016,9 @@ fn fog_rows(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
         slider_row(
             left,
             p,
-            (
-                hge_i18n::tr!("ui-weather-fog-drift"),
-                hge_i18n::tr!("ui-weather-fog-drift-tip"),
-            ),
+            (hge_i18n::tr!("ui-weather-fog-drift"), hge_i18n::tr!("ui-weather-fog-drift-tip")),
             &drift,
-            Some((
-                hge_i18n::tr!("ui-weather-fog-still"),
-                hge_i18n::tr!("ui-weather-fog-windblown"),
-            )),
+            Some((hge_i18n::tr!("ui-weather-fog-still"), hge_i18n::tr!("ui-weather-fog-windblown"))),
             egui::Slider::new(&mut w.fog_drift, 0.0..=1.0),
         );
         let glow = format!("{:.0} %", w.fog_anisotropy / FOG_ANISOTROPY.end() * 100.0);
@@ -1144,10 +1106,7 @@ fn tint_card(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
             slider_row(
                 ui,
                 p,
-                (
-                    hge_i18n::tr!("ui-weather-fall-speed"),
-                    hge_i18n::tr!("ui-weather-fall-speed-tip"),
-                ),
+                (hge_i18n::tr!("ui-weather-fall-speed"), hge_i18n::tr!("ui-weather-fall-speed-tip")),
                 &speed,
                 None,
                 egui::Slider::new(&mut w.fall_speed, crate::weather::tint::FALL_SPEED),
@@ -1174,10 +1133,7 @@ fn tint_card(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
             slider_row(
                 ui,
                 p,
-                (
-                    hge_i18n::tr!("ui-weather-thickness"),
-                    hge_i18n::tr!("ui-weather-thickness-tip"),
-                ),
+                (hge_i18n::tr!("ui-weather-thickness"), hge_i18n::tr!("ui-weather-thickness-tip")),
                 &thick,
                 Some((
                     hge_i18n::tr!("ui-weather-thickness-clear"),
@@ -1232,10 +1188,7 @@ fn debris_card(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
                     hge_i18n::tr!("ui-weather-debris-density-tip"),
                 ),
                 &amount,
-                Some((
-                    hge_i18n::tr!("ui-weather-debris-few"),
-                    hge_i18n::tr!("ui-weather-debris-many"),
-                )),
+                Some((hge_i18n::tr!("ui-weather-debris-few"), hge_i18n::tr!("ui-weather-debris-many"))),
                 egui::Slider::new(&mut w.debris_density, 0.0..=1.0),
             );
             match w.debris_kind {
@@ -1310,9 +1263,7 @@ fn presets_card(ui: &mut egui::Ui, p: &Palette, w: &mut WeatherSettings) {
         ui.horizontal(|ui| {
             let gap = ui.spacing().item_spacing.x;
             let tip = hge_i18n::tr!("ui-weather-preset-save-tip");
-            let text = RichText::new(hge_i18n::tr!("ui-weather-preset-save"))
-                .size(LABEL_SIZE)
-                .color(p.ink);
+            let text = RichText::new(hge_i18n::tr!("ui-weather-preset-save")).size(LABEL_SIZE).color(p.ink);
             ui.label(text).on_hover_text(tip);
             let field = ui.add(
                 egui::TextEdit::singleline(&mut name)

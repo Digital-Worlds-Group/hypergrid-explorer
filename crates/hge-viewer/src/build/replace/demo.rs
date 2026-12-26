@@ -1,8 +1,8 @@
 //! Synthetic 15-part board and an independent replacement, with stable IDs.
 
+use glam::{Quat, Vec3};
 use hge_net::{NetEvent, objects::ObjectUpdate};
 use hge_prim::{ExtraParams, TextureEntry, VolumeParams, te::TextureFace};
-use glam::{Quat, Vec3};
 use std::sync::Arc;
 use uuid::Uuid;
 

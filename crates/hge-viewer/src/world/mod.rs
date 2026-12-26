@@ -307,10 +307,10 @@ use crate::agent::AgentState;
 use crate::scene::avatar::AvatarLibrary;
 use crate::scene::textures::TexSource;
 use crate::ui_sound::{ImKind, ImMessage, UiSound};
+use glam::Vec3;
 use hge_net::{
     AvatarAppearance, ChatMessage, ChatSourceType, ChatType, InstantMessage, LoginResponse, NetEvent, RegionHandle, RegionInfo, SunInfo,
 };
-use glam::Vec3;
 use objects::{ObjKey, Object, ObjectStore};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
@@ -4627,10 +4627,7 @@ impl World {
                 self.tp_failed = false;
                 self.tp_progress = self.tp_progress.max(0.10);
                 self.tp_status = hge_i18n::tr!("common-teleport-accepted").into();
-                self.system_notice(
-                    hge_i18n::tr!("world-mod-teleporting"),
-                    crate::world::notice_topics::Topic::Teleport,
-                );
+                self.system_notice(hge_i18n::tr!("world-mod-teleporting"), crate::world::notice_topics::Topic::Teleport);
                 None
             }
             NetEvent::TeleportFailed { reason, code, region } => {
@@ -5574,10 +5571,7 @@ impl World {
                 None
             }
             NetEvent::ProfileSaveFailed { target, reason } => {
-                self.system_message(hge_i18n::tr!(
-                    "world-mod-could-not-save-the-profile",
-                    reason = reason.to_string()
-                ));
+                self.system_message(hge_i18n::tr!("world-mod-could-not-save-the-profile", reason = reason.to_string()));
                 // show what the server really has
                 self.profiles.refresh(target);
                 None
@@ -9585,9 +9579,7 @@ mod motion_tests {
             flying: false,
         });
         assert_eq!(world.ui_sounds.iter().filter(|s| **s == UiSound::TeleportOut).count(), 1);
-        world.apply(NetEvent::viewer_teleport_failed(hge_i18n::tr!(
-            "world-mod-destination-unavailable"
-        )));
+        world.apply(NetEvent::viewer_teleport_failed(hge_i18n::tr!("world-mod-destination-unavailable")));
         assert!(!world.teleporting && world.tp_failed);
         // The screen remains eligible for its failure fade-out.
         assert!(world.tp_show_progress);
@@ -10205,9 +10197,7 @@ mod motion_tests {
     fn closing_an_experience_question_keeps_its_permission_unchanged() {
         let (mut world, _, _) = fixture();
         let xp = Uuid::from_u128(0xE2E2);
-        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(
-            xp,
-        )]));
+        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(xp)]));
         world.apply(experience_question(xp, 1 << 12));
         let id = world.notifications.list.last().expect("experience question").id;
         world.experiences.take_commands();
@@ -10224,9 +10214,7 @@ mod motion_tests {
     fn blocking_an_experience_or_its_object_refuses_the_question() {
         let (mut world, _, _) = fixture();
         let xp = Uuid::from_u128(0xE1E1);
-        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(
-            xp,
-        )]));
+        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(xp)]));
         world.experiences.take_commands();
         world.apply(experience_question(xp, 1 << 12));
         let n = world.notifications.list.last().expect("question");
@@ -10274,9 +10262,7 @@ mod motion_tests {
             experience: xp,
             region: 0xABCD,
         });
-        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(
-            xp,
-        )]));
+        world.apply(NetEvent::ExperienceInfo(vec![hge_net::experience::ExperienceDetails::unknown(xp)]));
         let n = world.notifications.list.last().expect("shown");
         assert!(matches!(
             &n.data,

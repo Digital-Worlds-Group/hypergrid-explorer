@@ -201,10 +201,7 @@ impl Job {
         }
         let mut members = Vec::new();
         for idx in family.into_iter().chain(std::iter::once(source)) {
-            let o = world
-                .objects
-                .get(idx)
-                .ok_or_else(|| hge_i18n::tr!("replace-missing").to_owned())?;
+            let o = world.objects.get(idx).ok_or_else(|| hge_i18n::tr!("replace-missing").to_owned())?;
             if o.is_avatar()
                 || o.pcode != hge_prim::params::LL_PCODE_VOLUME
                 || !tool.replacement_can_modify(world, idx)

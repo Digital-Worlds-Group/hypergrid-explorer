@@ -29,10 +29,10 @@
 //! pixels wide from there.
 
 use super::{height, prim, shape, te};
+use glam::{Quat, Vec3};
 use hge_net::objects::ObjectUpdate;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
-use glam::{Quat, Vec3};
 use rayon::prelude::*;
 use std::sync::OnceLock;
 use uuid::Uuid;

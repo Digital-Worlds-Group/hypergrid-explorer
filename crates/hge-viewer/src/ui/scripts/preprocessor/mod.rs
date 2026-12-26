@@ -434,9 +434,7 @@ where
                             if !argument.is_empty() {
                                 return Err(hge_i18n::tr!("script-preproc-directive").into());
                             }
-                            stack
-                                .pop()
-                                .ok_or_else(|| hge_i18n::tr!("script-preproc-conditional").to_owned())?;
+                            stack.pop().ok_or_else(|| hge_i18n::tr!("script-preproc-conditional").to_owned())?;
                         }
                         _ if !active => {}
                         "define" => {
@@ -516,11 +514,7 @@ where
         self.flush(&mut pending, &mut output, index)
             .map_err(|e| diagnostic(name, clean.lines().count(), &e))?;
         if !stack.is_empty() {
-            return Err(diagnostic(
-                name,
-                clean.lines().count(),
-                hge_i18n::tr!("script-preproc-conditional"),
-            ));
+            return Err(diagnostic(name, clean.lines().count(), hge_i18n::tr!("script-preproc-conditional")));
         }
         for (key, value) in saved {
             if let Some(value) = value {

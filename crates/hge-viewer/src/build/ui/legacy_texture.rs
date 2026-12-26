@@ -432,10 +432,7 @@ pub(super) fn pbr_surface(
     maps_mixed: [bool; 4],
     model: Option<std::sync::Arc<hge_render::preview::Model>>,
     editable: bool,
-    (save_material, save): (
-        &hge_assets::material::PbrMaterial,
-        Option<crate::build::texture_copy::MaterialSave>,
-    ),
+    (save_material, save): (&hge_assets::material::PbrMaterial, Option<crate::build::texture_copy::MaterialSave>),
 ) {
     let scale = super::super::common::font_scale(ui);
     let map_step = 74.0 * scale;
@@ -447,13 +444,7 @@ pub(super) fn pbr_surface(
     for (x, y, id, caption, channel) in [
         (64.0, 0.0, mat.base_color_texture, hge_i18n::tr!("common-color"), 0),
         (0.0, map_step, mat.normal_texture, hge_i18n::tr!("build-ui-texture-normal"), 1),
-        (
-            64.0,
-            map_step,
-            mat.emissive_texture,
-            hge_i18n::tr!("build-ui-texture-emissive"),
-            3,
-        ),
+        (64.0, map_step, mat.emissive_texture, hge_i18n::tr!("build-ui-texture-emissive"), 3),
         (0.0, map_step * 2.0, mat.metallic_roughness_texture, "(O)RM", 2),
     ] {
         let mut map = child(ui, canvas, x, y, 60.0, map_h, &format!("legacy-pbr-map-{channel}"));

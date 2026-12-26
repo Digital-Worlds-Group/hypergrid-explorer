@@ -18,8 +18,8 @@
 use super::icons::Icons;
 use crate::media::{MediaKey, MediaManager, entry::MediaEntry};
 use crate::theme::Palette;
-use hge_media::MediaStatus;
 use egui::{RichText, Vec2};
+use hge_media::MediaStatus;
 
 #[derive(Default)]
 pub struct MediaUi {

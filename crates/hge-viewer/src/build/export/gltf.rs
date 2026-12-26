@@ -64,9 +64,9 @@
 
 use super::model::Model;
 use super::{Settings, TextureFiles};
+use glam::Vec3;
 use hge_assets::Skeleton;
 use hge_assets::mesh::SkinInfo;
-use glam::Vec3;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -737,8 +737,8 @@ fn glb_lengths(json: usize, bin: usize) -> std::io::Result<(u32, u32, u32)> {
 mod tests {
     use super::super::model::{SourceFace, SourcePrim, build};
     use super::*;
-    use hge_prim::te::TextureFace;
     use glam::Quat;
+    use hge_prim::te::TextureFace;
 
     fn model() -> Model {
         let face = |texture: u128, color: [f32; 4]| SourceFace {
@@ -1419,8 +1419,7 @@ mod tests {
         assert_eq!(m["doubleSided"], true);
         assert_eq!(doc["images"][0]["name"], "Steel_base");
         // a model without transforms declares no extension
-        let (plain, _) =
-            read(&write_glb(&model(), &TextureFiles::default(), &HashMap::new(), &Settings::default(), "HGE").expect("glb"));
+        let (plain, _) = read(&write_glb(&model(), &TextureFiles::default(), &HashMap::new(), &Settings::default(), "HGE").expect("glb"));
         assert!(plain.get("extensionsUsed").is_none());
     }
 

@@ -1,8 +1,8 @@
 //! Contributed QAvimator swimming pack retained for local/demo poses.
 //! AO inventory assets, rather than this pack, provide shared swimming poses.
 use super::Style;
-use hge_assets::anim::Animation;
 use glam::Quat;
+use hge_assets::anim::Animation;
 
 pub const WATER_CLIPS: [(&str, &str); 3] = [
     ("surface-idle.bvh", "HGE Swim Surface Idle"),

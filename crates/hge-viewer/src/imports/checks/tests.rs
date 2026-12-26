@@ -1,9 +1,9 @@
 use super::*;
+use glam::{Quat, Vec3};
 use hge_assets::{
     JointMotion,
     anim::{PosKey, RotKey},
 };
-use glam::{Quat, Vec3};
 
 fn prices() -> Prices {
     Prices {

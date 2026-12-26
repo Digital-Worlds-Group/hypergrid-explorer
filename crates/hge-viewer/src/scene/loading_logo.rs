@@ -2,11 +2,11 @@
 //! No streamed assets, shadow passes, skeletons or animation controllers.
 
 use super::CullView;
+use glam::{Mat4, Vec3};
 use hge_render::types::flags;
 use hge_render::{
     DrawCmd, DrawLists, DrawRecord, MASK_CUTOFF, MeshAlloc, MipLevel, Renderer, Vertex, build_mips_alpha_weighted, preserve_alpha_coverage,
 };
-use glam::{Mat4, Vec3};
 use std::sync::OnceLock;
 
 const HALF: f32 = 0.48;

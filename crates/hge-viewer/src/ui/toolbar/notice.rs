@@ -115,11 +115,7 @@ pub(crate) fn show(ctx: &egui::Context, p: &Palette) -> Option<Answer> {
                 .color(p.ink),
         );
         ui.add_space(6.0);
-        ui.label(
-            egui::RichText::new(hge_i18n::tr!("interface-notice-intro"))
-                .size(12.5)
-                .color(p.ink),
-        );
+        ui.label(egui::RichText::new(hge_i18n::tr!("interface-notice-intro")).size(12.5).color(p.ink));
         ui.add_space(6.0);
         let offer = hge_i18n::tr!(
             "interface-notice-offer",

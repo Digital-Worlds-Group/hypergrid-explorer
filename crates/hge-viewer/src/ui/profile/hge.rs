@@ -56,10 +56,10 @@ use crate::world::World;
 use crate::world::names::NameScope;
 use crate::world::profiles::{self, Online};
 use crate::world::social::{Friend, rights};
+use egui::{Color32, FontId, Pos2, Rect, Response, RichText, Sense, Vec2, pos2};
 use hge_i18n::UiUpper;
 use hge_llsd::llsd_map;
 use hge_net::{AvatarProfile, NetCommand};
-use egui::{Color32, FontId, Pos2, Rect, Response, RichText, Sense, Vec2, pos2};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
@@ -531,13 +531,7 @@ fn header(ui: &mut egui::Ui, env: &mut Env, w: &mut Window, f: &Facts) {
     // in edit mode, where the banner comes from; the picture in large is a
     // click on the round picture, with no second button for it
     if w.editing {
-        banner_chip(
-            ui,
-            p,
-            banner,
-            "info-circle-filled",
-            hge_i18n::tr!("ui-profile-hge-banner-follows"),
-        );
+        banner_chip(ui, p, banner, "info-circle-filled", hge_i18n::tr!("ui-profile-hge-banner-follows"));
     }
     let photo_rect = Rect::from_center_size(pos2(full.left() + 22.0 + PHOTO / 2.0, line.center().y), Vec2::splat(PHOTO));
     let status = photo(ui, env, w, photo_rect, 4.0);
@@ -967,13 +961,7 @@ fn camera_button(ui: &mut egui::Ui, env: &mut Env, photo: Rect, profile: Option<
             hge_i18n::tr!("ui-profile-coming-soon"),
         );
         choose = menu::item(ui, p, "photo-filled", hge_i18n::tr!("ui-profile-hge-choose-from-inventory"));
-        remove = menu::item_if(
-            ui,
-            p,
-            "trash-filled",
-            hge_i18n::tr!("ui-profile-hge-remove-photo"),
-            !image.is_nil(),
-        );
+        remove = menu::item_if(ui, p, "trash-filled", hge_i18n::tr!("ui-profile-hge-remove-photo"), !image.is_nil());
     });
     if choose && profile.is_some() {
         *env.pick_picture = Some((PictureSlot::SecondLife, image));
@@ -1160,13 +1148,7 @@ fn more_menu(resp: &Response, env: &mut Env, w: &Window, f: &Facts, compact: boo
             crate::ui::chat::moderation::ban_all_entries(ui, p, world, id, true);
         }
         menu::separator(ui, p);
-        if menu::item_if(
-            ui,
-            p,
-            "id-filled",
-            hge_i18n::tr!("ui-profile-copy-display-name"),
-            display.is_some(),
-        ) {
+        if menu::item_if(ui, p, "id-filled", hge_i18n::tr!("ui-profile-copy-display-name"), display.is_some()) {
             ui.ctx().copy_text(display.clone().unwrap_or_default());
         }
         if menu::item_if(ui, p, "copy-filled", hge_i18n::tr!("common-copy-name"), legacy.is_some()) {
@@ -2191,11 +2173,7 @@ fn notes_card(ui: &mut egui::Ui, env: &Env, w: &mut Window) {
         true,
         |ui| {
             if text.is_empty() {
-                ui.label(
-                    RichText::new(hge_i18n::tr!("ui-profile-hge-no-note"))
-                        .size(12.5)
-                        .color(p.muted_dim),
-                );
+                ui.label(RichText::new(hge_i18n::tr!("ui-profile-hge-no-note")).size(12.5).color(p.muted_dim));
             } else {
                 ui.label(RichText::new(&text).size(12.5).color(p.ink));
             }

@@ -261,12 +261,7 @@ pub(super) fn confirmation(ctx: &egui::Context, p: &Palette, world: &World, st: 
     let mut close = false;
     let response = widgets::Modal::new(egui::Id::unique("outfit_json_import")).show(ctx, |ui| {
         ui.set_width(420.0);
-        ui.label(
-            RichText::new(hge_i18n::tr!("outfit-json-import"))
-                .size(17.0)
-                .strong()
-                .color(p.ink),
-        );
+        ui.label(RichText::new(hge_i18n::tr!("outfit-json-import")).size(17.0).strong().color(p.ink));
         ui.add_space(6.0);
         crate::ui::widgets::dialog_text(ui, hge_i18n::tr!("outfit-json-confirm", name = pending.backup.name.as_str()));
         ui.label(hge_i18n::tr!("outfit-json-name"));

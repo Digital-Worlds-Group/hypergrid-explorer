@@ -112,8 +112,7 @@ pub(super) fn tip(keys: &ChatKeys, local: bool, channel: bool) -> String {
 pub(super) fn volume_tip(keys: &ChatKeys) -> String {
     let mut tip = hge_i18n::tr!("ui-chat-volume-tip").to_owned();
     let lines: Vec<String> = [
-        keys.label(Action::ChatShout)
-            .map(|k| hge_i18n::tr!("ui-chat-key-shout", keys = k)),
+        keys.label(Action::ChatShout).map(|k| hge_i18n::tr!("ui-chat-key-shout", keys = k)),
         keys.label(Action::ChatWhisper)
             .map(|k| hge_i18n::tr!("ui-chat-key-whisper", keys = k)),
     ]

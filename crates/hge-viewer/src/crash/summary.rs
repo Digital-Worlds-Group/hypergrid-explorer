@@ -1976,10 +1976,7 @@ mod tests {
         assert_eq!(super::open_files_in(&own("t", OPEN)).as_deref(), Some(OPEN));
         // another module or level carrying the marker: nothing
         assert_eq!(super::open_files_in(&at("t", "WARN ", "hge_viewer::chat", OPEN)), None);
-        assert_eq!(
-            super::open_files_in(&at("t", "INFO ", "hge_viewer::crash::open_files", OPEN)),
-            None
-        );
+        assert_eq!(super::open_files_in(&at("t", "INFO ", "hge_viewer::crash::open_files", OPEN)), None);
         // a kind not named by open_files.rs, a word for a number: nothing
         assert_eq!(super::open_files_in(&own("t", "5 of 1024 (Alice Resident 5)")), None);
         assert_eq!(super::open_files_in(&own("t", "five of 1024 (sockets 5)")), None);
@@ -2555,10 +2552,7 @@ mod tests {
         // its modules or in the middle of its frames.
         for cut in [
             first.replace("Stack walk: stopped early (frame in no module)\n", ""),
-            first.replace(
-                "Modules:\nhge_viewer code=1\nStack walk: stopped early (frame in no module)\n",
-                "",
-            ),
+            first.replace("Modules:\nhge_viewer code=1\nStack walk: stopped early (frame in no module)\n", ""),
         ] {
             let stack = Stack::parse(&format!("{cut}{second}"));
             assert_eq!(stack.walk, Walk::CutShort, "{cut}");
@@ -3370,10 +3364,7 @@ mod tests {
         std::fs::write(dir.join("freeze.txt"), FREEZE).unwrap();
         std::fs::write(
             dir.join(super::super::watchdog::FREEZE_ANSWERED),
-            format!(
-                "Freeze number: 1\n{}",
-                FREEZE.replace("hge_viewer+0x5000", "hge_viewer+0x9999")
-            ),
+            format!("Freeze number: 1\n{}", FREEZE.replace("hge_viewer+0x5000", "hge_viewer+0x9999")),
         )
         .unwrap();
         std::fs::write(
@@ -3396,10 +3387,7 @@ mod tests {
         std::fs::remove_file(dir.join("freeze.txt")).unwrap();
         std::fs::write(
             dir.join(super::super::watchdog::FREEZE_ANSWERED),
-            format!(
-                "Freeze number: 1\n{}",
-                FREEZE.replace("hge_viewer+0x5000", "hge_viewer+0x9999")
-            ),
+            format!("Freeze number: 1\n{}", FREEZE.replace("hge_viewer+0x5000", "hge_viewer+0x9999")),
         )
         .unwrap();
         std::fs::write(dir.join("gpu-stall.txt"), "GPU stall: no frame for 8 s\n").unwrap();

@@ -1179,14 +1179,7 @@ fn graphics_menu(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &Statu
 fn clock_menu(ui: &mut egui::Ui, p: &Palette, st: &StatusInfo, action: &mut BarAction) {
     use crate::settings::ClockFormat;
     let s = st.system_island;
-    if menu::check(
-        ui,
-        p,
-        "stopwatch",
-        hge_i18n::tr!("ui-bars-clock-seconds"),
-        s.clock_seconds,
-        s.clock,
-    ) {
+    if menu::check(ui, p, "stopwatch", hge_i18n::tr!("ui-bars-clock-seconds"), s.clock_seconds, s.clock) {
         *action = BarAction::SystemIsland(crate::settings::SystemIsland {
             clock_seconds: !s.clock_seconds,
             ..s

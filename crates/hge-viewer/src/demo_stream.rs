@@ -46,11 +46,11 @@
 use super::{HANDLE, height, prim, shape, te};
 use crate::scene::jobs::{AlphaKind, JobResult, Jobs};
 use crate::scene::textures::{DemoSource, TexSource, TextureStreamer, texture_result};
+use glam::{Quat, Vec3};
 use hge_net::NetEvent;
 use hge_prim::ExtraParams;
 use hge_prim::params::*;
 use hge_render::{Renderer, StagingPool};
-use glam::{Quat, Vec3};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -532,10 +532,7 @@ fn normal_native_contexts_share_one_customization_entry_and_select_the_clicked_c
                 let heading = hge_i18n::tr!("toolbar-button-settings").to_uppercase();
                 let button_heading = menu_point(&bench, &heading);
                 for key in ["toolbar-button-text", "toolbar-icon-change"] {
-                    assert!(
-                        !bench.text.iter().any(|(text, _)| text == hge_i18n::text(key)),
-                        "{command}: {key}"
-                    );
+                    assert!(!bench.text.iter().any(|(text, _)| text == hge_i18n::text(key)), "{command}: {key}");
                 }
                 if matches!(command, "inventory" | "hge_menu" | "report_bug") {
                     let edit = menu_point(&bench, hge_i18n::tr!("toolbar-button-edit"));
@@ -1285,12 +1282,7 @@ fn block_right_clicks_leave_display_to_the_block_window_and_split_at_the_chosen_
         open_block_settings(&mut bench, Bar::Top, "people");
         // the block's last button: nothing to split after it, so the row is
         // not listed (human request, 2026-11-29)
-        assert!(
-            !bench
-                .text
-                .iter()
-                .any(|(text, _)| text == hge_i18n::tr!("toolbar-edit-split-after"))
-        );
+        assert!(!bench.text.iter().any(|(text, _)| text == hge_i18n::tr!("toolbar-edit-split-after")));
         let choice = menu_point(&bench, hge_i18n::tr!("toolbar-edit-split-before"));
         bench.pointer(choice, Some(true));
         bench.pointer(choice, Some(false));
@@ -1355,12 +1347,7 @@ fn drawer_context_unfolds_a_separate_block_without_entering_edit_mode() {
             }
             if locked {
                 // locked, the block's type is gone (human request, 2026-11-29)
-                assert!(
-                    !bench
-                        .text
-                        .iter()
-                        .any(|(text, _)| text == hge_i18n::tr!("toolbar-block-kind-fixed"))
-                );
+                assert!(!bench.text.iter().any(|(text, _)| text == hge_i18n::tr!("toolbar-block-kind-fixed")));
                 assert_eq!(bench.settings, before);
                 continue;
             }
@@ -1453,9 +1440,7 @@ fn customization_contexts_share_one_final_edit_interface_action_and_preserve_set
                 let rows: Vec<_> = bench
                     .text
                     .iter()
-                    .filter(|(text, rect)| {
-                        text == hge_i18n::tr!("toolbar-interface-edit") && (rect.left() - preceding.left()).abs() < 0.5
-                    })
+                    .filter(|(text, rect)| text == hge_i18n::tr!("toolbar-interface-edit") && (rect.left() - preceding.left()).abs() < 0.5)
                     .collect();
                 assert_eq!(rows.len(), 1, "{source}, classic={classic}, locked={locked}");
                 let footer = rows[0].1;
@@ -5161,12 +5146,7 @@ fn a_floating_blocks_right_click_has_no_edit_nor_removal_outside_customizing() {
         bench.frame(Vec::new());
     }
     assert_eq!(bench.state.drawer_editor.as_deref(), Some(id.as_str()));
-    assert!(
-        bench
-            .text
-            .iter()
-            .any(|(text, _)| text == hge_i18n::tr!("toolbar-block-edit-title"))
-    );
+    assert!(bench.text.iter().any(|(text, _)| text == hge_i18n::tr!("toolbar-block-edit-title")));
 }
 
 /// A floating block made from the catalogue starts empty, so emptying it

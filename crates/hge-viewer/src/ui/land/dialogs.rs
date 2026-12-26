@@ -25,12 +25,12 @@ use crate::theme::Palette;
 use crate::world::World;
 use crate::world::env_select::{self, SettingsCatalog, SettingsKind};
 use crate::world::notifications::{Data, Kind};
+use egui::{RichText, Vec2};
 use hge_net::land::{
     AL_BLOCK_EXPERIENCE, FoundExperience, LandCommand, ObjectOwner, RT_GROUP, RT_LIST, RT_OTHER, RT_OWNER, XP_PROPERTY_GRID,
     XP_PROPERTY_PRIVILEGED,
 };
 use hge_net::{ParcelInfo, parcel_flags as pf};
-use egui::{RichText, Vec2};
 use uuid::Uuid;
 
 /// A text of the parcel read in full: Overview's "Read the covenant" and
