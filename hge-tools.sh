@@ -32,7 +32,7 @@ cd "$here" || exit 1
 for script in "$here/scripts/tools/hge-tools.ps1" "$here/hge-viewer/scripts/tools/hge-tools.ps1" "$here/HyperGrid-Explorer/scripts/tools/hge-tools.ps1"; do
     [ -f "$script" ] && exec pwsh -NoProfile -File "$script" "$@"
 done
-pwsh -NoProfile -Command '$f = Join-Path ([IO.Path]::GetTempPath()) "hge-setup.ps1"; irm https://raw.githubusercontent.com/Aurora-Viewer/Aurora-Viewer/main/scripts/setup.ps1 -OutFile $f; & $f'
+pwsh -NoProfile -Command '$f = Join-Path ([IO.Path]::GetTempPath()) "hge-setup.ps1"; irm https://raw.githubusercontent.com/Digital-Worlds-Group/hypergrid-explorer/main/scripts/setup.ps1 -OutFile $f; & $f'
 code=$?
 printf 'Press Enter to close. '
 read -r _

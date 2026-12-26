@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/tools/pr-freeze.ps1"
 
 $repo = $env:GITHUB_REPOSITORY
-if (-not $repo) { $repo = 'Aurora-Viewer/Aurora-Viewer' }
+if (-not $repo) { $repo = 'Digital-Worlds-Group/hypergrid-explorer' }
 function Invoke-Gh {
     $output = & gh @args
     if ($LASTEXITCODE -ne 0) { throw "gh $($args -join ' ') failed." }

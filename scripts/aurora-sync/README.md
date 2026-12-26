@@ -40,6 +40,13 @@ Needs Git Bash and Python 3. All Rust building happens on GitHub CI.
      purpose (`KEEP_FILES` in `hge_rename.py`).
    - `cargo fmt --all` has been run: the shorter names let rustfmt join lines
      and re-sort the imports, and CI fails on any formatting difference.
+   - Links to Aurora's repository are checked by hand:
+     `git grep -n "Aurora-Viewer/Aurora-Viewer" -- . ":!*.md"`. Keep the attribution
+     ones (`brand.rs`, `links.rs`, credits, release-note fixtures), Aurora's
+     ffmpeg pack (`ffmpeg-pack.sh`) and its runner hook. Point anything that
+     downloads, clones or reports to `Digital-Worlds-Group/hypergrid-explorer`.
+     Examples: the DLSS updaters, `hge-tools.sh`, `SECURITY.md`, the issue
+     template's security link.
    - Byte tags that must stay 16 bytes long (`*b"...!!!"`) still have 16
      bytes.
 4. Commit in the scratch repo. Then, in the HGE repo, make a real merge

@@ -10,7 +10,7 @@ Please do **not** open a public issue, pull request or feedback post for a
 vulnerability.
 
 - **Preferred:** GitHub's private reporting, on the
-  [Security tab](https://github.com/Aurora-Viewer/Aurora-Viewer/security/advisories/new)
+  [Security tab](https://github.com/Digital-Worlds-Group/hypergrid-explorer/security/advisories/new)
   of this repository ("Report a vulnerability"). Only the maintainers see it.
 - **By e-mail:** [contact@hypergridexplorer.com](mailto:contact@hypergridexplorer.com),
   with "Security" in the subject.
@@ -36,7 +36,7 @@ Please give us a reasonable time to release a fix before you publish anything.
 ## Supported versions
 
 Only the **latest release** receives security fixes: the viewer updates itself
-from the [releases](https://github.com/Aurora-Viewer/Aurora-Viewer/releases)
+from the [releases](https://github.com/Digital-Worlds-Group/hypergrid-explorer/releases)
 of this repository. Development builds of `main` are fixed through `main`.
 
 ## Scope

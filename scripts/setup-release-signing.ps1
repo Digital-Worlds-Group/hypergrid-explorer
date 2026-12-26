@@ -25,7 +25,7 @@
     lives in the GitHub secret, which no one can read back.
 #>
 param(
-    [string]$Repo = 'Aurora-Viewer/Aurora-Viewer',
+    [string]$Repo = 'Digital-Worlds-Group/hypergrid-explorer',
     [string]$Backup,
     [switch]$EnvironmentOnly
 )

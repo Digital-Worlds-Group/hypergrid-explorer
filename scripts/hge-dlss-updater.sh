@@ -48,7 +48,7 @@ set -uo pipefail
 # The reader of a pipe runs in this shell: live() below keeps what it read.
 shopt -s lastpipe checkwinsize
 
-REPO_URL=https://github.com/Aurora-Viewer/Aurora-Viewer.git
+REPO_URL=https://github.com/Digital-Worlds-Group/hypergrid-explorer.git
 EXE=HyperGridExplorer
 MENU_ENTRY=hge-viewer-dlss.desktop
 

@@ -68,7 +68,7 @@ $Demo = $argsText -match '\s[-/]Demo\s'
 $AskedChannel = if ($argsText -match '\s[-/]Dev\s') { 'dev' } elseif ($argsText -match '\s[-/]Stable\s') { 'stable' } else { $null }
 
 # --- Locations ---------------------------------------------------------------
-$repoUrl = 'https://github.com/Aurora-Viewer/Aurora-Viewer.git'
+$repoUrl = 'https://github.com/Digital-Worlds-Group/hypergrid-explorer.git'
 $dest = [IO.Path]::GetDirectoryName($env:HGE_SELF).TrimEnd('\')
 $exeName = 'HyperGridExplorer.exe'
 $viewerDir = Join-Path $dest 'viewer'
