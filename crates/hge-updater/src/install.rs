@@ -17,7 +17,11 @@ use std::{
 };
 
 /// The viewer's executable, as the package names it.
-pub(crate) const EXE: &str = if cfg!(windows) { "HyperGridExplorer.exe" } else { "HyperGridExplorer" };
+pub(crate) const EXE: &str = if cfg!(windows) {
+    "HyperGridExplorer.exe"
+} else {
+    "HyperGridExplorer"
+};
 /// The helper is a copy of the viewer, run from the transaction folder
 /// ([`Workspace::handoff`]).
 const HELPER: &str = if cfg!(windows) { "helper.exe" } else { "helper" };

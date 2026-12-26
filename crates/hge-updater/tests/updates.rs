@@ -528,7 +528,11 @@ fn a_folder_without_the_viewer_or_an_update_with_foreign_files_is_refused() {
 
 /// The viewer's executable, as this system's package names it.
 fn exe() -> &'static str {
-    if cfg!(windows) { "HyperGridExplorer.exe" } else { "HyperGridExplorer" }
+    if cfg!(windows) {
+        "HyperGridExplorer.exe"
+    } else {
+        "HyperGridExplorer"
+    }
 }
 
 #[test]
