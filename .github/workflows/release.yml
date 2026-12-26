@@ -439,7 +439,7 @@ jobs:
       - name: Check the application
         run: |
           codesign --verify --strict --verbose=2 "$APP"
-          "$APP/Contents/MacOS/HyperGridExplorer" --version
+          "$APP/Contents/MacOS/hge-viewer" --version
           if [ "$SIGNED" = true ]; then spctl --assess --type execute --verbose=2 "$APP"; fi
       # a compressed read-only image (UDZO); ditto copies the bundle with its
       # signature (and its stapled ticket)

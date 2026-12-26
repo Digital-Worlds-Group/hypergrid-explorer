@@ -49,7 +49,7 @@ set -uo pipefail
 shopt -s lastpipe checkwinsize
 
 REPO_URL=https://github.com/Aurora-Viewer/Aurora-Viewer.git
-EXE=hge-viewer
+EXE=HyperGridExplorer
 MENU_ENTRY=hge-viewer-dlss.desktop
 
 # --- Display ----------------------------------------------------------------

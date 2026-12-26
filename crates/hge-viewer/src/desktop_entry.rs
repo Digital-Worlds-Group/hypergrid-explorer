@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn an_entry_the_viewer_did_not_write_is_left_alone() {
         let wanted = entry_for("/opt/hge/hge-viewer");
-        let by_hand = ENTRY.replace("Exec=hge-viewer", "Exec=\"/home/me/HGE/hge-viewer\"");
+        let by_hand = ENTRY.replace("Exec=HyperGridExplorer", "Exec=\"/home/me/HGE/hge-viewer\"");
         assert_eq!(plan(&seen(Some(&by_hand)), &wanted), Plan::Leave);
         let gone = Seen {
             recorded_exists: false,

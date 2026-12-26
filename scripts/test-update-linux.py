@@ -22,7 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 FIRST = "0.2.100"
-EXE = "hge-viewer"  # the package's executable (hge-updater's install::EXE)
+EXE = "HyperGridExplorer"  # the package's executable (hge-updater's install::EXE)
 QUIET = 3.0  # seconds without a process of this test before the feed stops
 
 

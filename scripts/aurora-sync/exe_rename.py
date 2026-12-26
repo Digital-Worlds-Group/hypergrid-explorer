@@ -4,9 +4,11 @@ import re, subprocess, sys
 repo = sys.argv[1]
 files = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
 RULES = [
+    # the Linux package's exe: scripts/hge-dlss-updater.sh, install.rs, package.rs keep the built name
+    (re.compile(rb"^EXE=hge-viewer$", re.M), rb"EXE=HyperGridExplorer"),
     (re.compile(rb"(?<![\w-])hge-install\.json"), rb"hypergrid-install.json"),
     (re.compile(rb"(?<![\w-])hge-viewer\.exe"), rb"HyperGridExplorer.exe"),
-    (re.compile(rb"((?:target[/\\](?:release|debug)|MacOS|x64)[/\\])hge-viewer(?![\w./\\-])"), rb"\1HyperGridExplorer"),
+    (re.compile(rb"((?:target[/\\](?:release|debug)|x64)[/\\])hge-viewer(?![\w./\\-])"), rb"\1HyperGridExplorer"),
 ]
 SKIP_EXT = (".png", ".jpg", ".ico", ".icns", ".dic", ".aff", ".ttf", ".otf", ".bin", ".ktx2", ".wav", ".ogg", ".lock")
 total = 0

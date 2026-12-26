@@ -62,7 +62,7 @@ impl Format {
     fn exe(self) -> &'static str {
         match self {
             Self::Zip => "HyperGridExplorer.exe",
-            Self::TarGz => "hge-viewer",
+            Self::TarGz => "HyperGridExplorer",
         }
     }
 }
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(Format::Zip.root("v1.2.3"), "HyperGrid-Explorer-v1.2.3-windows-x64");
         assert_eq!(Format::TarGz.root("v1.2.3"), "HyperGrid-Explorer-v1.2.3-linux-x64");
         assert_eq!(Format::Zip.exe(), "HyperGridExplorer.exe");
-        assert_eq!(Format::TarGz.exe(), "hge-viewer");
+        assert_eq!(Format::TarGz.exe(), "HyperGridExplorer");
         assert_eq!(Format::Zip.file(), "download.zip");
         assert_eq!(Format::TarGz.file(), "download.tar.gz");
     }
