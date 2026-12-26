@@ -1022,7 +1022,7 @@ impl Scene {
                     && self.gpu.get(root).is_some_and(|g| !g.faces.is_empty())
                     && (cached
                         || (!complete || self.avatar_complete(f.world, root) && !self.holds_bake(&u.id))
-                            && self.members_loaded(u.members.get(1..).unwrap_or_default()))
+                            && self.members_built(u.members.get(1..).unwrap_or_default()))
             }
         } else {
             self.members_loaded(&u.members)
