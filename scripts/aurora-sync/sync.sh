@@ -10,6 +10,7 @@
 # resolve.py, run exe_rename.py, check, and turn the result into a merge commit
 # in the HGE repo (see README.md).
 set -euo pipefail
+# add -f: a tracked file can match .gitignore (crates/hge-net/lindenlab.pem matches *.pem)
 here=$(cd "$(dirname "$0")" && pwd)
 hge=$(cd "$here/../.." && pwd)
 work=$1
@@ -34,12 +35,12 @@ snapshot() { # <rev in hge repo> <branch> <rename?> [parent branch]
     if [ -n "${4:-}" ]; then git -C "$repo" checkout -q -b "$2" "$4"; else git -C "$repo" checkout -q --orphan "$2"; fi
     git -C "$repo" rm -rq --ignore-unmatch . ; git -C "$repo" clean -fdxq
     git -C "$hge" -c core.autocrlf=false archive "$1" | tar -x -C "$repo"
-    git -C "$repo" add -A
+    git -C "$repo" add -A -f .
     if [ "$3" = yes ]; then
         python -I "$here/hge_rename.py" "$repo"
-        git -C "$repo" add -A
+        git -C "$repo" add -A -f .
         python -I "$here/exe_rename.py" "$repo" >/dev/null
-        git -C "$repo" add -A
+        git -C "$repo" add -A -f .
     fi
     git -C "$repo" commit -qm "$2 ($1)"
 }
