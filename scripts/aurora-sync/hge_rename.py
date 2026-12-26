@@ -36,6 +36,7 @@ SUBS = [
     (re.compile(r'Aurora Viewer'), 'HyperGrid Explorer'),
     (re.compile(r'Aurora-Viewer'), 'HyperGrid-Explorer'),
     (re.compile(r'AURORA'), 'HGE'),
+    (re.compile(r'(?m)^([ \t]+)Aurora(?=[ \t]*(?:,|\(|\{|=|$))'), r'\1Hge'),  # an enum variant: its uses become ::Hge
     (re.compile(r'(?<=::)Aurora\b'), 'Hge'),
     (re.compile(r'\bAurora(?=::)'), 'Hge'),
     (re.compile(r'Aurora(?=[A-Z0-9_])'), 'Hge'),

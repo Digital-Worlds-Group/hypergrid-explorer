@@ -35,7 +35,7 @@ pub enum HgeColours {
     Red,
     /// The brand's: teal under violet, an indigo lower fringe (as the login
     /// screen's hge), on the same curtains.
-    HGE,
+    Hge,
 }
 
 impl HgeColours {

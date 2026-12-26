@@ -82,7 +82,7 @@ impl Joint {
 #[serde(rename_all = "snake_case")]
 pub(super) enum Channels {
     #[default]
-    HGE,
+    Hge,
     LegacyDelta,
     LegacyAbsolute,
 }

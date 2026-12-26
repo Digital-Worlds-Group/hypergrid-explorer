@@ -38,6 +38,8 @@ Needs Git Bash and Python 3. All Rust building happens on GitHub CI.
    - `git grep -n -E "^(<<<<<<<|>>>>>>>)"` finds nothing.
    - `git grep -n -i aurora` matches only the attribution files kept on
      purpose (`KEEP_FILES` in `hge_rename.py`).
+   - `cargo fmt --all` has been run: the shorter names let rustfmt join lines
+     and re-sort the imports, and CI fails on any formatting difference.
    - Byte tags that must stay 16 bytes long (`*b"...!!!"`) still have 16
      bytes.
 4. Commit in the scratch repo. Then, in the HGE repo, make a real merge

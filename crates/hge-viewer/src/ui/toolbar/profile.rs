@@ -71,7 +71,7 @@ struct Document {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Base {
-    HGE,
+    Hge,
     Legacy,
 }
 
