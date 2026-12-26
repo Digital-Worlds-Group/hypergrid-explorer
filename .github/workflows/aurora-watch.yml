@@ -1,0 +1,76 @@
+name: Aurora watch
+
+# Report only: four times a day, lists the Aurora Viewer commits that are not
+# in HyperGrid Explorer yet (everything after the commit named in
+# .github/aurora-sync.txt) in one open issue labeled "aurora-sync", so bug
+# fixes and new features upstream are seen the same day. Nothing is merged or
+# changed here; a sync is done by hand with scripts/aurora-sync/ (see its
+# README). Run by hand with "Run workflow".
+on:
+  schedule:
+    - cron: '17 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: aurora-watch
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/aurora-sync.txt
+          sparse-checkout-cone-mode: false
+      - name: List new Aurora commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: https://github.com/Aurora-Viewer/Aurora-Viewer
+        run: |
+          set -euo pipefail
+          synced=$(tr -d ' \r\n' < .github/aurora-sync.txt)
+          git init -q upstream
+          cd upstream
+          git fetch -q --filter=blob:none "$UPSTREAM" main
+          head=$(git rev-parse FETCH_HEAD)
+          count=$(git rev-list --count "$synced..$head")
+          echo "synced $synced, upstream $head, $count new"
+          gh label create aurora-sync --repo "$GITHUB_REPOSITORY" --color 5319e7 \
+            --description "Aurora Viewer commits not yet in HyperGrid Explorer" 2>/dev/null || true
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label aurora-sync --state open \
+            --json number --jq '.[0].number // empty')
+          if [ "$count" -eq 0 ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "Up to date with Aurora ${head:0:9}."
+            fi
+            exit 0
+          fi
+          {
+            echo "**$count** Aurora commits since our last sync (\`${synced:0:9}\`), up to \`${head:0:9}\`."
+            echo
+            echo "Report only. Bug fixes that apply to HGE may be taken; new features need the owner's OK."
+            echo "Compare: $UPSTREAM/compare/$synced...$head"
+            echo
+            echo "| Commit | Date | Subject |"
+            echo "|---|---|---|"
+            git log --no-merges --format='%h%x09%cs%x09%s' "$synced..$head" | head -300 |
+              while IFS=$'\t' read -r sha date subject; do
+                subject=${subject//|/\\|}
+                echo "| [\`$sha\`]($UPSTREAM/commit/$sha) | $date | $subject |"
+              done
+            if [ "$count" -gt 300 ]; then echo; echo "(first 300 of $count shown)"; fi
+            echo
+            echo "_Updated $(date -u '+%Y-%m-%d %H:%M') UTC by the Aurora watch workflow._"
+          } > ../body.md
+          title="Aurora: $count new upstream commits since ${synced:0:9}"
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file ../body.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label aurora-sync --body-file ../body.md
+          fi
