@@ -229,7 +229,7 @@ $cases = @(
     @{ Name = 'a release of the project'; Expect = $pass
         Body = 'I took https://github.com/Aurora-Viewer/Aurora-Viewer/releases/download/v0.9.12/Aurora-Viewer-v0.9.12-windows-x64.zip and it crashes the same way.' }
     @{ Name = 'the releases page, in another case'; Expect = $pass
-        Body = '[HyperGrid-Explorer-v0.9.12-windows-x64.zip](https://github.com/hge-viewer/hge-viewer/releases/tag/v0.9.12)' }
+        Body = '[HyperGrid-Explorer-v0.9.12-windows-x64.zip](https://github.com/aurora-viewer/aurora-viewer/releases/tag/v0.9.12)' }
     @{ Name = 'a script of the main branch'; Expect = $pass
         Body = 'https://github.com/Aurora-Viewer/Aurora-Viewer/blob/main/aurora-tools.sh#L12 fails on Fedora.' }
     @{ Name = 'a path that climbs out of the releases'; Expect = $archive

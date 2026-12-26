@@ -18,7 +18,7 @@ $main = 'Aurora-Viewer/Aurora-Viewer'
 $cases = @(
     # --- a branch of the main repository: only those with write access push to it
     @{ Name = 'member, branch of the repository'; Build = $true; Repo = $main; Owner = 'HyperGrid-Explorer'; Author = 'member1'; Association = 'MEMBER' }
-    @{ Name = 'repository name in other case'; Build = $true; Repo = 'hge-viewer/hge-viewer'; Owner = 'hge-viewer'; Author = 'member1'; Association = 'MEMBER' }
+    @{ Name = 'repository name in other case'; Build = $true; Repo = 'aurora-viewer/aurora-viewer'; Owner = 'aurora-viewer'; Author = 'member1'; Association = 'MEMBER' }
     @{ Name = 'Dependabot, branch of the repository'; Build = $true; Repo = $main; Owner = 'HyperGrid-Explorer'; Author = 'dependabot[bot]'; Association = 'NONE' }
     @{ Name = 'outside author, branch of the repository'; Build = $true; Repo = $main; Owner = 'HyperGrid-Explorer'; Author = 'someone'; Association = 'CONTRIBUTOR' }
     # --- a team member's own fork

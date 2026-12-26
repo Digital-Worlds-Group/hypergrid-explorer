@@ -26,7 +26,7 @@ PROTECT = [r'https?://github\.com/Aurora-Viewer/[^\s)\]"\'>`]*', r'github\.com/A
            r'https?://raw\.githubusercontent\.com/Aurora-Viewer/[^\s)\]"\'>`]*', r'Aurora-Viewer/wgpu',
            r'Aurora-Viewer/Aurora-Viewer']
 PRE = [(re.compile(r'(--repo |repos/)Aurora-Viewer/Aurora-Viewer'), lambda m: m.group(1) + 'Digital-Worlds-Group/hypergrid-explorer')]
-PROT_RX = re.compile('|'.join('(?:%s)' % p for p in PROTECT))
+PROT_RX = re.compile('|'.join('(?:%s)' % p for p in PROTECT), re.I)  # GitHub names are case-blind
 
 SUBS = [
     (re.compile(r'feedback\.aurora-viewer\.org'), 'feedback.hypergridexplorer.com'),

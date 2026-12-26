@@ -45,7 +45,7 @@ $cases = @(
     @{ Name = 'fork, push to its main'; Run = $false; Repo = 'someone/HyperGrid-Explorer'; Event = 'push'; Ref = 'refs/heads/main' }
     @{ Name = 'fork, its merge queue'; Run = $false; Repo = 'someone/HyperGrid-Explorer'; Event = 'merge_group'; Ref = $queue }
     # GitHub's names are unique whatever their case
-    @{ Name = 'repository in other case'; Run = $true; Repo = 'hge-viewer/hge-viewer'; Event = 'push'; Ref = 'refs/heads/main' }
+    @{ Name = 'repository in other case'; Run = $true; Repo = 'aurora-viewer/aurora-viewer'; Event = 'push'; Ref = 'refs/heads/main' }
     # --- a variable missing: refused
     @{ Name = 'no repository'; Run = $false; Repo = $null; Event = 'merge_group'; Ref = $queue }
     @{ Name = 'no event'; Run = $false; Event = $null; Ref = $queue }
