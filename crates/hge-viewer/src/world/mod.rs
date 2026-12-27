@@ -74,7 +74,8 @@
 //     Copyright (C) 2001-2026, Linden Research, Inc.
 //     originally LGPL 2.1 only
 //     with changes by Ansariel Hiller (FS:Ansariel, joined group
-//     invitations), Cinder Roxley (FS:CR, offline IM conversations, script
+//     invitations; Legacy Bake: bakes from the region unless server-baked),
+//     Cinder Roxley (FS:CR, offline IM conversations, script
 //     dialog flash, back SLURL), PanteraPolnocy (FS:PP, return notice off,
 //     online and chat sounds, experience notice sound; keyword alerts in
 //     nearby chat, object IMs and friends' online lines after a patch by
@@ -3809,17 +3810,13 @@ impl World {
         o.te.as_ref().and_then(|te| te.faces.get(te_index).map(|f| f.texture))
     }
 
+    /// Where an avatar's bake comes from: the appearance service when the
+    /// region baked that avatar, the region otherwise.
     pub fn bake_source(&self, avatar: Uuid, bake: &str, tex: Uuid) -> TexSource {
         let avatar = self.appearance_of(&avatar);
-        match self.login.as_ref().map(|l| l.agent_appearance_service.as_str()) {
-            Some(base) if !base.is_empty() => {
-                let base = if base.ends_with('/') { base.to_owned() } else { format!("{base}/") };
-                TexSource::Bake {
-                    url: format!("{base}texture/{avatar}/{bake}/{tex}"),
-                }
-            }
-            _ => TexSource::Asset,
-        }
+        let server_baked = self.shown_appearance(&avatar).is_some_and(|(a, _)| a.appearance_version > 0);
+        let service = self.login.as_ref().map_or("", |l| l.agent_appearance_service.as_str());
+        bake_source_for(service, server_baked, avatar, bake, tex)
     }
 
     /// Apply one network event. Returns events the app layer must handle.
@@ -8268,6 +8265,56 @@ fn appearance_verdict(a: &AvatarAppearance, own: bool, received: i32) -> Appeara
         };
     }
     AppearanceVerdict::Apply
+}
+
+/// Where a bake comes from. After LLVOAvatar::getImageURL and
+/// getBakedTextureImage as Firestorm keeps them for OpenSim ([Legacy Bake],
+/// indra/newview/llvoavatar.cpp, originally LGPL 2.1): the appearance service
+/// only serves the avatars the region baked (appearance version 1); an avatar
+/// whose viewer baked and uploaded its own (a Hypergrid visitor, any avatar on
+/// a region that does not bake) is fetched from the region like any texture,
+/// or it never shows.
+fn bake_source_for(service: &str, server_baked: bool, avatar: Uuid, bake: &str, tex: Uuid) -> TexSource {
+    if !server_baked || service.is_empty() {
+        return TexSource::Asset;
+    }
+    let base = if service.ends_with('/') {
+        service.to_owned()
+    } else {
+        format!("{service}/")
+    };
+    TexSource::Bake {
+        url: format!("{base}texture/{avatar}/{bake}/{tex}"),
+    }
+}
+
+#[cfg(test)]
+mod bake_source_tests {
+    use super::*;
+
+    #[test]
+    fn only_server_baked_avatars_use_the_appearance_service() {
+        let (avatar, tex) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let url = |s| match bake_source_for(s, true, avatar, "head", tex) {
+            TexSource::Bake { url } => url,
+            _ => panic!("server bake expected"),
+        };
+        assert_eq!(
+            url("https://grid.example/"),
+            format!("https://grid.example/texture/{avatar}/head/{tex}")
+        );
+        assert_eq!(
+            url("https://grid.example"),
+            format!("https://grid.example/texture/{avatar}/head/{tex}")
+        );
+        // a viewer-made bake (a Hypergrid visitor) comes from the region
+        assert!(matches!(
+            bake_source_for("https://grid.example/", false, avatar, "head", tex),
+            TexSource::Asset
+        ));
+        // no service: the region, even for a server bake
+        assert!(matches!(bake_source_for("", true, avatar, "head", tex), TexSource::Asset));
+    }
 }
 
 #[cfg(test)]
