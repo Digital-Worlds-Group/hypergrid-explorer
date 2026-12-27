@@ -19,8 +19,8 @@ maintained by Terry Ford (terryf43080@outlook.com).
 
 | | |
 |---|---|
-| Forked from | Aurora Viewer **0.9.16-beta.20261226.1 + 24 commits** (synced 2026-12-26) |
-| HGE commit | [`987cb75804fc8c6015b7fd1b41dfb49020f4f34c`](https://github.com/Digital-Worlds-Group/hypergrid-explorer/commit/987cb75804fc8c6015b7fd1b41dfb49020f4f34c) (2026-12-26) |
+| Forked from | Aurora Viewer **0.9.16-beta.20261226.2 + 10 commits** (synced 2026-12-27) |
+| HGE commit | [`0264e34fb9296d751c4097c5f7e78c45cb69f8b6`](https://github.com/Digital-Worlds-Group/hypergrid-explorer/commit/0264e34fb9296d751c4097c5f7e78c45cb69f8b6) (2026-12-27) |
 | Source code | [github.com/Digital-Worlds-Group/hypergrid-explorer](https://github.com/Digital-Worlds-Group/hypergrid-explorer) |
 | Modified since | 2026-11-15 |
 | HyperGrid Explorer versions | Tags `hge-v<version>`, starting at 0.1.0 |
@@ -180,9 +180,9 @@ are planned or in progress: they are not in the viewer yet.
 - **The picture keeps moving when you arrive.** Textures and meshes are
   decoded on background threads and written straight into GPU memory, so
   landing in a busy region doesn't freeze the view.
-- **Places you know come back at once.** Textures are cached on disk ready
-  for the graphics card: back in a place already visited, nothing is decoded
-  again.
+- **Places you know come back at once.** Each texture is kept on disk in a
+  form that is read several times faster than the file it came from, and a
+  place already visited loads its textures during the teleport.
 - **About half the video memory for textures**, with nothing lost to the
   eye: each texture is checked before it is kept compressed.
 - **Instant teleports within a region.** The other teleports show your last
@@ -662,7 +662,7 @@ not their sum: while one frame is drawn, the next is already being prepared.
 | Main thread | The world and the interface: prepares the next frame |
 | Render thread | Draws the current frame, with two helpers that finish the GPU commands in parallel |
 | Frame helpers | Share the big loops of a frame: object placement, draw lists, poses, flexible prims |
-| Background tasks | Decode textures and build meshes at low priority, written straight into GPU memory |
+| Background tasks | Decode textures and build meshes, always behind the frame's threads, written straight into GPU memory |
 | Network | Downloads on its own runtime, from 24 up to 192 at once while your connection keeps up, what you look at first |
 | Graphics card | Decides what is visible and draws thousands of objects in a handful of calls (bindless textures, multi-draw-indirect, compute culling) |
 
@@ -791,7 +791,7 @@ Voice is WebRTC only; Vivox is not supported.
 - Frame Generation out of its experimental stage (Preferences › Graphics ›
   Image, Vulkan).
 - Compression for the textures that fast BC7 encoding would harm (they
-  stay uncompressed and are decoded at each visit).
+  stay uncompressed).
 - The water effects out of their experimental stage.
 - Immersive sound out of its experimental stage.
 - VR beyond viewing: controllers, menus and moving around in the headset.
@@ -1247,8 +1247,10 @@ an "Open folder" button: quit HGE, then delete them and the viewer.
   picture.
 - Textures are kept BC7-compressed in video memory when that leaves them
   visually intact (each one is checked), about half the texture memory
-  overall, and cached that way on disk: back in a place already visited,
-  they go to the GPU without being decoded again.
+  overall.
+- The JPEG 2000 decoder and the BC7 encoder are HGE's own, in Rust. The
+  disk keeps what the decoder read of each texture, which it takes up again
+  several times faster than the file.
 - Same look as the Legacy Viewer: PBR and legacy materials, EEP sky, shadows,
   reflection probes, mirrors, water, glow and particles, checked side by
   side on the main grid.

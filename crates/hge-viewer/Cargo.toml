@@ -32,7 +32,8 @@ roxmltree = "0.21.1"
 iana-time-zone = "0.1.65"
 chrono-tz = "0.10.4"
 hge-assets = { version = "0.1.0", path = "../hge-assets" }
-# The disk cache's records in a few large files (src/cache_pack.rs).
+# The texture codec (JPEG 2000): our own.
+hge-j2k = { path = "../hge-j2k" }
 hge-texture-pack = { path = "../hge-texture-pack" }
 hge-audio = { version = "0.1.0", path = "../hge-audio" }
 hge-editor-sync = { version = "0.1.0", path = "../hge-editor-sync" }
