@@ -75,7 +75,7 @@ try {
     $hostile = Read-CrashReport (New-Report 'Rust panic' @('00 hge_viewer+0x1000', '01 evil`name+0x10', '02 hge_viewer+0xZZ', '03 x+0x1 ; rm') '| System | <img src=x> |')
     Assert-Triage ($hostile.Frames.Count -eq 1 -and $hostile.System -eq 'Windows 11 Pro (26200, x86_64)') "Malformed lines and values must be dropped ($($hostile.Frames.Count) frames, system $($hostile.System))."
 
-    Assert-Triage ((Get-ReleaseTag '0.8.0') -eq 'v0.8.0' -and (Get-ReleaseTag '0.8.0-beta.1') -eq 'v0.8.0-beta.1') 'Released versions must name their tag.'
+    Assert-Triage ((Get-ReleaseTag '0.8.0') -eq 'hge-v0.8.0' -and (Get-ReleaseTag '0.8.0-beta.1') -eq 'hge-v0.8.0-beta.1') 'Released versions must name their tag.'
     Assert-Triage ($null -eq (Get-ReleaseTag '0.7.3+13.gabcdef')) 'A development build has no release.'
 
     foreach ($case in @(

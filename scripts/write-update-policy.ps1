@@ -4,6 +4,6 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/tools/update-policy.ps1"
 $taskRepo = (git rev-parse --show-toplevel).Trim()
 $taskPolicy = Get-UpdatePolicy -RepoPath $taskRepo -Tag $Tag -BaseTag $Tag
-Assert-UpdatePolicy $taskPolicy $Tag.TrimStart('v')
+Assert-UpdatePolicy $taskPolicy ($Tag -replace '^(hge-)?v', '')
 $taskJson = $taskPolicy | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText([IO.Path]::GetFullPath($Out), $taskJson, [Text.UTF8Encoding]::new($false))

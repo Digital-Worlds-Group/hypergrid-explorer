@@ -44,12 +44,12 @@ function Invoke-Gh {
 $body = '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
 Invoke-Gh @('api', '-X', 'PUT', "repos/$Repo/environments/$environment", '--input', '-') $body | Out-Null
 $wanted = @(@{ name = 'main'; type = 'branch' })
-# vMAJOR.MINOR.PATCH with no pre-release part: GitHub's patterns have no
+# hge-vMAJOR.MINOR.PATCH with no pre-release part: GitHub's patterns have no
 # "anything but a dash", so each length of number is listed (up to 99.99.999).
 foreach ($major in @('[0-9]', '[0-9][0-9]')) {
     foreach ($minor in @('[0-9]', '[0-9][0-9]')) {
         foreach ($patch in @('[0-9]', '[0-9][0-9]', '[0-9][0-9][0-9]')) {
-            $wanted += @{ name = "v$major.$minor.$patch"; type = 'tag' }
+            $wanted += @{ name = "hge-v$major.$minor.$patch"; type = 'tag' }
         }
     }
 }

@@ -1,6 +1,8 @@
 name: Release
 
-# A version tag (SemVer: v0.2.0, v0.2.1…) pushed by an admin builds the
+# A version tag (`hge-v` then SemVer: hge-v0.2.0, hge-v0.2.1…; Aurora's own
+# `v…` tags come in with each upstream sync and never start it) pushed by an
+# admin builds the
 # viewer and publishes the release with notes grouped by PR label: the
 # Windows zip (the one the updater installs) and its crash symbols, then the
 # Linux archive and the macOS application. A pull request that changes these
@@ -21,7 +23,7 @@ name: Release
 # application ad hoc, whatever the repository's signing setup.
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+    tags: ['hge-v[0-9]+.[0-9]+.[0-9]+*']
   workflow_call:
     inputs:
       tag:
@@ -78,9 +80,16 @@ jobs:
       # Code signing (docs/UPDATES.md, "Code signing"): a stable tag only,
       # once the repository turns it on with the SIGNPATH_SIGN_RELEASES
       # variable. A beta (a tag with a pre-release part, the nightly's) stays
-      # unsigned: each signature waits for an approver in SignPath.
-      SIGN: ${{ github.event_name != 'pull_request' && vars.SIGNPATH_SIGN_RELEASES == 'true' && !contains(inputs.tag || github.ref_name, '-') }}
+      # unsigned: each signature waits for an approver in SignPath. SIGN is
+      # set by the first step: the `hge-` prefix holds a dash, so a
+      # pre-release is a dash after it, which an expression cannot test.
+      SIGNPATH_ON: ${{ github.event_name != 'pull_request' && vars.SIGNPATH_SIGN_RELEASES == 'true' }}
     steps:
+      - name: Signing
+        shell: pwsh
+        run: |
+          $stable = $env:TAG -match '^hge-v[0-9]+\.[0-9]+\.[0-9]+$'
+          "SIGN=$(($env:SIGNPATH_ON -eq 'true' -and $stable).ToString().ToLowerInvariant())" >> $env:GITHUB_ENV
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -102,7 +111,7 @@ jobs:
         run: |
           ./scripts/verify-version.ps1 -Exe target/release/HyperGridExplorer.exe -Tag $env:TAG
           # the exe's ProductVersion (build.rs), which SignPath checks
-          "VERSION=$($env:TAG -replace '^v', '')" >> $env:GITHUB_ENV
+          "VERSION=$($env:TAG -replace '^hge-v', '')" >> $env:GITHUB_ENV
       # Breakpad symbols of the exe for the crash reports (docs/BUG_REPORTING.md):
       # the release profile's line-tables-only PDB, read through the path the
       # exe records, stored as <file>.pdb/<debug id>/<file>.sym, the layout
@@ -232,7 +241,7 @@ jobs:
             Set-Content -LiteralPath $notes -Value @($line, '', (Get-Content -Raw -LiteralPath '.github/release-notes-header.md')) -Encoding utf8NoBOM
           }
           $ghArgs = @($v, $zip, "$zip.sha256", "$zip.sha256.sig", $symbols, "$symbols.sha256", 'hge-update-policy.json', 'hge-update-policy.json.sig', '--title', "HyperGrid Explorer $v", '--notes-file', $notes, '--generate-notes', '--verify-tag')
-          if ($v -match '-') { $ghArgs += '--prerelease' }   # v0.3.0-beta.1
+          if (($v -replace '^hge-v', '') -match '-') { $ghArgs += '--prerelease' }   # hge-v0.3.0-beta.1
           gh release create @ghArgs
 
   # The Linux archive joins the release once it is published: a Linux build

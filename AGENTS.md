@@ -1329,7 +1329,7 @@ the review comment.
 ## 13. Versions and releases
 
 - **The Git tag is authoritative**: `hge-version::version()` is the common
-  source of the number displayed and used by the viewer. `v0.2.0` gives
+  source of the number displayed and used by the viewer. `hge-v0.2.0` gives
   `0.2.0`; between two tags, `0.2.0+7.gabcdef123` means 7 commits after the
   tag and their short identifier. `Cargo.toml` keeps the versions of the
   internal crates, without serving as the viewer's number. Do not put
@@ -1338,8 +1338,9 @@ the review comment.
   checks the exe with `scripts/verify-version.ps1` and `--version`, before
   publishing. An archive without Git can receive the same variable; without
   Git or a provided tag, the build identifies itself as `0.0.0+0.gunknown`.
-- **SemVer**: `vMAJOR.MINOR.PATCH`. Before 1.0: a feature bumps MINOR, a fix
-  bumps PATCH.
+- **SemVer**: `hge-vMAJOR.MINOR.PATCH` (HGE's tags start with `hge-v`: Aurora's own `v…` tags come in with each
+  upstream sync and are never read). Before 1.0: a feature
+  bumps MINOR, a fix bumps PATCH.
 - The human can publish or delete a release themselves, with the "Manage
   releases" choice of `hge-tools.cmd`; they can also ask you to.
 - A release is made **when the human asks for it** ("release 0.4.0"), never
@@ -1353,8 +1354,8 @@ the review comment.
   ```powershell
   gh run list --workflow CI --branch main --limit 1   # main must be green
   git fetch origin
-  git tag -a v0.4.0 origin/main -m "HyperGrid Explorer 0.4.0"
-  git push origin v0.4.0
+  git tag -a hge-v0.4.0 origin/main -m "HyperGrid Explorer 0.4.0"
+  git push origin hge-v0.4.0
   gh run list --workflow Release --limit 1   # the tag's run (a few seconds after the push)
   gh run watch <id> --exit-status
   ```

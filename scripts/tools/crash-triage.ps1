@@ -119,7 +119,7 @@ function Read-CrashReport([string]$Body) {
 # Only tagged releases have published symbols; a development build
 # (0.7.3+13.gabcdef) has none.
 function Get-ReleaseTag([string]$Version) {
-    if ($Version -match '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { return "v$Version" }
+    if ($Version -match '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { return "hge-v$Version" }
     $null
 }
 

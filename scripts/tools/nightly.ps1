@@ -2,10 +2,10 @@
 # by scripts/nightly-tag.ps1, scripts/nightly-prune.ps1 and their fixture
 # tests (scripts/test-nightly.ps1). Pure functions: no Git, no GitHub.
 
-# The SemVer of a release tag, or $null: vMAJOR.MINOR.PATCH[-PRE], no build
+# The SemVer of a release tag, or $null: hge-vMAJOR.MINOR.PATCH[-PRE], no build
 # metadata. Pre is the list of its dot-separated identifiers.
 function ConvertTo-ReleaseVersion([string]$Tag) {
-    if ($Tag -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$') { return $null }
+    if ($Tag -notmatch '^hge-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$') { return $null }
     $pre = @()
     if ($Matches[4]) { $pre = $Matches[4].Split('.') }
     [pscustomobject]@{ Tag = $Tag; Major = [long]$Matches[1]; Minor = [long]$Matches[2]; Patch = [long]$Matches[3]; Pre = $pre }
@@ -55,13 +55,13 @@ function Get-LatestStable([string[]]$Tags) {
     The next beta's tag: the patch after the newest stable version, then
     `beta.<UTC date>.<n>` (n counts that day's betas of that number), so a
     beta ranks above every earlier beta and below the stable it leads to.
-    v0.7.6 on 2026-10-25 gives v0.7.7-beta.20261025.1, then .2…
+    hge-v0.7.6 on 2026-10-25 gives hge-v0.7.7-beta.20261025.1, then .2…
 #>
 function Get-NextBetaTag([string[]]$Tags, [datetime]$UtcDate) {
     $stable = Get-LatestStable $Tags
     if ($stable) { $core = "$($stable.Major).$($stable.Minor).$($stable.Patch + 1)" } else { $core = '0.0.1' }
     $day = $UtcDate.ToString('yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture)
-    $prefix = "v$core-beta.$day."
+    $prefix = "hge-v$core-beta.$day."
     $n = 0
     foreach ($t in $Tags) {
         if ($t.StartsWith($prefix) -and $t.Substring($prefix.Length) -match '^[1-9]\d*$') { $n = [Math]::Max($n, [int]$t.Substring($prefix.Length)) }
