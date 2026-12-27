@@ -372,10 +372,13 @@ hundreds of Rust crates. We credit all of them, precisely, every time:
 
 ### Publishing a release
 
-We follow [SemVer](https://semver.org/): `vMAJOR.MINOR.PATCH`. Before 1.0, a
-feature makes `v0.3.0 → v0.4.0`, a fix `v0.4.0 → v0.4.1`.
+We follow [SemVer](https://semver.org/), after an `hge-` prefix:
+`hge-vMAJOR.MINOR.PATCH`. Before 1.0, a feature makes `hge-v0.3.0 → hge-v0.4.0`,
+a fix `hge-v0.4.0 → hge-v0.4.1`. The prefix keeps our tags apart from Aurora's
+own `v…` tags, which come in with each upstream sync: the build, the Release
+workflow and the nightly read only `hge-v` tags.
 
-The tag is the reference for the viewer's number: `v0.2.0` produces `0.2.0`,
+The tag is the reference for the viewer's number: `hge-v0.2.0` produces `0.2.0`,
 shown in the title, the login screen and the Help menu. Between two tags, a
 build also gives the number of commits and the short identifier, for example
 `0.2.0+7.gabcdef123`. There is no number to change in `Cargo.toml` before
@@ -411,8 +414,8 @@ sorted by category, from the merged PRs. By hand, it is:
 
 ```bash
 git switch main && git pull
-git tag -a v0.4.0 -m "HyperGrid Explorer 0.4.0"
-git push origin v0.4.0
+git tag -a hge-v0.4.0 -m "HyperGrid Explorer 0.4.0"
+git push origin hge-v0.4.0
 ```
 
 ### Publishing a news item

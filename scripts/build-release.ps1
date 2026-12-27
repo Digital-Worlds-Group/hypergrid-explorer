@@ -195,7 +195,7 @@ try {
         if ($LASTEXITCODE -ne 0 -or $reportedVersion -notmatch '^HyperGrid Explorer (\S+)$') {
             throw "The built viewer did not report a valid version: '$reportedVersion'."
         }
-        $exactTag = git -C $src describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --exact-match 2>$null
+        $exactTag = git -C $src describe --tags --match 'hge-v[0-9]*.[0-9]*.[0-9]*' --exact-match 2>$null
         if ($LASTEXITCODE -eq 0) { & $verifyVersion -Exe $builtExe -Tag $exactTag.Trim() }
     }
 

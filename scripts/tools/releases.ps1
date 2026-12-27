@@ -25,7 +25,7 @@ function Get-ReleaseList($Repo) {
 
 # A version tag: vMAJOR.MINOR.PATCH, optionally -suffix (a pre-release).
 function ConvertTo-Version([string]$Tag) {
-    if ($Tag -match '^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$') {
+    if ($Tag -match '^(?:hge-)?v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$') {
         [pscustomobject]@{ Major = [int]$Matches[1]; Minor = [int]$Matches[2]; Patch = [int]$Matches[3]; Suffix = $Matches[4] }
     }
 }
@@ -33,7 +33,7 @@ function ConvertTo-Version([string]$Tag) {
 # The last stable version (no suffix), its date, and the PRs merged since.
 function Get-ReleaseContext($Repo) {
     git -C $Paths.Repo fetch origin --tags --quiet 2>$null
-    $last = git -C $Paths.Repo tag --list 'v*' | ForEach-Object { $v = ConvertTo-Version $_; if ($v -and -not $v.Suffix) { [pscustomobject]@{ Tag = $_; V = $v } } } |
+    $last = git -C $Paths.Repo tag --list 'hge-v*' | ForEach-Object { $v = ConvertTo-Version $_; if ($v -and -not $v.Suffix) { [pscustomobject]@{ Tag = $_; V = $v } } } |
         Sort-Object { $_.V.Major }, { $_.V.Minor }, { $_.V.Patch } | Select-Object -Last 1
     $since = if ($last) { (git -C $Paths.Repo log -1 --format=%cI $last.Tag).Trim() }
     $filter = if ($since) { @('--search', "merged:>$since") } else { @() }
@@ -109,9 +109,9 @@ function New-HgeRelease($Repo) {
     $summary = (($types.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Value) $($_.Name)" }) -join ', ')
     if (-not $summary) { $summary = 'no PR' }
     # SemVer before 1.0 (AGENTS.md): a new feature or a break bumps MINOR, the rest PATCH
-    $minor = "v$($base.Major).$($base.Minor + 1).0"
-    $patch = "v$($base.Major).$($base.Minor).$($base.Patch + 1)"
-    $major = "v$($base.Major + 1).0.0"
+    $minor = "hge-v$($base.Major).$($base.Minor + 1).0"
+    $patch = "hge-v$($base.Major).$($base.Minor).$($base.Patch + 1)"
+    $major = "hge-v$($base.Major + 1).0.0"
     $suggested = if ($types['feature'] -or $types['breaking']) { $minor } else { $patch }
 
     $items = @(@{ Key = '1'; Label = "$suggested (suggested)"; Hint = 'from the PR labels'; Tag = $suggested })
@@ -135,9 +135,9 @@ function New-HgeRelease($Repo) {
     if (-not $pick) { return }
     $tag = $pick.Tag
     if (-not $tag) {
-        $tag = Read-Text 'Number (vMAJOR.MINOR.PATCH, suffix -… for a pre-release; empty: cancel):'
+        $tag = Read-Text 'Number (hge-vMAJOR.MINOR.PATCH, suffix -… for a pre-release; empty: cancel):'
         if (-not $tag) { return }
-        if ($tag -notmatch '^v') { $tag = "v$tag" }
+        if ($tag -notmatch '^hge-v') { $tag = "hge-v$($tag -replace '^v', '')" }
         if (-not (ConvertTo-Version $tag)) { Write-Color "  '$tag' is not a SemVer number." danger; Wait-Back; return }
     }
     if (git -C $Paths.Repo tag --list $tag) { Write-Color "  The tag $tag already exists." danger; Wait-Back; return }
@@ -152,7 +152,7 @@ function New-HgeRelease($Repo) {
     Write-Color "  Settings: $(if ($policy.settings_reset_before) { 'reset for versions before ' + $policy.settings_reset_before } else { 'kept and migrated automatically if needed' })." ink
     if (-not (Read-YesNo "Create the release ${tag}?")) { return }
 
-    $message = "HyperGrid Explorer $($tag.TrimStart('v'))`n`nHGE-Update-Policy: $($policy | ConvertTo-Json -Compress -Depth 4)"
+    $message = "HyperGrid Explorer $($tag -replace '^(hge-)?v', '')`n`nHGE-Update-Policy: $($policy | ConvertTo-Json -Compress -Depth 4)"
 
     if ($DryRun) {
         Write-Color "  [dry run] tag $tag on origin/main with policy: $($policy | ConvertTo-Json -Compress -Depth 4)" teal

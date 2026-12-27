@@ -2,7 +2,7 @@
 # without committing local choices to main. Thresholds carry across versions.
 function Get-UpdatePolicy([string]$RepoPath, [string]$Tag, [string]$BaseTag, [string]$Ref) {
     $fields = @('minimum_supported_version', 'cache_invalidation_before', 'settings_reset_before')
-    $policy = [ordered]@{ schema = 1; version = $Tag.TrimStart('v') }
+    $policy = [ordered]@{ schema = 1; version = $Tag -replace '^(hge-)?v', '' }
     foreach ($field in $fields) { $policy[$field] = $null }
     if ($Ref) {
         $json = git -C $RepoPath show "${Ref}:update-policy.json"
@@ -19,7 +19,7 @@ function Get-UpdatePolicy([string]$RepoPath, [string]$Tag, [string]$BaseTag, [st
         if ($line.Count -gt 1) { throw 'Several policies in the tag.' }
         if ($line.Count -eq 1) {
             $previous = $line[0].Substring('HGE-Update-Policy: '.Length) | ConvertFrom-Json
-            Assert-UpdatePolicy $previous $BaseTag.TrimStart('v')
+            Assert-UpdatePolicy $previous ($BaseTag -replace '^(hge-)?v', '')
         }
     }
     foreach ($field in $fields) {
@@ -99,7 +99,7 @@ function Read-ReleaseMaintenance($Policy) {
     if ($step.Other) {
         $minimum = Read-Text "Minimum version (X.Y.Z$(if ($floor) { ", $floor or later" }), up to $core; empty: cancel):"
         if (-not $minimum) { return }
-        $minimum = $minimum.TrimStart('v')
+        $minimum = $minimum -replace '^(hge-)?v', ''
         $refused = Get-ReleaseFloorError $minimum $floor $Policy.version
         if ($refused) { Write-Color "  $refused" danger; Wait-Back; return }
     }

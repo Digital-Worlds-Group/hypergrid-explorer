@@ -1335,7 +1335,7 @@ ordinary sampled-texture limit, avoiding the former 79-page ceiling on Metal.
 
 ### Versions
 
-The **Git tag is the reference for the viewer's version**: `v0.2.0` gives
+The **Git tag is the reference for the viewer's version**: `hge-v0.2.0` gives
 `0.2.0` everywhere (title, interface, logs and network clients). Between two
 tags, `0.2.0+7.gabcdef123` gives the number of commits and the short
 identifier. The version of the crates in `Cargo.toml` is not the viewer's

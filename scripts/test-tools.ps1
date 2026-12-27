@@ -145,7 +145,7 @@ if ($ConsoleFixture) {
         }
         New-HgeRelease @{ Slug = 'fixture only' }
         Assert-ToolsTest ($script:keyIndex -eq 6) 'The dry run must reach confirmation and return without publishing.'
-        $tagRead = @($script:gitCalls | Where-Object { $_ -match 'tag --list v0\.6\.0' })
+        $tagRead = @($script:gitCalls | Where-Object { $_ -match 'tag --list hge-v0\.6\.0' })
         $tagWrites = @($script:gitCalls | Where-Object { $_ -match 'tag -a|push' })
         Assert-ToolsTest ($tagRead.Count -eq 1 -and -not $tagWrites.Count) 'The dry run must look the tag up, and neither create nor push it.'
         # The footer may receive more status text than a narrow window fits.
