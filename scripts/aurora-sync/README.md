@@ -31,7 +31,7 @@ Needs Git Bash and Python 3. All Rust building happens on GitHub CI.
      `exe_rename.py`, so they use HGE names.
    - Starts `git merge --no-commit theirs` and lists the conflicts.
 2. Resolve each conflict:
-   - `python resolve.py <file> <block number> ours|theirs|both|theirsours|<text file>`
+   - `python resolve.py <file> <block number> ours|theirs|both|theirsours`, or `text <text file>` to put that file's text in its place
    - Keep our branding, the "avatar" wording, and the HGE features listed
      above. Take Aurora's code everywhere else.
 3. Run these checks:
