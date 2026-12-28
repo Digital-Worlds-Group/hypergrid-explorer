@@ -877,17 +877,17 @@ pub(super) fn confirm_answer(ctx: &egui::Context, p: &Palette, c: &Confirm, id: 
             hge_i18n::tr!("build-ui-floaters-if-you-deed-this-object-the-group-will-receive"),
             hge_i18n::tr!("common-deed"),
         ),
-        Confirm::Divide => (
+        Confirm::Divide(_) => (
             hge_i18n::tr!("common-subdivide"),
             hge_i18n::tr!("build-ui-floaters-divide-land-the-selection-will-become-a-new-parcel"),
             hge_i18n::tr!("build-ui-floaters-divide"),
         ),
-        Confirm::Join => (
+        Confirm::Join(_) => (
             hge_i18n::tr!("common-join"),
             hge_i18n::tr!("build-ui-floaters-join-the-selected-parcels-into-one"),
             hge_i18n::tr!("common-join"),
         ),
-        Confirm::Release => (
+        Confirm::Release(..) => (
             hge_i18n::tr!("common-abandon-land"),
             hge_i18n::tr!("build-ui-floaters-abandon-this-parcel-it-will-return-to-the-region"),
             hge_i18n::tr!("build-ui-floaters-abandon"),
@@ -1074,9 +1074,27 @@ fn save_material(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world: 
     });
 }
 
+/// The land a question asks about is no longer the one selected, or no
+/// longer theirs to abandon: the question closes. HGE's own rule, compared
+/// with LLViewerParcelMgr::startDivideLand and startJoinLand of the Second
+/// Life viewer (indra/newview/llviewerparcelmgr.cpp), whose questions divide
+/// and join the land they were asked for whatever is selected since; nothing
+/// is ported from them here.
+pub(super) fn land_question_ended(tool: &BuildTool, world: &World, question: &Confirm) -> bool {
+    match question {
+        Confirm::Divide(land) | Confirm::Join(land) => tool.land.selection_local(world) != Some(*land),
+        Confirm::Release(handle, local_id) => super::tools::release_target(tool, world) != Some((*handle, *local_id)),
+        _ => false,
+    }
+}
+
 /// The confirmations, as modal dialogs.
 fn confirm(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world: &mut World, env: &mut Env) {
     let Some(c) = tool.ui.confirm.clone() else { return };
+    if land_question_ended(tool, world, &c) {
+        tool.ui.confirm = None;
+        return;
+    }
     let Some(ok) = confirm_answer(ctx, p, &c, egui::Id::unique("build_confirm")) else {
         return;
     };
@@ -1090,8 +1108,8 @@ fn confirm(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world: &mut W
                 tool.deed(world, group);
             }
         }
-        Confirm::Divide => {
-            if let Some((handle, west, south, east, north)) = tool.land.selection_local(world) {
+        Confirm::Divide((handle, west, south, east, north)) => {
+            if super::tools::parcel_rights(tool, world).0 {
                 tool.send(BuildCmd::ParcelDivide {
                     handle,
                     west,
@@ -1101,23 +1119,16 @@ fn confirm(ctx: &egui::Context, p: &Palette, tool: &mut BuildTool, world: &mut W
                 });
             }
         }
-        Confirm::Join => {
+        Confirm::Join(_) => {
             if let Some(cmd) = tool.land.join_command(world) {
                 tool.send(cmd);
             }
         }
-        Confirm::Release => {
-            let target = tool.land.parcel.clone().or_else(|| {
-                let h = world.regions.values().find(|r| r.info.as_ref().is_some_and(|i| i.is_main))?.handle;
-                world.parcel.clone().map(|pi| (h, pi))
-            });
-            if let Some((handle, pi)) = target {
-                tool.send(BuildCmd::ParcelRelease {
-                    handle,
-                    local_id: pi.local_id,
-                });
-                tool.land.selection = None;
-            }
+        Confirm::Release(handle, local_id) => {
+            // (still the parcel shown, and still theirs to abandon: above)
+            tool.send(BuildCmd::ParcelRelease { handle, local_id });
+            tool.land.selection = None;
+            tool.land.parcel = None;
         }
         Confirm::DeleteMedia => tool.delete_media(world, env),
         Confirm::HideWater => {

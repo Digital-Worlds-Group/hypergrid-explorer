@@ -8,6 +8,7 @@ use std::time::Instant;
 
 pub mod debris;
 pub mod fog;
+pub mod pillars;
 pub mod presets;
 pub mod tint;
 pub use debris::DebrisChoice;
@@ -155,6 +156,15 @@ pub struct WeatherSettings {
     /// How high its foot is seen, 0 (on the horizon) to 1 (overhead).
     pub hge_height: f32,
     pub hge_colours: HgeColours,
+    /// The "Light pillars" card's switch (weather/pillars.rs): a tall beam
+    /// over each lamp, at night. Off by default.
+    pub pillars: bool,
+    /// How bright they are, 0 (barely seen) to 1.
+    pub pillars_brightness: f32,
+    /// How high they rise in the view, 0 (short) to 1 (tall).
+    pub pillars_height: f32,
+    /// How much they differ from one lamp to another, 0 (all alike) to 1.
+    pub pillars_variation: f32,
     /// The "Fog" card's switch (weather/fog.rs): fog that pools low,
     /// drifts with the wind and scatters the light. Off by default.
     pub fog_on: bool,
@@ -261,6 +271,10 @@ impl Default for WeatherSettings {
             hge_heading: 0.0,
             hge_height: 0.25,
             hge_colours: HgeColours::Green,
+            pillars: false,
+            pillars_brightness: pillars::PILLARS_BRIGHTNESS_DEFAULT,
+            pillars_height: pillars::PILLARS_HEIGHT_DEFAULT,
+            pillars_variation: pillars::PILLARS_VARIATION_DEFAULT,
             fog_on: false,
             fog_density: fog::FOG_DENSITY_DEFAULT,
             fog_height: fog::FOG_HEIGHT_DEFAULT,
@@ -341,6 +355,21 @@ impl WeatherSettings {
         if !w.touched && env_northern_lights().is_some_and(|l| l.on) {
             w.enabled = true;
         }
+        match pillars::env_pillars().filter(|_| !w.touched) {
+            Some(pillars::EnvPillars::Off) => w.pillars = false,
+            Some(pillars::EnvPillars::On {
+                brightness,
+                height,
+                variation,
+            }) => {
+                w.enabled = true;
+                w.pillars = true;
+                w.pillars_brightness = brightness;
+                w.pillars_height = height.unwrap_or(w.pillars_height);
+                w.pillars_variation = variation.unwrap_or(w.pillars_variation);
+            }
+            None => {}
+        }
         if !w.touched && fog::env_fog().is_some() {
             w.enabled = true;
             w.fog_on = true;
@@ -372,6 +401,7 @@ impl WeatherSettings {
         }
         if !w.enabled {
             w.hge = false;
+            w.pillars = false;
             w.fog_on = false;
             w.debris_on = false;
             w.tumbleweeds = false;
