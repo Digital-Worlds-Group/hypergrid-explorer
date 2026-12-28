@@ -618,6 +618,7 @@ fn pack_zip(with_cef: bool) -> Vec<u8> {
         ),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/SLPlugin.exe", b"launcher"),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_libvlc.dll", b"vlc"),
+        ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_cef.exe", b"web pages"),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/locales/fr.pak", b"fr"),
     ];
     if with_cef {
@@ -688,6 +689,7 @@ fn media_pack_installs_once_and_replaces_what_older_viewers_left() {
         ("HGE-Media-Plugins-2-windows-x64/llplugin/SLPlugin.exe", b"launcher built again"),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_libvlc.dll", b"vlc"),
         ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_cef.dll", b"cef"),
+        ("HGE-Media-Plugins-2-windows-x64/llplugin/media_plugin_cef.exe", b"web pages"),
     ]);
     let rebuilt_pack = self::pack(&rebuilt, digest(&rebuilt));
     assert!(media_pack::installed(&root, &rebuilt_pack).is_none());

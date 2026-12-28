@@ -348,8 +348,8 @@ are planned or in progress: they are not in the viewer yet.
   and a level to keep the horizon straight, or tilt it.
 - **A camera that goes where you want**: orbit, free or first person from an
   on-screen camera pad, and a 2 s or 10 s self-timer to get into your pose.
-- **Up to 8K**: 4K by default, in PNG, JPEG or BMP, to disk, inventory or the
-  profile feed ([how to use it](#photos)).
+- **Up to 8K, or 16K with a custom size**: 4K by default, in PNG, JPEG or BMP,
+  to disk, inventory or the profile feed ([how to use it](#photos)).
 - **A photo roll**: the session's last 10 photos pile up in a small stack in
   the viewfinder; look through them, then upload, e-mail or delete one
   without taking another.
@@ -720,7 +720,7 @@ frame on your own PC.
   grids without AIS.
 - **Photos and camera** — a full-screen viewfinder with face autofocus, lens
   rings, focus peaking, a live histogram, exposure lock and a self-timer;
-  group focus, HUDs and the poser in the viewfinder; snapshots up to 8K to
+  group focus, HUDs and the poser in the viewfinder; snapshots up to 16K to
   disk, inventory or the profile feed; isolation of your avatar or chosen subjects on a
   transparent background; 66 stackable filters and effects with their own
   sliders, and your `.cube` LUTs; camera presets, a frozen world, quiet
@@ -951,7 +951,7 @@ aperture and Alt + Ctrl + wheel the exposure; Alt + click and the camera's
 drags work as everywhere. **N** switches AF-S, AF-C and MF, **V** the
 avatar or point area, **Tab** opens the quick menu, **H** the help, and
 the dock on the right holds the same for the mouse, with every setting of
-the photo panel in a drawer. Without the keyboard: the value chosen in the
+the photo panel in a drawer of three tabs. Without the keyboard: the value chosen in the
 bottom bar becomes a lens ring to drag (or − and +), the focus mode and
 area are choices at the start of the bar, and the dock's joystick button
 shows a camera pad (turn, slide, a spring-loaded zoom rocker, the tilt, and
@@ -961,7 +961,8 @@ Legacy Viewer's floater remain in Preferences › HGE › Photo window.
 
 In the panel, choose a
 destination (disk, inventory or profile feed), an aspect ratio and a
-resolution. Disk photos support PNG, JPEG and BMP, with presets up to 8K (4K by default).
+resolution. Disk photos support PNG, JPEG and BMP, with presets up to 8K (4K by default)
+and a custom size of up to 15360 pixels a side, 15360 x 8640 in all.
 Inventory uploads use the grid's upload charge; the profile destination
 offers a caption and an optional location.
 
@@ -1216,9 +1217,12 @@ what HGE registered outside its own folders: the `secondlife://`,
 `hop://` and `x-grid-location-info://` link handler when it opens this
 HGE (another viewer's stays), the Windows notification identity, the
 cache key and saved logins of the system's credential store, and HGE's
-Blender add-on. It then lists the folders that remain (settings, cache,
-logs, media plugins, and the cache or history folders you chose), each with
-an "Open folder" button: quit HGE, then delete them and the viewer.
+Blender add-on. It then lists HGE's own folders that remain (settings,
+cache, logs, media plugins…), each with an "Open folder" button: quit
+HGE, then delete them and the viewer. Folders of yours that HGE saves
+files in (one you chose for the chat history, your photos and films) are
+named apart: they may hold other files, or be another viewer's folder, so
+never delete them without looking inside.
 
 ## Under the hood
 
@@ -1398,8 +1402,8 @@ exe before publishing; the local build also writes it to `version.txt`.
 - `--uninstall`: what Preferences › Language and updates › "Remove HGE
   from this computer" does, without its confirmation (see
   [Removing HGE](#removing-hge)); it prints each part with its result,
-  then the folders to delete, and exits with code 1 when a part could not be
-  removed. On Windows, run it as `HyperGridExplorer.exe --uninstall | more` so
+  then the folders to delete and those of yours it saves files in, and exits
+  with code 1 when a part could not be removed. On Windows, run it as `HyperGridExplorer.exe --uninstall | more` so
   the terminal waits for its text. With `HGE_DEMO=1` it is a dry run that
   removes nothing.
 - `--login`: the account follows the usual "remember" choices; a single

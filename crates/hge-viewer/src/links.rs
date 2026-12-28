@@ -16,6 +16,9 @@ pub const NEW_ISSUE: &str = hge_version::brand::WEBSITE;
 /// The project's wiki, generated from the guides of `docs/`
 /// (`scripts/build-wiki.ps1`): Help › Aurora Viewer wiki.
 pub const WIKI: &str = "https://github.com/Aurora-Viewer/Aurora-Viewer/wiki";
+/// "Web pages and video" of `docs/LINUX.md` on the wiki: how to let the
+/// built-in browser protect itself where the system refuses it.
+pub const LINUX_WEB_PAGES: &str = "https://github.com/Aurora-Viewer/Aurora-Viewer/wiki/Installing-on-Linux#web-pages-and-video";
 /// Community Discord invite.
 /// HyperGrid Explorer: none yet (Aurora Viewer's server is not ours).
 pub const DISCORD: &str = "";
