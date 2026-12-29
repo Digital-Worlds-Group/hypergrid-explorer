@@ -522,7 +522,7 @@ fn prepare(
         // At 1024 on a card with little memory (`max_region_bytes`): a
         // quarter of the memory and of the work.
         let size = region.size.min(if pool.max_region_bytes() < 24 << 20 { 1024 } else { 2048 });
-        let rgba = bake::compose(defs, region, size, &worn, &global, &images)?;
+        let rgba = bake::compose_baked(defs, region, size, &worn, &global, &images)?.rgba;
         let alpha = crate::scene::jobs::classify_alpha(&rgba);
         let mips = hge_render::build_mips(size, size, rgba, 12);
         let refs: Vec<_> = mips.iter().map(|(w, h, data)| (*w, *h, data.as_slice())).collect();

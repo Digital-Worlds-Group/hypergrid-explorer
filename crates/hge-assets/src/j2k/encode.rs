@@ -3,7 +3,8 @@
 // viewer's (https://github.com/AlchemyViewer/Alchemy, indra/):
 //   newview/llfloatersimplesnapshot.cpp, newview/llfloatersimplesnapshot.h,
 //   llimagej2coj/llimagej2coj.cpp, llimagej2coj/llimagej2coj.h,
-//   llkdu/llimagej2ckdu.cpp; and the Alchemy viewer's llimage/llimagej2c.h,
+//   llkdu/llimagej2ckdu.cpp, newview/llviewertexlayer.cpp; and the Alchemy
+//   viewer's llimage/llimagej2c.h,
 //   newview/llmaterialeditor.cpp
 //     Copyright (C) 2010-2022, Linden Research, Inc.
 //     originally LGPL 2.1 only
@@ -54,7 +55,9 @@ pub fn encode_thumbnail_j2k(width: u32, height: u32, components: u8, data: &[u8]
 /// maps), otherwise lossy with progressive quality layers and an 8:1 final
 /// compression ratio. Pixels and codestream rows are top-to-bottom, like
 /// the decoder. Callers using DecodedImage must keep its row order when
-/// preparing an upload.
+/// preparing an upload. Three to five components: five for an avatar bake,
+/// whose fifth is its morph mask (LLViewerTexLayerSetBuffer::doUpload,
+/// newview/llviewertexlayer.cpp, originally LGPL 2.1).
 pub fn encode_texture_j2k(width: u32, height: u32, components: u8, data: &[u8], lossless: bool) -> Result<Vec<u8>, AssetError> {
     encode_texture_j2k_as(width, height, components, data, lossless, TextureContent::Colour)
 }
@@ -85,7 +88,7 @@ fn encode(
         || !(4..=2048).contains(&height)
         || !width.is_power_of_two()
         || !height.is_power_of_two()
-        || !matches!(components, 3 | 4)
+        || !(3..=5).contains(&components)
         || data.len() != width as usize * height as usize * components as usize
     {
         return Err(AssetError::invalid("invalid texture dimensions or pixels"));
@@ -140,6 +143,23 @@ mod tests {
             let encoded = encode_texture_j2k(32, 32, 4, &pixels, lossless).expect("encode");
             assert_eq!(decode_j2k(&encoded, 0).expect("decode").components, 4);
         }
+    }
+
+    /// A bake's five channels: the decoder shows the first four, the morph
+    /// mask stays in the file for the viewers that read it.
+    #[test]
+    fn a_bake_keeps_its_morph_mask_as_a_fifth_component() {
+        let pixels: Vec<u8> = (0..32 * 32 * 5).map(|i| ((i * 37) % 251) as u8).collect();
+        let encoded = encode_texture_j2k(32, 32, 5, &pixels, true).expect("encode");
+        let siz = encoded.windows(2).position(|marker| marker == [0xFF, 0x51]).expect("SIZ");
+        // Lsiz, Rsiz, the sides, the offsets, the tiles, then Csiz
+        assert_eq!(u16::from_be_bytes([encoded[siz + 38], encoded[siz + 39]]), 5);
+        let decoded = decode_j2k(&encoded, 0).expect("decode");
+        assert_eq!(decoded.components, 4);
+        let rgba: Vec<u8> = pixels.chunks_exact(5).flat_map(|p| p[..4].to_vec()).collect();
+        assert_eq!(decoded.data, rgba);
+        assert!(encode_texture_j2k(32, 32, 6, &[0; 32 * 32 * 6], false).is_err());
+        assert!(encode_texture_j2k(32, 32, 5, &pixels, false).is_ok());
     }
 
     #[test]

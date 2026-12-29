@@ -742,13 +742,16 @@ fn compose_all(
         if token.load(Ordering::Relaxed) != generation {
             return Ok(());
         }
-        let rgba = bake::compose(defs, region, region.size, &worn, &global, &images)?;
+        let baked = bake::compose_baked(defs, region, region.size, &worn, &global, &images)?;
         // LLViewerTexLayerSet::isVisible: nothing of the layer set shows
-        let j2c = if rgba.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
+        let j2c = if baked.rgba.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
             None
         } else {
-            // lossy, as LLImageJ2C's default for bakes
-            Some(hge_assets::j2k::encode_texture_j2k(region.size, region.size, 4, &rgba, false).map_err(|e| e.to_string())?)
+            // lossy, as LLImageJ2C's default for bakes, of five channels:
+            // red, green, blue, alpha and the morph mask ("RGBHM",
+            // LLViewerTexLayerSetBuffer::doUpload)
+            let pixels = with_morph_mask(&baked.rgba, &baked.morph_mask);
+            Some(hge_assets::j2k::encode_texture_j2k(region.size, region.size, BAKE_CHANNELS, &pixels, false).map_err(|e| e.to_string())?)
         };
         if tx.send(Reply::Bake { te: region.te, j2c }).is_err() {
             return Ok(());
@@ -758,6 +761,20 @@ fn compose_all(
     let (_, height) = crate::scene::shape::body_size(&lib.rig, &shape.local_pos, &shape.scale);
     let _ = tx.send(Reply::Done { params, height });
     Ok(())
+}
+
+/// The channels of a bake: Firestorm's red, green, blue, alpha and morph
+/// mask (LLViewerTexLayerSetBuffer::doUpload, `baked_image_components`).
+const BAKE_CHANNELS: u8 = 5;
+
+/// A bake's pixels with its morph mask after each one's alpha.
+fn with_morph_mask(rgba: &[u8], mask: &[u8]) -> Vec<u8> {
+    rgba.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(mask)
+        .flat_map(|(pixel, mask)| [pixel[0], pixel[1], pixel[2], pixel[3], *mask])
+        .collect()
 }
 
 #[cfg(test)]
@@ -804,6 +821,19 @@ mod tests {
         let mut scene = Scene::new(std::env::temp_dir().join(format!("hge-bake-{texture}")), world.avatar_lib.clone());
         scene.textures.test_used(texture, 1, Some(0));
         (world, scene, bakes, texture)
+    }
+
+    /// LLViewerTexLayerSetBuffer::doUpload: red, green, blue, alpha, then
+    /// the morph mask, for each pixel.
+    #[test]
+    fn a_bake_carries_its_morph_mask_as_a_fifth_channel() {
+        assert_eq!(BAKE_CHANNELS, 5);
+        let rgba = [1, 2, 3, 4, 5, 6, 7, 8];
+        let mask = [9, 10];
+        assert_eq!(with_morph_mask(&rgba, &mask), [1, 2, 3, 4, 9, 5, 6, 7, 8, 10]);
+        let pixels = with_morph_mask(&[200; 16 * 16 * 4], &[255; 16 * 16]);
+        assert_eq!(pixels.len(), 16 * 16 * usize::from(BAKE_CHANNELS));
+        assert!(hge_assets::j2k::encode_texture_j2k(16, 16, BAKE_CHANNELS, &pixels, false).is_ok());
     }
 
     /// The layers of no wearable take a parameter of the other sex at its
