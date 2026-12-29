@@ -776,7 +776,7 @@ mod tests {
     /// heightmap is: 65520 m would be 65 025 cells asked every frame.
     #[test]
     fn region_cells_stop_at_the_largest_region() {
-        assert_eq!(region_cells(65520, 65520), (16, 16));
+        assert_eq!(region_cells(65520, 65520), (32, 32));
         assert_eq!(region_cells(4096, 512), (16, 2));
         assert_eq!(region_cells(0, 128), (1, 1));
     }

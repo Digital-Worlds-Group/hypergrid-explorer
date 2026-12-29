@@ -987,7 +987,7 @@ mod tests {
 
     #[test]
     fn group_initials() {
-        assert_eq!(initials("HGE Builders"), "AB");
+        assert_eq!(initials("HGE Builders"), "HB");
         assert_eq!(initials("Loups du Nord"), "LN");
         assert_eq!(initials("Marché de la Place"), "MP");
         assert_eq!(initials("club des lucioles"), "CD");

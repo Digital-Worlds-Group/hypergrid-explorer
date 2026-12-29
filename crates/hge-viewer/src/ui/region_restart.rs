@@ -1174,7 +1174,7 @@ mod tests {
 
     #[test]
     fn french_elides_before_a_vowel() {
-        assert_eq!(elide("HGE Démo"), "yes");
+        assert_eq!(elide("Aube Démo"), "yes");
         assert_eq!(elide("Écume"), "yes");
         assert_eq!(elide("Lune Bleue"), "no");
         assert_eq!(elide(""), "no");

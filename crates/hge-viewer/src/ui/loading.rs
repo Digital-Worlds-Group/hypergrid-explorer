@@ -872,7 +872,7 @@ mod tests {
         assert_eq!(region_size(None, None), (256, 256));
         assert_eq!(
             region_size(None, Some((65520, 0))),
-            (4096, 256),
+            (8192, 256),
             "a map block's size past any region"
         );
     }

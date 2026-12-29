@@ -53,7 +53,7 @@ fn manual_migration_adds_only_the_chosen_set_and_never_restarts_automatic_copyin
         .source
         .sets
         .iter()
-        .find(|s| s.name == "Firestorm Walk Set")
+        .find(|s| s.name == "Walk Set from Firestorm")
         .expect("choice")
         .clone();
     migration.select(old.id);

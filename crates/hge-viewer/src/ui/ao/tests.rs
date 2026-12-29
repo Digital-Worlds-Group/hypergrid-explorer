@@ -579,7 +579,7 @@ fn firestorm_migration_is_explicit_cancellable_and_keeps_native_selection_until_
         f.click(hge_i18n::tr!("ao-migrate-confirm")).is_empty(),
         "duplicate name is disabled"
     );
-    assert!(f.click("Firestorm Walk Set").is_empty());
+    assert!(f.click("Walk Set from Firestorm").is_empty());
     f.settle();
     assert!(matches!(f.click(hge_i18n::tr!("ao-migrate-confirm")).as_slice(), [Action::Migrate]));
     assert_eq!(f.account.selected, selected);

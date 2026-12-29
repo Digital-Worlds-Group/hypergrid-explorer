@@ -382,7 +382,7 @@ fn search_groups_visible_rows_request_and_draw_insignias_once() {
     }
     let drawn: usize = w.shapes.iter().map(|s| images(&s.shape, texture_id)).sum();
     assert!(drawn >= 5, "the five groups with insignias draw their received image: {drawn}");
-    assert!(has(&texts, "AB"), "the group without an insignia retains its initials");
+    assert!(has(&texts, "HB"), "the group without an insignia retains its initials");
     let (_, actions) = w.frame(&world, Vec::new());
     assert!(
         !actions.iter().any(|a| matches!(a, SearchAction::RefreshGroup(_))),

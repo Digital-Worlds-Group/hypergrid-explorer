@@ -1184,9 +1184,11 @@ mod tests {
 
     #[test]
     fn thread_names_cut_by_the_kernel_are_made_whole() {
-        assert_eq!(proc_text::full_thread_name("hge-render-f"), "hge-render-finish");
-        assert_eq!(proc_text::full_thread_name("hge-audio-ou"), "hge-audio-out");
-        assert_eq!(proc_text::full_thread_name("hge-audio-st"), "hge-audio-stream");
+        // (the kernel keeps 15 bytes of a name: "hge-audio-out" fits whole)
+        assert_eq!(proc_text::full_thread_name("hge-render-fini"), "hge-render-finish");
+        assert_eq!(proc_text::full_thread_name("hge-audio-out"), "hge-audio-out");
+        assert_eq!(proc_text::full_thread_name("hge-audio-strea"), "hge-audio-stream");
+        assert_eq!(proc_text::full_thread_name("hge-inventory-c"), "hge-inventory-cache");
         assert_eq!(proc_text::full_thread_name("hge-render"), "hge-render");
         assert_eq!(group_of(proc_text::full_thread_name("hge-worker-1"), 9, 1), "hge-worker");
     }

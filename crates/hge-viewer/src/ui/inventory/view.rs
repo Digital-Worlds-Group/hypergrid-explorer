@@ -3362,7 +3362,8 @@ mod tests {
                 };
                 let mut cache = ViewCache::default();
                 cache.prepare(&inv, prefs.sort);
-                assert_eq!(&cache.children(root, &prefs, inv.lib_root)[..3], &[id(30), id(31), id(32)]);
+                // by name among themselves: #Firestorm, #HGE, #RLV
+                assert_eq!(&cache.children(root, &prefs, inv.lib_root)[..3], &[id(31), id(30), id(32)]);
             }
         }
     }

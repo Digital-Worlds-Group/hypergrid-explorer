@@ -80,7 +80,14 @@ fn mark_color(p: &Palette, rgb: [u8; 3], on: bool) -> Color32 {
     if dark_icon([tile.r(), tile.g(), tile.b()]) {
         p.navy
     } else {
-        p.on_accent
+        // a light mark: `on_accent` is white in Aurora's palette but navy in
+        // HyperGrid Explorer's (its accent is cyan), so the lightest of the
+        // palette's light colours is taken, whatever the skin
+        let reads = |c: Color32| crate::interface_colors::contrast(c, tile);
+        [p.on_accent, p.ink, p.panel]
+            .into_iter()
+            .max_by(|a, b| reads(*a).total_cmp(&reads(*b)))
+            .unwrap_or(p.on_accent)
     }
 }
 

@@ -8,7 +8,12 @@ use egui::{Color32, Pos2, Rect, Vec2};
 pub(crate) fn fonts() -> Vec<String> {
     let mut fonts: Vec<String> = crate::ui::fonts::BUILTINS.iter().map(|b| b.name.to_owned()).collect();
     let system = crate::ui::fonts::system_fonts();
-    let pick = system.iter().find(|f| f.name == "Segoe UI").or_else(|| system.first());
+    // an interface face, not the first one found: a Linux runner listed
+    // DejaVu Math TeX Gyre first, a math face no one sets for the interface
+    let pick = ["Segoe UI", "DejaVu Sans", "Ubuntu", "Noto Sans", "Liberation Sans", "Cantarell"]
+        .iter()
+        .find_map(|name| system.iter().find(|f| f.name == *name))
+        .or_else(|| system.first());
     match pick {
         Some(f) => fonts.push(format!("system:{}", f.path.display())),
         None => eprintln!("no system font: checked with the embedded ones only"),

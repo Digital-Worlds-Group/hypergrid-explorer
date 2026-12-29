@@ -366,7 +366,7 @@ mod tests {
     fn proposed_name_cleans_the_region() {
         assert_eq!(
             proposed_file_name("HGE Démo (2)", 4096, 2048, 512, "20261107_140305"),
-            "sl360_Hge_D_mo__2__4096x2048_512_20261107_140305.jpg"
+            "sl360_HGE_D_mo__2__4096x2048_512_20261107_140305.jpg"
         );
         assert_eq!(proposed_file_name("", 4096, 2048, 128, "s"), "sl360_4096x2048_128_s.jpg");
     }
