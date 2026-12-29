@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(u16::from_be_bytes([encoded[siz + 38], encoded[siz + 39]]), 5);
         let decoded = decode_j2k(&encoded, 0).expect("decode");
         assert_eq!(decoded.components, 4);
-        let rgba: Vec<u8> = pixels.chunks_exact(5).flat_map(|p| p[..4].to_vec()).collect();
+        let rgba: Vec<u8> = pixels.as_chunks::<5>().0.iter().flat_map(|p| p[..4].to_vec()).collect();
         assert_eq!(decoded.data, rgba);
         assert!(encode_texture_j2k(32, 32, 6, &[0; 32 * 32 * 6], false).is_err());
         assert!(encode_texture_j2k(32, 32, 5, &pixels, false).is_ok());
