@@ -518,7 +518,15 @@ mod tests {
             assert_eq!(usual.top_bar().bar, usual.bar, "no god level");
             let god = Palette { god: GodBar::On, ..usual };
             let bar = god.top_bar();
-            assert!(bar.bar.g() > bar.bar.r().max(bar.bar.b()), "green: {:?}", bar.bar);
+            // toward the palette's success colour: green in Aurora's palette,
+            // teal in HyperGrid Explorer's (#20BFA9), so the bar is checked
+            // against that colour rather than against plain green
+            let toward = |c: Color32| [c.r(), c.g(), c.b()].map(i32::from);
+            let (from, to, now) = (toward(usual.bar), toward(usual.success), toward(bar.bar));
+            for i in 0..3 {
+                assert!((to[i] - now[i]).abs() <= (to[i] - from[i]).abs(), "toward success: {:?}", bar.bar);
+            }
+            assert!(bar.bar.g() > bar.bar.r(), "green or teal: {:?}", bar.bar);
             assert!(bar.bar.g() >= usual.bar.g() + 30, "seen at once: {:?}", bar.bar);
             assert_eq!(bar.top_bar().bar, bar.bar, "tinted once");
             assert_eq!(bar.panel, usual.panel, "the windows keep their colour");

@@ -1236,7 +1236,9 @@ mod tests {
             let mut frames = frames.lines();
             assert_eq!(frames.next(), Some("00: ?"), "{native}");
             assert!(
-                frames.next().is_some_and(|f| f.starts_with("01: hge_viewer") && f.contains("+0x")),
+                frames
+                    .next()
+                    .is_some_and(|f| f.starts_with(&format!("01: {}", env!("CARGO_BIN_NAME"))) && f.contains("+0x")),
                 "{native}"
             );
             assert_eq!(frames.next(), Some("Modules:"), "{native}");
@@ -1332,7 +1334,10 @@ mod tests {
             let (signal, printed, native) = crash_alone("a_signal_given_another_handler_comes_back_and_an_abort_is_written");
             assert_eq!(signal, Some(libc::SIGABRT), "{printed}");
             assert_eq!(native.lines().next(), Some("Native signal 6 (SIGABRT)"), "{native}");
-            assert!(native.contains("\nNative stack (modules):\n00: hge_viewer"), "{native}");
+            assert!(
+                native.contains(&format!("\nNative stack (modules):\n00: {}", env!("CARGO_BIN_NAME"))),
+                "{native}"
+            );
             return;
         };
         install_alone(&dir);
@@ -1347,7 +1352,7 @@ mod tests {
         assert!(take_back(true).is_empty());
         let taken = take_back(true);
         assert!(
-            matches!(&taken[..], [(libc::SIGABRT, holder)] if holder.starts_with("hge_viewer")),
+            matches!(&taken[..], [(libc::SIGABRT, holder)] if holder.starts_with(env!("CARGO_BIN_NAME"))),
             "{taken:?}"
         );
         assert!(take_back(true).is_empty());

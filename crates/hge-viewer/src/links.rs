@@ -35,4 +35,4 @@ pub const PRIVACY_POLICY: &str = "https://hypergridexplorer.com/privacy/";
 pub const NEWS_FEED: &str = "";
 /// Files of the source repository as GitHub serves them unrendered; a branch
 /// name and a path follow.
-pub const RAW_FILES: &str = "https://raw.githubusercontent.com/Aurora-Viewer/Aurora-Viewer/";
+pub const RAW_FILES: &str = "https://raw.githubusercontent.com/Digital-Worlds-Group/hypergrid-explorer/";

@@ -657,8 +657,8 @@ mod tests {
 
     #[test]
     fn the_images_sort_in_order_in_a_folder_of_their_own() {
-        assert_eq!(png_name("HGE", 7, 61), "Hge_00007.png");
-        assert_eq!(png_name("HGE", 123_456, 200_000), "Hge_123456.png");
+        assert_eq!(png_name("HGE", 7, 61), "HGE_00007.png");
+        assert_eq!(png_name("HGE", 123_456, 200_000), "HGE_123456.png");
         let root = std::env::temp_dir().join(format!("hge-render-folder-{}", std::process::id()));
         let _ = std::fs::create_dir_all(root.join("Hge_x"));
         assert_eq!(free_folder(&root, "x"), root.join("Hge_x_1"));

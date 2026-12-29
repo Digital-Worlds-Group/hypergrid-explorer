@@ -114,7 +114,7 @@ pub fn seed_migration(inv: &mut Inventory, owner: Uuid) -> Uuid {
     let Some(mut set) = source.sets.first().cloned() else {
         return Uuid::nil();
     };
-    set.name = "Firestorm Walk Set".into();
+    set.name = "Walk Set from Firestorm".into();
     set.default = false;
     // Fixture construction only: production mutations always use the native
     // catalogue, and editable rejects destinations under #Firestorm.
