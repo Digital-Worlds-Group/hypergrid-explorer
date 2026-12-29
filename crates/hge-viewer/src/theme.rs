@@ -161,9 +161,14 @@ pub enum GodBar {
     Tinted([Color32; 11]),
 }
 
-/// How far the top bar's colour goes to `success` in god mode: enough to be
+/// How far the top bar's colour goes to green in god mode: enough to be
 /// seen at once, with the bar's `muted` text still at 4.5:1 on it.
 const GOD_TINT: f32 = 0.18;
+
+/// The green of god mode when the palette's `success` is not green:
+/// HyperGrid Explorer's is teal (#20BFA9). This is Aurora's `success`, the
+/// green its bar goes to, as Firestorm's god mode menu bar is green.
+const GOD_GREEN: Color32 = Color32::from_rgb(0x4A, 0xDE, 0x80);
 
 /// The skin's violets and navy where they carry a meaning: a region's
 /// rating, a legend, a beacon, a role. The interface accent and background
@@ -203,7 +208,12 @@ impl Palette {
         }
         let mut p = *self;
         let usual = p.on_bar().map(|c| *c);
-        p.bar = self.bar.lerp_to_gamma(self.success, GOD_TINT);
+        let green = if self.success.g() > self.success.r().max(self.success.b()) {
+            self.success
+        } else {
+            GOD_GREEN
+        };
+        p.bar = self.bar.lerp_to_gamma(green, GOD_TINT);
         let ground = p.bar;
         // what is written on it reads as well as before, up to the text's
         // minimum: the interface's own colours can leave no margin
@@ -518,15 +528,7 @@ mod tests {
             assert_eq!(usual.top_bar().bar, usual.bar, "no god level");
             let god = Palette { god: GodBar::On, ..usual };
             let bar = god.top_bar();
-            // toward the palette's success colour: green in Aurora's palette,
-            // teal in HyperGrid Explorer's (#20BFA9), so the bar is checked
-            // against that colour rather than against plain green
-            let toward = |c: Color32| [c.r(), c.g(), c.b()].map(i32::from);
-            let (from, to, now) = (toward(usual.bar), toward(usual.success), toward(bar.bar));
-            for i in 0..3 {
-                assert!((to[i] - now[i]).abs() <= (to[i] - from[i]).abs(), "toward success: {:?}", bar.bar);
-            }
-            assert!(bar.bar.g() > bar.bar.r(), "green or teal: {:?}", bar.bar);
+            assert!(bar.bar.g() > bar.bar.r().max(bar.bar.b()), "green: {:?}", bar.bar);
             assert!(bar.bar.g() >= usual.bar.g() + 30, "seen at once: {:?}", bar.bar);
             assert_eq!(bar.top_bar().bar, bar.bar, "tinted once");
             assert_eq!(bar.panel, usual.panel, "the windows keep their colour");
