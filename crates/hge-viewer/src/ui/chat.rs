@@ -3291,7 +3291,13 @@ fn header_names(
     let text = RichText::new(format!("- {u}"))
         .size(super::fonts::chat_size(ui.ctx(), 11.5))
         .color(p.indigo_light);
-    ui.add(super::widgets::elided_label(ui, text, room));
+    // the room is enough, but what is left once cut to it can be narrower
+    // (whole glyphs and the ellipsis): left out then too
+    let galley = super::widgets::elided_galley(ui, text, room);
+    if galley.elided && galley.size().x < USERNAME_MIN_W {
+        return r.on_hover_text(u);
+    }
+    ui.add(egui::Label::new(galley));
     r
 }
 
