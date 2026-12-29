@@ -256,7 +256,7 @@ fn scan_decimal(s: &str) -> Option<(f32, &str)> {
     if whole + fraction == 0 {
         return None;
     }
-    end += exponent(&b[end..], [b'e', b'E']);
+    end += exponent(&b[end..], *b"eE");
     // Rust reads every such text, with the same rounding as strtof.
     let value = s[..end].parse::<f32>().ok()?;
     Some((value, &s[end..]))
@@ -287,7 +287,7 @@ fn scan_hex_float(s: &str) -> Option<(f32, &str)> {
     }
     // each fraction digit is 4 bits below the point
     let mut scale = i32::try_from(fraction).unwrap_or(i32::MAX).saturating_mul(-4);
-    let exp = exponent(&b[end..], [b'p', b'P']);
+    let exp = exponent(&b[end..], *b"pP");
     if exp > 0 {
         let power = s[end + 1..end + exp]
             .parse::<i32>()
