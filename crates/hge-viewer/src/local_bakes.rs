@@ -3,6 +3,7 @@
 //   llcommon/indra_constants.h, newview/llagent.cpp, newview/llagent.h,
 //   newview/llagentwearables.cpp, newview/llagentwearables.h,
 //   newview/llappearancemgr.cpp, newview/llappearancemgr.h,
+//   llappearance/lltexlayerparams.cpp,
 //   llimage/llimagej2c.cpp, llimage/llimagej2c.h,
 //   newview/llviewertexlayer.cpp, newview/llvoavatarself.cpp,
 //   newview/llvoavatarself.h
@@ -703,7 +704,10 @@ fn compose_all(
         owned.extend(defs.owned(value));
     }
     let params = lib.shape_params.transmit_values(&owned);
-    let global = lib.shape_params.weights(&params);
+    // The layers of no wearable take a parameter of the other sex at its
+    // default, as each worn one does (LLTexLayerParamAlpha::getSkip and
+    // render, LLTexLayerParamColor::getNetColor: `getSex() & getSex()`).
+    let global = lib.shape_params.effective_weights(&params);
     let worn: Vec<_> = values
         .into_iter()
         .map(|value| {
@@ -800,6 +804,22 @@ mod tests {
         let mut scene = Scene::new(std::env::temp_dir().join(format!("hge-bake-{texture}")), world.avatar_lib.clone());
         scene.textures.test_used(texture, 1, Some(0));
         (world, scene, bakes, texture)
+    }
+
+    /// The layers of no wearable take a parameter of the other sex at its
+    /// default: the facial hair of a female shape draws nothing.
+    #[test]
+    fn layers_of_no_wearable_take_the_sex_defaults() {
+        let lib = crate::scene::avatar::AvatarLibrary::load();
+        // Moustache (167, driving the facial hair layer's 1007), male only,
+        // at its most on a female shape
+        let params = lib.shape_params.transmit_values(&std::collections::BTreeMap::from([(167, 1.0)]));
+        let raw = lib.shape_params.weights(&params);
+        let global = lib.shape_params.effective_weights(&params);
+        assert!(raw.get(&167).is_some_and(|w| *w > 0.5));
+        for id in [167, 1007] {
+            assert!(global.get(&id).is_none_or(|w| w.abs() < f32::EPSILON), "{id}");
+        }
     }
 
     fn upload(commands: &[NetCommand]) -> Uuid {
