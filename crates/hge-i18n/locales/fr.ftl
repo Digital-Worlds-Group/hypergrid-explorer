@@ -15513,6 +15513,12 @@ received-delivery-several = { $count ->
    *[other] { $count } livraisons Marketplace
     }
 received-delivery-demo = Achat Marketplace de démonstration
+purchase-notice-title = Achat terminé
+purchase-notice-item = { $name } est dans { $folder }.
+purchase-notice-contents = Le contenu de { $name } est dans le nouveau dossier { $folder }.
+purchase-notice-original = Vous possédez maintenant { $name }, là où il se trouve dans le monde.
+purchase-notice-missing-title = Achat non reçu
+purchase-notice-missing = Rien n’est encore arrivé de { $name }. L’objet du vendeur ou la grille a peut-être échoué : vérifiez votre inventaire avant d’acheter à nouveau.
 received-marketplace-folder = MarketPlace
 received-inbox-destination-blocked = Utilisez un dossier normal de l’inventaire pour cette opération. Pour coller dans les réceptions, copiez un article et choisissez un dossier d’achat.
 received-inbox-copy-only = Copiez un seul article doté de la permission Copier pour le coller dans ce dossier d’achat.
