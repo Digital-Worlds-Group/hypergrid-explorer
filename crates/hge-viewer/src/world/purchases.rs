@@ -62,12 +62,6 @@ pub struct Purchases {
     pending: Vec<Pending>,
 }
 
-impl Purchases {
-    pub fn is_empty(&self) -> bool {
-        self.pending.is_empty()
-    }
-}
-
 impl World {
     /// Buy was confirmed: ObjectBuy for `object` (its root) left with
     /// `folder` as the destination.
@@ -330,7 +324,7 @@ mod tests {
         w.purchase_delivered(&[], &[item(Uuid::from_u128(0x5017_0021), OBJECTS, "Other")]);
         assert!(w.notifications.list.is_empty());
         w.purchase_delivered(&[], &[item(ITEM, OBJECTS, "Starter Avatar")]);
-        assert!(w.purchases.is_empty());
+        assert!(w.purchases.pending.is_empty());
         let card = w.notifications.list.last().expect("card");
         assert!(matches!(card.data, Data::Delivery { object } if object == ITEM));
         assert_eq!(card.title, hge_i18n::tr!("purchase-notice-title"));
@@ -350,7 +344,7 @@ mod tests {
         w.purchase_sent(VENDOR, "Starter Avatar", COPY, OBJECTS, Instant::now());
         w.purchase_delivered(&[], &[item(ITEM, OBJECTS, "Starter Avatar")]);
         assert!(w.notifications.list.is_empty());
-        assert!(!w.purchases.is_empty());
+        assert!(!w.purchases.pending.is_empty());
     }
 
     #[test]
@@ -407,7 +401,7 @@ mod tests {
                 hge_i18n::tr!("purchase-notice-missing", name = "Starter Avatar").to_string()
             )]
         );
-        assert!(w.purchases.is_empty());
+        assert!(w.purchases.pending.is_empty());
     }
 
     #[test]
@@ -446,6 +440,6 @@ mod tests {
             .collect();
         assert_eq!(shown.len(), 2);
         assert!(shown.contains(&ITEM) && shown.contains(&second));
-        assert!(w.purchases.is_empty());
+        assert!(w.purchases.pending.is_empty());
     }
 }
