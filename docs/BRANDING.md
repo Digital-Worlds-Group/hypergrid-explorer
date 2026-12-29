@@ -318,6 +318,7 @@ Files in [`assets/branding/`](../assets/branding/):
 | File | Use |
 |---|---|
 | `hypergrid-explorer-logo.png` | horizontal logo |
+| `hypergrid-explorer-logo-cutout.png` | the horizontal logo cut out of its background (transparent), for the logo drawn in the 3D scene while a region loads |
 | `hypergrid-explorer-icon-<size>.png` (16 to 1024 px), `-icon-master.png` | application icon: window icon, About, notifications, packaging |
 | `hypergrid-explorer.ico` | Windows icon of `HyperGridExplorer.exe` (embedded by its `build.rs`) and the "HGE Tools" shortcut |
 | `hypergrid-explorer-background.png` | background image |

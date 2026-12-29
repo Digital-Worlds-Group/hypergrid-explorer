@@ -617,6 +617,17 @@ pub(crate) const fn logo_png() -> &'static [u8] {
     LOGO_PNG
 }
 
+/// The same logo cut out of its background (alpha), for the logo drawn in
+/// the 3D scene while a region loads: its alpha mask needs transparent holes
+/// and corners, which the approved logo, drawn on its own background, lacks.
+static LOGO_CUTOUT_PNG: &[u8] = include_bytes!("../../../assets/branding/hypergrid-explorer-logo-cutout.png");
+
+/// The cut-out logo of the 3D loading scene, from its one copy above.
+#[inline(never)]
+pub(crate) const fn loading_logo_png() -> &'static [u8] {
+    LOGO_CUTOUT_PNG
+}
+
 /// HyperGrid Explorer's approved square application icon (256 px derivative
 /// of the approved master): the window and the system notifications.
 pub(crate) const ICON_PNG: &[u8] = include_bytes!("../../../assets/branding/hypergrid-explorer-icon-256.png");
@@ -2488,7 +2499,14 @@ impl App {
                         ui: ci,
                         icon: Some((icon.into_raw(), w, h)),
                     });
-                    crate::scene::loading_logo::prepare(ui_img);
+                    // The 3D scene's logo is the cut-out copy: its alpha mask
+                    // leaves the background out
+                    match image::load_from_memory(loading_logo_png()) {
+                        Ok(cut) => {
+                            crate::scene::loading_logo::prepare(cut.resize(1152, 384, image::imageops::FilterType::Triangle).to_rgba8())
+                        }
+                        Err(e) => log::warn!("loading logo decode failed: {e}"),
+                    }
                 }
                 (Err(e), _) | (_, Err(e)) => log::warn!("logo decode failed: {e}"),
             },
