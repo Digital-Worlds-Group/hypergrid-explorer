@@ -6753,11 +6753,7 @@ impl World {
             return;
         };
         let inv = &self.inventory;
-        let folder = inv
-            .folders
-            .values()
-            .find(|f| !f.library && f.info.type_default == i32::from(asset_type))
-            .map_or(inv.root, |f| f.info.id);
+        let folder = inv.system_folder(i32::from(asset_type)).unwrap_or(inv.root);
         self.group_data.save_attachment(group, folder);
     }
 
@@ -6848,11 +6844,7 @@ impl World {
     /// (LLAvatarActions::requestFriendship).
     pub fn calling_card_folder(&self) -> Uuid {
         let inv = &self.inventory;
-        inv.folders
-            .values()
-            .find(|f| !f.library && f.info.type_default == 2)
-            .map(|f| f.info.id)
-            .unwrap_or(inv.root)
+        inv.system_folder(2).unwrap_or(inv.root)
     }
 
     /// ScriptQuestionExperience (process_script_experience_details): the
@@ -7086,13 +7078,9 @@ impl World {
             self.befriend(from);
         }
         let inv = &self.inventory;
-        let folder_of = |t: i32| {
-            inv.folders
-                .values()
-                .find(|f| !f.library && f.info.type_default == t)
-                .map(|f| f.info.id)
-                .unwrap_or(inv.root)
-        };
+        // findCategoryUUIDForType: an accepted offer goes to the root's own
+        // folder of its type, never My Suitcase's on the home grid
+        let folder_of = |t: i32| inv.system_folder(t).unwrap_or(inv.root);
         // SL folder types match the asset types for the system folders
         let calling = folder_of(2);
         let folders: Vec<(i8, Uuid)> = [0i8, 1, 3, 5, 6, 7, 10, 13, 20, 21, 49, 56, 57]

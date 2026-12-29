@@ -54,12 +54,14 @@ impl Inventory {
         if self.owner.is_nil() || self.root.is_nil() {
             return false;
         }
+        // the root's own Lost And Found first (findCategoryUUIDForType),
+        // never My Suitcase's while the root has one
         let lost = self
             .folders
             .values()
             .filter(|f| !f.library && f.info.type_default == 16)
-            .map(|f| f.info.id)
-            .min();
+            .min_by_key(|f| (f.info.parent != self.root, f.info.id))
+            .map(|f| f.info.id);
         self.deferred_lost_folders = lost.is_none()
             && self.folders.values().any(|f| {
                 !f.library

@@ -1025,12 +1025,7 @@ impl Job {
             Stage::Cleanup => {
                 if let Some(folder) = self.folder {
                     if first {
-                        let trash = world
-                            .inventory
-                            .folders
-                            .values()
-                            .find(|f| !f.library && f.info.type_default == 14)
-                            .map(|f| f.info.id);
+                        let trash = world.inventory.system_folder(14);
                         if let Some(trash) = trash {
                             self.mutate_inventory(
                                 tool,

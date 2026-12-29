@@ -3565,12 +3565,10 @@ impl App {
                 NetCommand::AvatarTexturesRequest(id) => log::info!("demo avatartexturesrequest: {id}"),
                 NetCommand::IncrementCofVersion => {
                     // the server's answer: the folder's version, one step on
-                    let version = self
-                        .world
-                        .inventory
-                        .folders
-                        .values()
-                        .find(|f| f.info.type_default == crate::world::outfit::FT_CURRENT_OUTFIT && !f.library)
+                    let inv = &self.world.inventory;
+                    let version = inv
+                        .system_folder(crate::world::outfit::FT_CURRENT_OUTFIT)
+                        .and_then(|id| inv.folders.get(&id))
                         .map(|f| f.info.version + 1);
                     log::info!("demo IncrementCOFVersion: {version:?}");
                     let _ = self.world.apply(NetEvent::CofVersionIncremented(version));
@@ -9984,13 +9982,7 @@ impl App {
                 if let Err(reason) = profile.map(|_| ()).and(data.as_ref().map(|_| ()).map_err(Clone::clone)) {
                     self.build.ui.notecards.message = reason;
                 } else if let Ok(data) = data {
-                    let parent = self
-                        .world
-                        .inventory
-                        .folders
-                        .values()
-                        .find(|folder| !folder.library && folder.info.type_default == 7)
-                        .map_or(self.world.inventory.root, |folder| folder.info.id);
+                    let parent = self.world.inventory.system_folder(7).unwrap_or(self.world.inventory.root);
                     if !parent.is_nil() && self.build.ui.notecards.pending_save.is_none() {
                         let request = uuid::Uuid::new_v4();
                         self.build.ui.notecards.pending_save = Some(request);
