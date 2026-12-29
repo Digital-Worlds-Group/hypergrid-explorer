@@ -161,14 +161,16 @@ pub enum GodBar {
     Tinted([Color32; 11]),
 }
 
-/// How far the top bar's colour goes to green in god mode: enough to be
-/// seen at once, with the bar's `muted` text still at 4.5:1 on it.
-const GOD_TINT: f32 = 0.18;
+/// The god mode bar of a dark skin: Firestorm's MenuBarGodBgColor, the
+/// FrogGreen of skins/default/colors.xml (0.26 0.345 0.263). It takes the
+/// whole bar's place, as it does the menu bar's, rather than tinting it: a
+/// slight tint went unnoticed on the grid.
+const FROG_GREEN: Color32 = Color32::from_rgb(66, 88, 67);
 
-/// The green of god mode when the palette's `success` is not green:
-/// HyperGrid Explorer's is teal (#20BFA9). This is Aurora's `success`, the
-/// green its bar goes to, as Firestorm's god mode menu bar is green.
+/// A light skin's bar goes this far to Aurora's `success` green instead:
+/// FrogGreen would turn it dark.
 const GOD_GREEN: Color32 = Color32::from_rgb(0x4A, 0xDE, 0x80);
+const GOD_TINT_LIGHT: f32 = 0.45;
 
 /// The skin's violets and navy where they carry a meaning: a region's
 /// rating, a legend, a beacon, a role. The interface accent and background
@@ -208,12 +210,14 @@ impl Palette {
         }
         let mut p = *self;
         let usual = p.on_bar().map(|c| *c);
-        let green = if self.success.g() > self.success.r().max(self.success.b()) {
-            self.success
+        // a dark bar stands further from white than from black
+        let dark = crate::interface_colors::contrast(self.bar, Color32::from_rgb(255, 255, 255))
+            > crate::interface_colors::contrast(self.bar, Color32::from_rgb(0, 0, 0));
+        p.bar = if dark {
+            FROG_GREEN
         } else {
-            GOD_GREEN
+            self.bar.lerp_to_gamma(GOD_GREEN, GOD_TINT_LIGHT)
         };
-        p.bar = self.bar.lerp_to_gamma(green, GOD_TINT);
         let ground = p.bar;
         // what is written on it reads as well as before, up to the text's
         // minimum: the interface's own colours can leave no margin
@@ -530,6 +534,12 @@ mod tests {
             let bar = god.top_bar();
             assert!(bar.bar.g() > bar.bar.r().max(bar.bar.b()), "green: {:?}", bar.bar);
             assert!(bar.bar.g() >= usual.bar.g() + 30, "seen at once: {:?}", bar.bar);
+            let white = Color32::from_rgb(255, 255, 255);
+            if crate::interface_colors::contrast(usual.bar, white)
+                > crate::interface_colors::contrast(usual.bar, Color32::from_rgb(0, 0, 0))
+            {
+                assert_eq!(bar.bar, FROG_GREEN, "a dark bar takes Firestorm's god green whole");
+            }
             assert_eq!(bar.top_bar().bar, bar.bar, "tinted once");
             assert_eq!(bar.panel, usual.panel, "the windows keep their colour");
             assert_eq!(bar.window(), god, "its menus keep the windows' colours");
