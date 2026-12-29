@@ -13625,6 +13625,9 @@ impl App {
         if let Some(bakes) = self.local_bakes.take_sent() {
             self.world.show_local_bakes(bakes);
         }
+        if let Some(params) = self.local_bakes.take_sent_shape() {
+            self.world.show_local_shape(params);
+        }
         self.local_bakes.apply(&mut self.scene, &mut gfx.renderer);
         self.update_blender_live(&mut gfx.renderer);
         self.update_fit_clip();

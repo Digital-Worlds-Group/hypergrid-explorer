@@ -74,7 +74,8 @@
 //     Copyright (C) 2001-2026, Linden Research, Inc.
 //     originally LGPL 2.1 only
 //     with changes by Ansariel Hiller (FS:Ansariel, joined group
-//     invitations; Legacy Bake: bakes from the region unless server-baked),
+//     invitations; Legacy Bake: bakes from the region unless server-baked,
+//     own shape from what is worn on legacy bake regions),
 //     Cinder Roxley (FS:CR, offline IM conversations, script
 //     dialog flash, back SLURL), PanteraPolnocy (FS:PP, return notice off,
 //     online and chat sounds, experience notice sound; keyword alerts in
@@ -816,6 +817,11 @@ pub struct World {
     /// our appearance back after a change (OpenSim sends it to the others),
     /// so ours shows them as LLVOAvatarSelf shows its own composites.
     local_bakes: HashMap<usize, Uuid>,
+    /// The visual parameters our last local bake sent with those bakes
+    /// (local_bakes.rs), worked out from what we wear. Drawn for our own
+    /// avatar while the region sends legacy (version 0) appearances:
+    /// `local_shape_shown`.
+    local_shape: Option<Vec<u8>>,
     shape_preview_generation: u64,
     /// Other avatars' shapes gliding to a new appearance (shape_tween.rs).
     pub shape_tweens: shape_tween::ShapeTweens,
@@ -1449,6 +1455,7 @@ impl World {
             shape_preview: None,
             preview_bakes: HashMap::new(),
             local_bakes: HashMap::new(),
+            local_shape: None,
             shape_preview_generation: 0,
             shape_tweens: Default::default(),
             alerts: VecDeque::new(),
@@ -3426,10 +3433,13 @@ impl World {
             return Some(values);
         }
         let avatar = &self.appearance_of(avatar);
-        if *avatar == self.agent_id
-            && let Some(values) = &self.shape_preview
-        {
-            return Some(values);
+        if *avatar == self.agent_id {
+            if let Some(values) = &self.shape_preview {
+                return Some(values);
+            }
+            if let Some(values) = self.local_shape_shown() {
+                return Some(values);
+            }
         }
         if let Some(values) = self.shape_tweens.shown(avatar) {
             return Some(values);
@@ -3483,10 +3493,24 @@ impl World {
         }
     }
 
+    /// Our own shape as worn, without the editors' draft: the base the
+    /// shape, wearable and physics editors put their changes on. On a
+    /// region that sends legacy appearances it is the shape we sent
+    /// (`local_shape_shown`), so that a preview starts from what is drawn.
     pub fn server_visual_params(&self) -> &[u8] {
+        if let Some(values) = self.local_shape_shown() {
+            return values;
+        }
         self.appearances
             .get(&self.agent_id)
             .map_or(&[], |(a, _)| a.visual_params.as_slice())
+    }
+
+    /// The shape our last local bake sent, when it is the one to draw for
+    /// our own avatar (`own_shape_is_local`).
+    fn local_shape_shown(&self) -> Option<&[u8]> {
+        let received = self.appearances.get(&self.agent_id).map(|(a, _)| a);
+        self.local_shape.as_deref().filter(|sent| own_shape_is_local(sent, received))
     }
 
     pub fn server_appearance(&self) -> Option<&AvatarAppearance> {
@@ -3781,6 +3805,17 @@ impl World {
             self.local_bakes = bakes;
             let agent = self.agent_id;
             self.refresh_bakes(&agent);
+        }
+    }
+
+    /// The visual parameters our local bake just sent with its bakes: our
+    /// own avatar is drawn with them (`local_shape_shown`).
+    pub fn show_local_shape(&mut self, params: Vec<u8>) {
+        if self.local_shape.as_ref() != Some(&params) {
+            self.local_shape = Some(params);
+            // the own-only generation term: our avatar, the mirror and the
+            // mannequins are shaped again (`appearance_generation`)
+            self.shape_preview_generation = self.shape_preview_generation.wrapping_add(1);
         }
     }
 
@@ -4537,6 +4572,12 @@ impl World {
                     }
                 }
                 self.appearance_counter += 1;
+                if own && a.appearance_version > 0 {
+                    // A region that bakes for us: the shape it sends is the
+                    // one to draw, and the one a legacy bake sent on an
+                    // earlier region is old (`own_shape_is_local`).
+                    self.local_shape = None;
+                }
                 if own {
                     // (with the outfit restore lines: when our bakes came; the
                     // hover height is the one the region tells the other
@@ -8305,6 +8346,25 @@ fn appearance_verdict(a: &AvatarAppearance, own: bool, received: i32) -> Appeara
     AppearanceVerdict::Apply
 }
 
+/// Whether our own avatar is drawn from the visual parameters our local
+/// bake sent (`sent`) rather than from the region's last appearance for us
+/// (`received`). Firestorm's LLVOAvatar::processAvatarAppearance ([Legacy
+/// Bake], indra/newview/llvoavatar.cpp, originally LGPL 2.1) ignores every
+/// appearance for self with appearance version 0 after the first one: the
+/// own shape then comes from the worn wearables (LLWearable::writeToAvatar)
+/// and the own bakes from the uploaded composites (LLVOAvatarSelf::
+/// setNewBakedTexture), never from the simulator's echo, which OpenSim may
+/// send from an older stored appearance. HGE keeps the region's message
+/// (its COF version, worn list and the avatar cache read it) and only
+/// prefers what it sent, as `bake_texture` already prefers the bakes sent:
+/// the region's first appearance shows until our first bake goes out, as in
+/// Firestorm. A server-baked (version 1 or later) appearance keeps the
+/// region's shape. A send of one parameter or none says nothing, as
+/// `appearance_verdict` reads such a message.
+fn own_shape_is_local(sent: &[u8], received: Option<&AvatarAppearance>) -> bool {
+    sent.len() > 1 && received.is_none_or(|a| a.appearance_version == 0)
+}
+
 /// Where a bake comes from. After LLVOAvatar::getImageURL and
 /// getBakedTextureImage as Firestorm keeps them for OpenSim ([Legacy Bake],
 /// indra/newview/llvoavatar.cpp, originally LGPL 2.1): the appearance service
@@ -8505,6 +8565,62 @@ mod appearance_tests {
         assert_eq!(world.appearance_cof_version(&own), 4);
         send(&mut world, 5, 50, 253);
         assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(50));
+    }
+
+    #[test]
+    fn own_shape_is_the_one_sent_on_a_legacy_bake_region() {
+        let sent = [9; 253];
+        let legacy = AvatarAppearance {
+            appearance_version: 0,
+            ..appearance(5, 253)
+        };
+        // before the region's appearance, and over its legacy echoes
+        assert!(own_shape_is_local(&sent, None));
+        assert!(own_shape_is_local(&sent, Some(&legacy)));
+        // a region that bakes for us draws its own
+        assert!(!own_shape_is_local(&sent, Some(&appearance(5, 253))));
+        // nothing reliable sent
+        assert!(!own_shape_is_local(&[], Some(&legacy)));
+        assert!(!own_shape_is_local(&[9], None));
+    }
+
+    #[test]
+    fn world_draws_our_sent_shape_over_legacy_echoes() {
+        let mut world = World::new(Arc::new(AvatarLibrary::load()));
+        let own = world.agent_id;
+        let other = Uuid::from_u128(2);
+        // (COF versions rise: a server-baked one is never stale here)
+        let send = |world: &mut World, avatar: Uuid, version: u8, cof_version: i32, value: u8| {
+            world.apply(NetEvent::Appearance(AvatarAppearance {
+                avatar_id: avatar,
+                visual_params: vec![value; 253],
+                appearance_version: version,
+                ..appearance(cof_version, 253)
+            }));
+        };
+        send(&mut world, own, 0, 1, 10);
+        send(&mut world, other, 0, 1, 20);
+        // the region's first appearance shows until our bake goes out
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(10));
+        let before = world.appearance_generation(&own);
+        world.show_local_shape(vec![30; 253]);
+        assert!(world.appearance_generation(&own) > before, "our avatar is shaped again");
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(30));
+        assert_eq!(world.server_visual_params().first(), Some(&30), "the editors' base");
+        // a later legacy echo does not take it back; another avatar's is its own
+        send(&mut world, own, 0, 2, 40);
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(30));
+        assert_eq!(world.visual_params(&other).map(|v| v[0]), Some(20));
+        // the editor's draft still shows over it
+        world.preview_shape(Some(vec![50; 253]));
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(50));
+        assert_eq!(world.server_visual_params().first(), Some(&30));
+        world.preview_shape(None);
+        // a region that bakes for us: its shape, and the sent one is let go
+        send(&mut world, own, 1, 3, 60);
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(60));
+        send(&mut world, own, 0, 4, 70);
+        assert_eq!(world.visual_params(&own).map(|v| v[0]), Some(70));
     }
 }
 
