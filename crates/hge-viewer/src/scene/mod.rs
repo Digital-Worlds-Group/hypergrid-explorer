@@ -1460,6 +1460,12 @@ pub struct Scene {
     lod_hold: lod_hold::LodHold,
     /// The bakes drawn: the last good one while a new one loads.
     shown_bakes: shown_bakes::ShownBakes,
+    /// The morph masks of our own last local bakes, by bake texture, and of
+    /// the ones before them, which stay drawn until the new ones load
+    /// (morph.rs: the masked morphs).
+    morph_masks: [HashMap<Uuid, Arc<morph::MorphMask>>; 2],
+    /// Those of the wearable editor's preview bakes (`wearable_editor::preview`).
+    preview_morph_masks: HashMap<Uuid, Arc<morph::MorphMask>>,
     /// Hide loading avatars (shown as clouds) until they are complete.
     pub hide_loading: bool,
     /// Progress bars under the names of loading avatars.
@@ -2642,6 +2648,8 @@ impl Scene {
             lod_fade: Default::default(),
             lod_hold: lod_hold::LodHold::new(),
             shown_bakes: Default::default(),
+            morph_masks: Default::default(),
+            preview_morph_masks: HashMap::new(),
             hide_loading: true,
             loading_bars: true,
             attached_lights: true,
@@ -3064,20 +3072,45 @@ impl Scene {
         false
     }
 
+    /// The morph masks of our own new local bakes (`local_bakes.rs`), by
+    /// bake texture. The masks before them are kept until the next ones.
+    pub fn set_own_morph_masks(&mut self, masks: HashMap<Uuid, Arc<morph::MorphMask>>) {
+        let [current, previous] = &mut self.morph_masks;
+        *previous = std::mem::replace(current, masks);
+    }
+
+    /// The morph masks of the wearable editor's preview bakes, by preview
+    /// texture: all of them, the ones before go.
+    pub fn set_preview_morph_masks(&mut self, masks: HashMap<Uuid, Arc<morph::MorphMask>>) {
+        self.preview_morph_masks = masks;
+    }
+
+    /// The morph mask of a bake, if we know it: one of our own local bakes,
+    /// or of the wearable editor's previews.
+    fn morph_mask(&self, bake: Uuid) -> Option<(Uuid, Arc<morph::MorphMask>)> {
+        self.morph_masks
+            .iter()
+            .chain([&self.preview_morph_masks])
+            .find_map(|masks| masks.get(&bake))
+            .map(|mask| (bake, mask.clone()))
+    }
+
     /// The geometry of a system body part morphed by an avatar's shape
-    /// (`weights`: the effective weight of every visual parameter), built by
-    /// a job when no avatar had these weights yet. None when no morph
-    /// applies to the part.
-    fn avatar_morph(&mut self, part: u8, weights: &HashMap<i32, f32>) -> Option<GeomKey> {
+    /// (`weights`: the effective weight of every visual parameter; `mask`:
+    /// the morph mask of the part's bake, and that bake), built by a job
+    /// when no avatar had these weights yet. None when no morph applies to
+    /// the part.
+    fn avatar_morph(&mut self, part: u8, weights: &HashMap<i32, f32>, mask: Option<(Uuid, Arc<morph::MorphMask>)>) -> Option<GeomKey> {
         let lib = self.avatar_lib.clone();
-        let (w, hash) = morph::part_weights(lib.parts.get(part as usize)?, weights)?;
+        let (w, hash) = morph::part_weights(lib.parts.get(part as usize)?, weights, mask.as_ref().map(|(bake, _)| *bake))?;
         let key = GeomKey::AvatarMorph { part, weights: hash };
         if !self.geoms.contains_key(&key) {
             let pool = self.staging.clone();
+            let mask = mask.map(|(_, mask)| mask);
             self.jobs.spawn_or(
                 move || match lib.parts.get(part as usize) {
                     Some(p) => {
-                        let (face, min, max) = morph::morphed(p, &w);
+                        let (face, min, max) = morph::morphed_with(p, &w, mask.as_deref());
                         JobResult::geometry(key, (vec![Some(face)], min, max), (1.0, 0.0), pool.as_deref())
                     }
                     None => JobResult::GeometryFailed { key, build: 0 },
@@ -6528,9 +6561,11 @@ impl Scene {
                 // (a hidden part is not morphed: most avatars hide the whole
                 // system body under a mesh one)
                 let mut key = GeomKey::AvatarPart(pi as u8);
+                // the masked morphs follow the mask of the bake drawn
+                let mask = tex.and_then(|t| self.morph_mask(t));
                 let morphed = (!hidden).then(|| {
                     let w = weights.get_or_insert_with(|| self.body_part_weights(world, o.full_id));
-                    self.avatar_morph(pi as u8, w)
+                    self.avatar_morph(pi as u8, w, mask)
                 });
                 if let Some(morphed) = morphed.flatten() {
                     self.geom_ref(morphed);

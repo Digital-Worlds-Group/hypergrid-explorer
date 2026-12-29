@@ -4,6 +4,9 @@
 //   newview/llvoavatarself.h
 //     Copyright (C) 2010-2011, Linden Research, Inc.
 //     originally LGPL 2.1 only
+//   llappearance/lltexlayer.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -13,11 +16,15 @@
 //! Cancellable, bounded self-bake preview. The frame thread only requests
 //! missing worn assets, shares immutable image sources, and records staged
 //! GPU copies. A complete generation is published together, then retired.
+//! Its morph masks go with it, so that the masked morphs follow the edit
+//! as Firestorm's do (LLTexLayer::renderMorphMasks applies them at each
+//! render of the layer set; `scene::morph`).
 use super::{Draft, bake};
 use crate::{
     scene::{
         Scene,
         avatar::{IMG_DEFAULT_AVATAR, IMG_INVISIBLE},
+        morph::MorphMask,
         textures::BakeSource,
     },
     world::World,
@@ -43,6 +50,8 @@ struct Upload {
     id: Uuid,
     texture: crate::imports::local::Texture,
     hint: Arc<hge_render::preview::Image>,
+    /// For a bake that shapes the body (`bake::Region::has_morph_mask`).
+    morph_mask: Option<Arc<MorphMask>>,
 }
 enum Reply {
     Texture(Upload),
@@ -78,6 +87,10 @@ pub struct Preview {
     completed: bool,
     built: Option<u64>,
     pub error: bool,
+    /// The morph masks of the textures prepared and published, and whether
+    /// the scene has yet to hear of a change.
+    morph_masks: HashMap<Uuid, Arc<MorphMask>>,
+    morph_masks_changed: bool,
 }
 impl Preview {
     #[cfg(test)]
@@ -101,6 +114,21 @@ impl Preview {
         self.invalidate();
         self.retired.clear();
         self.published.clear();
+        self.forget_morph_masks();
+    }
+
+    /// The textures it made are no longer shown: nor are their masks.
+    fn forget_morph_masks(&mut self) {
+        self.morph_masks_changed |= !self.morph_masks.is_empty();
+        self.morph_masks.clear();
+    }
+
+    /// Only the masks of the textures prepared or published are kept.
+    fn keep_shown_morph_masks(&mut self) {
+        let kept: HashSet<Uuid> = self.published.values().chain(self.prepared.values()).map(|(id, _)| *id).collect();
+        let before = self.morph_masks.len();
+        self.morph_masks.retain(|id, _| kept.contains(id));
+        self.morph_masks_changed |= self.morph_masks.len() != before;
     }
 
     pub fn cancel(&mut self, world: &mut World) {
@@ -120,6 +148,7 @@ impl Preview {
         self.sources.clear();
         self.requested.clear();
         self.failed.clear();
+        self.forget_morph_masks();
         world.preview_bakes(HashMap::new());
     }
     pub fn loaded(&mut self, item: Uuid, asset: Uuid, result: &Result<Vec<u8>, String>) {
@@ -364,6 +393,7 @@ impl Preview {
                 false
             });
             world.preview_bakes(self.published.iter().map(|(te, (id, _))| (*te, *id)).collect());
+            self.keep_shown_morph_masks();
         }
         for id in self.held.difference(&self.wanted) {
             scene.textures.release(id);
@@ -441,6 +471,10 @@ impl Preview {
                     .textures
                     .register_local_image(upload.id, slot, upload.texture.alpha, upload.texture.has_alpha);
                 scene.textures.set_local_pixels(upload.id, upload.hint);
+                if let Some(mask) = upload.morph_mask {
+                    self.morph_masks.insert(upload.id, mask);
+                    self.morph_masks_changed = true;
+                }
                 self.prepared.insert(upload.te, (upload.id, slot));
             } else {
                 renderer.free_texture(slot);
@@ -456,6 +490,10 @@ impl Preview {
             self.retired.extend(self.published.drain().map(|(_, value)| value));
             self.published = std::mem::take(&mut self.prepared);
             self.completed = false;
+            self.keep_shown_morph_masks();
+        }
+        if std::mem::take(&mut self.morph_masks_changed) {
+            scene.set_preview_morph_masks(self.morph_masks.clone());
         }
         if !self.waiting.is_empty()
             && let Some(ctx) = ctx
@@ -522,7 +560,13 @@ fn prepare(
         // At 1024 on a card with little memory (`max_region_bytes`): a
         // quarter of the memory and of the work.
         let size = region.size.min(if pool.max_region_bytes() < 24 << 20 { 1024 } else { 2048 });
-        let rgba = bake::compose_baked(defs, region, size, &worn, &global, &images)?.rgba;
+        let baked = bake::compose_baked(defs, region, size, &worn, &global, &images)?;
+        let morph_mask = region
+            .has_morph_mask()
+            .then(|| MorphMask::new(size, size, baked.morph_mask))
+            .flatten()
+            .map(Arc::new);
+        let rgba = baked.rgba;
         let alpha = crate::scene::jobs::classify_alpha(&rgba);
         let mips = hge_render::build_mips(size, size, rgba, 12);
         let refs: Vec<_> = mips.iter().map(|(w, h, data)| (*w, *h, data.as_slice())).collect();
@@ -551,6 +595,7 @@ fn prepare(
                 te: region.te,
                 id,
                 hint,
+                morph_mask,
                 texture: crate::imports::local::Texture {
                     id,
                     texels: crate::imports::local::Texels::Staged(staged),

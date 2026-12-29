@@ -185,6 +185,13 @@ pub struct Region {
     clear_alpha: bool,
     layers: Vec<Layer>,
 }
+impl Region {
+    /// A layer of this bake shapes morphs of the body (`<morph_masks>`):
+    /// its morph mask means something to the avatar's own body.
+    pub fn has_morph_mask(&self) -> bool {
+        self.layers.iter().any(|layer| layer.morph)
+    }
+}
 struct Layer {
     local: Option<(u32, u8)>,
     /// The layer's own image (`<texture tga_file>`), read as Firestorm
@@ -907,12 +914,7 @@ mod tests {
     #[test]
     fn the_morph_mask_is_the_alpha_of_the_top_shirt() {
         let defs = definitions().expect("definitions");
-        let morphs: Vec<usize> = defs
-            .regions
-            .iter()
-            .filter(|r| r.layers.iter().any(|layer| layer.morph))
-            .map(|r| r.te)
-            .collect();
+        let morphs: Vec<usize> = defs.regions.iter().filter(|r| r.has_morph_mask()).map(|r| r.te).collect();
         assert_eq!(morphs, [8, 9, 10]);
         let upper = defs.regions.iter().find(|region| region.te == 9).expect("upper region");
         let bare = compose_baked(defs, upper, 32, &[], &HashMap::new(), &HashMap::new()).expect("bare");

@@ -906,7 +906,7 @@ fn mesh_limb_min(
 fn system_foot_min(lib: &AvatarLibrary, values: &[u8], matrices: &[Mat4]) -> Option<f32> {
     let part = lib.parts.iter().find(|part| part.name == "lower")?;
     let weights = lib.shape_params.effective_weights(values);
-    let weights = super::morph::part_weights(part, &weights).map_or_else(|| vec![0.0; part.morphs.len()], |(weights, _)| weights);
+    let weights = super::morph::part_weights(part, &weights, None).map_or_else(|| vec![0.0; part.morphs.len()], |(weights, _)| weights);
     let (geometry, ..) = super::morph::morphed(part, &weights);
     let skin = geometry.skin.as_ref()?;
     let transforms: Vec<_> = matrices

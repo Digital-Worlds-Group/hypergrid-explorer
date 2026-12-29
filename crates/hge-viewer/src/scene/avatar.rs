@@ -441,6 +441,7 @@ impl AvatarLibrary {
         let load =
             |f: &str| -> Option<LlmMesh> { Self::file(f).and_then(|d| hge_assets::parse_llm(d).map_err(|e| log::warn!("{f}: {e}")).ok()) };
         let morph_params = lad.map(super::morph::mesh_params).unwrap_or_default();
+        let morph_masks = lad.map(super::morph::morph_masks).unwrap_or_default();
         // UVs stay in GL convention: the object shader flips V.
         for (file, name, te) in [
             ("avatar_head.llm", "head", 8usize),
@@ -457,7 +458,7 @@ impl AvatarLibrary {
                     part.skin = llm_skin(&m, &list, None);
                 }
                 if let Some(params) = morph_params.get(file) {
-                    part.morphs = super::morph::targets(&m, params);
+                    part.morphs = super::morph::targets(&m, params, &morph_masks);
                 }
                 parts.push(part);
             }

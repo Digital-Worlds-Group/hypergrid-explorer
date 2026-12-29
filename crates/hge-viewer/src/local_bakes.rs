@@ -3,7 +3,7 @@
 //   llcommon/indra_constants.h, newview/llagent.cpp, newview/llagent.h,
 //   newview/llagentwearables.cpp, newview/llagentwearables.h,
 //   newview/llappearancemgr.cpp, newview/llappearancemgr.h,
-//   llappearance/lltexlayerparams.cpp,
+//   llappearance/lltexlayer.cpp, llappearance/lltexlayerparams.cpp,
 //   llimage/llimagej2c.cpp, llimage/llimagej2c.h,
 //   newview/llviewertexlayer.cpp, newview/llvoavatarself.cpp,
 //   newview/llvoavatarself.h
@@ -41,6 +41,7 @@
 
 use crate::scene::Scene;
 use crate::scene::avatar::{IMG_DEFAULT_AVATAR, IMG_INVISIBLE};
+use crate::scene::morph::MorphMask;
 use crate::wearable_editor::bake;
 use crate::world::World;
 use hge_assets::wearable::Wearable;
@@ -88,6 +89,11 @@ enum Reply {
     Bake {
         te: usize,
         j2c: Option<Vec<u8>>,
+    },
+    /// The morph mask of a bake that shapes the body, before its `Bake`.
+    MorphMask {
+        te: usize,
+        mask: Arc<MorphMask>,
     },
     /// All bakes sent; the visual parameters and the avatar's size.
     Done {
@@ -142,6 +148,10 @@ pub struct LocalBakes {
     upload_failed: bool,
     /// Bakes sent, for our own avatar to show (`take_sent`).
     sent: Option<HashMap<usize, Uuid>>,
+    /// The morph masks of this outfit's composed bakes, by face, and those
+    /// of the bakes sent, by bake texture (`take_morph_masks`).
+    morph_masks: HashMap<usize, Arc<MorphMask>>,
+    sent_morph_masks: Option<HashMap<Uuid, Arc<MorphMask>>>,
     /// The last rebake asked for, and whether bakes went out since: a region
     /// that keeps asking gets one rebake per bake sent, 30 s apart at most.
     last_rebake: Option<Instant>,
@@ -297,6 +307,7 @@ impl LocalBakes {
         self.dispatched = None;
         self.uploads.clear();
         self.baked.clear();
+        self.morph_masks.clear();
         self.expected.clear();
         self.wanted.clear();
         self.dirty = None;
@@ -394,7 +405,15 @@ impl LocalBakes {
             match receipt.try_recv() {
                 Ok(Dispatch::Sent) => {
                     log::info!("local bake: appearance sent with {} bakes", self.baked.len());
-                    self.sent = Some(std::mem::take(&mut self.baked));
+                    let baked = std::mem::take(&mut self.baked);
+                    // a bake the region kept was not composed: no mask
+                    self.sent_morph_masks = Some(
+                        baked
+                            .iter()
+                            .filter_map(|(te, id)| self.morph_masks.get(te).map(|mask| (*id, mask.clone())))
+                            .collect(),
+                    );
+                    self.sent = Some(baked);
                     self.sent_inputs = Some(self.inputs.clone());
                     self.rebake_pending = false;
                     self.destination = None;
@@ -597,6 +616,9 @@ impl LocalBakes {
                 Ok(Reply::Bake { te, j2c: None }) => {
                     self.baked.insert(te, IMG_INVISIBLE);
                 }
+                Ok(Reply::MorphMask { te, mask }) => {
+                    self.morph_masks.insert(te, mask);
+                }
                 Ok(Reply::Done { params, height }) => self.finished = Some((params, height)),
                 Ok(Reply::Failed(reason)) => {
                     log::warn!("local bake: {reason}");
@@ -670,6 +692,12 @@ impl LocalBakes {
     /// The bakes just sent, once: our own avatar shows them.
     pub fn take_sent(&mut self) -> Option<HashMap<usize, Uuid>> {
         self.sent.take()
+    }
+
+    /// The morph masks of the bakes just sent, by bake texture, once: our
+    /// own avatar's masked morphs follow them (`scene::morph`).
+    pub fn take_morph_masks(&mut self) -> Option<HashMap<Uuid, Arc<MorphMask>>> {
+        self.sent_morph_masks.take()
     }
 
     /// Hold the textures the job reads, as the self preview does.
@@ -753,6 +781,20 @@ fn compose_all(
             let pixels = with_morph_mask(&baked.rgba, &baked.morph_mask);
             Some(hge_assets::j2k::encode_texture_j2k(region.size, region.size, BAKE_CHANNELS, &pixels, false).map_err(|e| e.to_string())?)
         };
+        // our own masked morphs follow it (LLTexLayer::renderMorphMasks,
+        // applyMorphMask)
+        if j2c.is_some()
+            && region.has_morph_mask()
+            && let Some(mask) = MorphMask::new(region.size, region.size, baked.morph_mask)
+            && tx
+                .send(Reply::MorphMask {
+                    te: region.te,
+                    mask: Arc::new(mask),
+                })
+                .is_err()
+        {
+            return Ok(());
+        }
         if tx.send(Reply::Bake { te: region.te, j2c }).is_err() {
             return Ok(());
         }
