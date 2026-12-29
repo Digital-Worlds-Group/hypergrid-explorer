@@ -1,7 +1,11 @@
 // Original copyright notices of the code this file ports or follows, from the
 // Second Life viewer and Firestorm sources (indra/):
-//   llappearance/lltexlayer.h, llimage/llimagetga.cpp, llimage/llimagetga.h
+//   llappearance/lltexlayer.cpp, llappearance/lltexlayer.h,
+//   llimage/llimagetga.cpp, llimage/llimagetga.h, llrender/llimagegl.cpp
 //     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/app_settings/shaders/class1/interface/alphamaskF.glsl
+//     Copyright (C) 2007, Linden Research, Inc.
 //     originally LGPL 2.1 only
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
@@ -99,6 +103,46 @@ fn byte(value: f32) -> u8 {
     (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
+/// How a one-channel TGA reads, by what uses it. Firestorm hands it to
+/// OpenGL as alpha for an alpha parameter (LLTexLayerParamAlpha::render,
+/// `GL_ALPHA8`), widens a layer's `file_is_mask` image to RGBA with black
+/// colour (LLTexLayerStaticImageList::getTexture, copyUnscaledAlphaMask with
+/// LLColor4U::black), and reads any other one as luminance, opaque
+/// (LLImageGL::setManualImage swizzles `GL_LUMINANCE` to L, L, L, 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Gray {
+    Alpha,
+    Mask,
+    Luminance,
+}
+
+fn gray_pixel(value: u8, gray: Gray) -> [u8; 4] {
+    match gray {
+        Gray::Alpha => [255, 255, 255, value],
+        Gray::Mask => [0, 0, 0, value],
+        Gray::Luminance => [value, value, value, 255],
+    }
+}
+
+/// One of the bundled TGAs as RGBA; an image of three or four channels
+/// reads the same whatever uses it.
+fn tga(file: &str, gray: Gray) -> Result<Arc<Image>, String> {
+    let bytes = masks::file(file).ok_or_else(|| format!("missing avatar mask {file}"))?;
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Tga).map_err(|e| e.to_string())?;
+    let size = [image.width(), image.height()];
+    let rgba: Vec<u8> = if image.color().channel_count() == 1 {
+        image
+            .to_luma8()
+            .into_raw()
+            .into_iter()
+            .flat_map(|value| gray_pixel(value, gray))
+            .collect()
+    } else {
+        image.into_rgba8().into_raw()
+    };
+    Ok(Arc::new(Image { size, rgba: rgba.into() }))
+}
+
 pub struct Definitions {
     pub regions: Vec<Region>,
     globals: HashMap<String, Vec<ColorParam>>,
@@ -113,7 +157,11 @@ pub struct Region {
 }
 struct Layer {
     local: Option<(u32, u8)>,
-    image: Option<String>,
+    /// The layer's own image (`<texture tga_file>`), read as Firestorm
+    /// reads it for this layer ([`Gray`]).
+    image: Option<Arc<Image>>,
+    /// `file_is_mask`: the image's alpha also shapes the layer's alpha
+    /// (LLTexLayer::renderMorphMasks).
     mask: bool,
     alpha_only: bool,
     visibility: bool,
@@ -170,24 +218,19 @@ impl Definitions {
             {
                 out.owners.entry(id).or_insert(kind as u8);
             }
-            if let Some(file) = e.attr("tga_file")
+            if e.name == "param_alpha"
+                && let Some(file) = e.attr("tga_file")
                 && !out.images.contains_key(file)
             {
-                let bytes = masks::file(file).ok_or_else(|| format!("missing avatar mask {file}"))?;
-                let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Tga).map_err(|e| e.to_string())?;
-                let size = [image.width(), image.height()];
-                let rgba = if image.color().channel_count() == 1 {
-                    image.to_luma8().into_raw().into_iter().flat_map(|a| [255, 255, 255, a]).collect()
-                } else {
-                    image.into_rgba8().into_raw()
-                };
-                out.images.insert(file.into(), Arc::new(Image { size, rgba: rgba.into() }));
+                out.images.insert(file.into(), tga(file, Gray::Alpha)?);
             }
             pending.extend(e.elements());
         }
         for e in root.elements().filter(|e| e.name == "global_color") {
             out.globals.insert(e.attr("name").unwrap_or_default().into(), colors(e));
         }
+        // a layer's image decoded once for each way it is read
+        let mut layer_images: HashMap<(String, Gray), Arc<Image>> = HashMap::new();
         for set in root.elements().filter(|e| e.name == "layer_set") {
             let te = match set.attr("body_region").unwrap_or_default() {
                 "head" => 8,
@@ -227,8 +270,17 @@ impl Definitions {
                 };
                 for texture in e.elements().filter(|e| e.name == "texture") {
                     if let Some(file) = texture.attr("tga_file") {
-                        layer.image = Some(file.into());
                         layer.mask = flag(texture, "file_is_mask");
+                        let gray = if layer.mask { Gray::Mask } else { Gray::Luminance };
+                        let image = match layer_images.get(&(file.to_owned(), gray)) {
+                            Some(image) => image.clone(),
+                            None => {
+                                let image = tga(file, gray)?;
+                                layer_images.insert((file.to_owned(), gray), image.clone());
+                                image
+                            }
+                        };
+                        layer.image = Some(image);
                     }
                     if let Some(name) = texture.attr("local_texture") {
                         layer.local = TEXTURES.iter().find(|(_, n, _)| *n == name).map(|(slot, _, kind)| (*slot, *kind));
@@ -377,8 +429,12 @@ pub fn compose(
             let tex = if let Some(id) = local {
                 Some(images.get(&id).ok_or_else(|| format!("preview texture unavailable: {id}"))?)
             } else {
-                layer.image.as_ref().and_then(|name| defs.images.get(name))
+                layer.image.as_ref()
             };
+            // renderMorphMasks multiplies in a local texture's alpha, and a
+            // static image's only when it is a mask: any other image is
+            // opaque luminance there ([`Gray`]).
+            let shapes_alpha = layer.local.is_some() || layer.mask;
             let global_color = layer
                 .global
                 .as_ref()
@@ -424,17 +480,16 @@ pub fn compose(
                             });
                             alpha = if *multiply { alpha * mask } else { (alpha + mask).min(1.0) };
                         }
-                        alpha *= source[3] * tint[3];
+                        let covered = if shapes_alpha { source[3] } else { 1.0 };
+                        alpha *= covered * tint[3];
                         pixel[3] = byte(alpha);
                     }
                     if !color_source {
                         continue;
                     }
-                    let rgba = if layer.mask {
-                        [tint[0], tint[1], tint[2], source[3] * tint[3]]
-                    } else {
-                        std::array::from_fn(|c| source[c] * tint[c])
-                    };
+                    // vertex colour times texture (alphamaskF.glsl): a
+                    // mask's black colour stays black
+                    let rgba: [f32; 4] = std::array::from_fn(|c| source[c] * tint[c]);
                     if layer.replace {
                         for c in 0..4 {
                             pixel[c] = byte(rgba[c]);
@@ -464,7 +519,7 @@ pub fn compose(
                     masks.push(images.get(id).ok_or_else(|| format!("preview alpha unavailable: {id}"))?.clone());
                 }
             }
-        } else if let Some(image) = layer.image.as_ref().and_then(|name| defs.images.get(name)) {
+        } else if let Some(image) = &layer.image {
             masks.push(image.clone());
         }
         for image in masks {
@@ -656,5 +711,102 @@ mod tests {
         )
         .expect("invisible alpha");
         assert!(pixels.iter().all(|value| *value == 0));
+    }
+
+    /// LLTexLayerStaticImageList::getTexture and LLImageGL::setManualImage:
+    /// a one-channel mask is black with its alpha, any other one-channel
+    /// image opaque luminance; an alpha parameter's image is alpha.
+    #[test]
+    fn one_channel_images_read_as_firestorm_reads_them() {
+        assert_eq!(gray_pixel(77, Gray::Mask), [0, 0, 0, 77]);
+        assert_eq!(gray_pixel(77, Gray::Luminance), [77, 77, 77, 255]);
+        assert_eq!(gray_pixel(77, Gray::Alpha), [255, 255, 255, 77]);
+        let defs = definitions().expect("definitions");
+        let head = defs.regions.iter().find(|region| region.te == 8).expect("head region");
+        let (mut masks, mut luminance) = (0, 0);
+        for layer in &head.layers {
+            let Some(image) = &layer.image else {
+                continue;
+            };
+            let pixels = image.rgba.as_chunks::<4>().0;
+            if layer.mask {
+                // lips, rosy complexion, shading and highlights
+                masks += 1;
+                assert!(pixels.iter().all(|p| p[..3] == [0, 0, 0]));
+            } else if pixels.iter().all(|p| p[0] == p[1] && p[1] == p[2]) {
+                // the skin grain, the eyebrows and the facial hair
+                luminance += 1;
+                assert!(pixels.iter().all(|p| p[3] == 255));
+            }
+        }
+        assert!(masks >= 4 && luminance >= 3, "{masks} masks, {luminance} grey images");
+        // the alpha parameters' images keep their values in alpha
+        let sideburns = &defs.images["facehair_sideburns_alpha.tga"];
+        assert!(sideburns.rgba.as_chunks::<4>().0.iter().any(|p| p[3] != 255));
+    }
+
+    /// The mask layers draw their colour times a black image, as the
+    /// vertex colour times the texture of alphamaskF.glsl: they darken by
+    /// their colour's alpha and the mask, whatever their colour.
+    #[test]
+    fn a_mask_layer_draws_black_by_its_alpha() {
+        let defs = definitions().expect("definitions");
+        let head = defs.regions.iter().find(|region| region.te == 8).expect("head region");
+        let lips = head
+            .layers
+            .iter()
+            .position(|layer| layer.mask && layer.colors.iter().any(|p| p.id == 117))
+            .expect("lips layer");
+        let mut region = Region {
+            te: 8,
+            size: 64,
+            clear_alpha: true,
+            layers: vec![Layer {
+                local: None,
+                image: Some(solid([255, 255, 255, 255])),
+                mask: false,
+                alpha_only: false,
+                visibility: false,
+                replace: false,
+                global: None,
+                fixed: None,
+                colors: Vec::new(),
+                alphas: Vec::new(),
+            }],
+        };
+        let white = compose(defs, &region, 64, &[], &HashMap::new(), &HashMap::new()).expect("white");
+        assert!(white.iter().all(|value| *value == 255));
+        let lips = &head.layers[lips];
+        region.layers.push(Layer {
+            local: None,
+            image: lips.image.clone(),
+            mask: true,
+            alpha_only: false,
+            visibility: false,
+            replace: false,
+            global: None,
+            fixed: None,
+            colors: colors_of(lips),
+            alphas: Vec::new(),
+        });
+        // Lip Pinkness at its most: 220, 115, 115 at half alpha
+        let pixels = compose(defs, &region, 64, &[], &HashMap::from([(117, 1.0)]), &HashMap::new()).expect("lips");
+        let pixels = pixels.as_chunks::<4>().0;
+        // where the mask is, the white goes towards black, never towards pink
+        assert!(pixels.iter().any(|p| p[0] < 200));
+        assert!(pixels.iter().all(|p| p[0] == p[1] && p[1] == p[2]), "no colour of the lips");
+    }
+
+    fn colors_of(layer: &Layer) -> Vec<ColorParam> {
+        layer
+            .colors
+            .iter()
+            .map(|p| ColorParam {
+                id: p.id,
+                default: p.default,
+                operation: p.operation.clone(),
+                values: p.values.clone(),
+            })
+            .collect()
     }
 }
