@@ -3957,7 +3957,10 @@ No real L$ and no connection to a grid.
   `llMapDestination` (ScriptTeleportRequest): the world map opens centred on
   a tracked spot of the plaza region, at 118 m; nothing teleports until the
   map's Teleport button. `tp-door-ready` stops before the click.
-- `buy-confirm`, `pay-confirm`: confirm the simulated transaction.
+- `buy-confirm`, `pay-confirm`: confirm the simulated transaction. A
+  purchase is delivered as OpenSim's BuySellModule does (a new item in
+  Objects, a new folder for the contents, the original's new owner), and its
+  "Purchase complete" card shows under the bell with Show in inventory.
 - `pay-menu`, `pay-linked-menu` (#997): open Pay through the context-menu
   action on a Touch object, or its linked child (only the root takes money).
   The normal click action stays Touch; suggested amounts must still load.

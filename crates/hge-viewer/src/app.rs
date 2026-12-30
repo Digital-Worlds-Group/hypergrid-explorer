@@ -3609,6 +3609,13 @@ impl App {
                     amount = format!("{}", amount)
                 ));
             }
+            // BuySellModule::BuyObject delivers what was bought (purchases.rs)
+            if matches!(cmd, NetCommand::BuyObject { .. })
+                && let Some(ev) = self.world.demo_purchase_delivery()
+                && let Some(e) = self.world.apply(ev)
+            {
+                self.on_app_event(e);
+            }
             // the simulator's MoneyBalanceReply names a gift (the money
             // tracker, the card in the payee's conversation)
             if let NetCommand::PayResident {
@@ -5361,6 +5368,9 @@ impl App {
                 self.world.on_hud_properties(&props);
                 self.scene.particles.on_properties(&props);
                 self.interactions.on_properties(&props);
+                for p in props.iter() {
+                    self.world.purchase_owner(p.object_id, p.owner_id);
+                }
                 self.object_profile.on_properties(&props);
                 // before the Area Search filter, which can drop the answer
                 self.ik_editor.update_poser_subject_names(&props);
@@ -7932,6 +7942,22 @@ impl App {
         }
     }
 
+    /// The Buy or Pay window's confirmation: a purchase sent waits for its
+    /// delivery (purchases.rs), named as the window showed it.
+    fn confirm_object(&mut self, amount: Option<i32>) -> Option<NetCommand> {
+        // read before the window closes
+        let bought = self
+            .interactions
+            .dialog
+            .as_ref()
+            .and_then(|d| Some((d.target.root, d.props.as_ref()?.name.clone())));
+        let cmd = self.interactions.confirm(&self.world, amount)?;
+        if let (NetCommand::BuyObject { sale_type, folder, .. }, Some((object, name))) = (&cmd, bought) {
+            self.world.purchase_sent(object, &name, *sale_type, *folder, Instant::now());
+        }
+        Some(cmd)
+    }
+
     /// A Marketplace delivery's "Show in inventory" (#752): the card is
     /// read, the delivery selected in the inventory.
     fn show_delivery(&mut self, id: u64, object: uuid::Uuid) {
@@ -10289,9 +10315,7 @@ impl App {
         }
         if mode.ends_with("-confirm")
             && self.frame_count == 320
-            && let Some(cmd) = self
-                .interactions
-                .confirm(&self.world, (id == 972 || mode.starts_with("pay-linked-menu")).then_some(10))
+            && let Some(cmd) = self.confirm_object((id == 972 || mode.starts_with("pay-linked-menu")).then_some(10))
         {
             match &cmd {
                 NetCommand::PayObject { object, .. } => log::info!(
@@ -13538,6 +13562,8 @@ impl App {
                 self.inventory_ui.show_original(&self.world.inventory, id);
                 ui::widgets::open_floater(&self.egui_ctx, "inventory", &mut self.panels.inventory);
             }
+            // a purchase nothing came of warns (purchases.rs)
+            self.world.purchase_tick(Instant::now());
             self.contents_copy_tick(Instant::now());
             self.welcome_wear_tick(Instant::now());
             for change in self.world.take_inventory_edits() {
@@ -19844,7 +19870,7 @@ impl App {
             self.on_ctx_action(act);
         }
         if let Some(amount) = a.object_confirm {
-            if let Some(cmd) = self.interactions.confirm(&self.world, amount) {
+            if let Some(cmd) = self.confirm_object(amount) {
                 self.send(cmd);
             } else if let Some(missing) = self.interactions.take_shortfall() {
                 // give_money: LLFloaterBuyCurrency::buyCurrency for the missing L$

@@ -244,6 +244,7 @@ pub mod pointat;
 pub mod portals;
 pub mod poser_consent;
 pub mod profiles;
+pub mod purchases;
 pub mod radar;
 pub mod received_items;
 pub mod recent;
@@ -1112,6 +1113,8 @@ pub struct World {
     pub teleport_invites: teleport_invites::TeleportInvites,
     /// Residents' inventory offers, as cards in their conversations.
     pub inventory_offers: inventory_offers::InventoryOffers,
+    /// Purchases made with Buy, waiting for their delivery (`purchases.rs`).
+    pub purchases: purchases::Purchases,
     /// Scripts' link offers in the notification centre, whose owner's name
     /// may still be on its way (`link_offers.rs`).
     link_offers: Vec<link_offers::LinkOffer>,
@@ -1587,6 +1590,7 @@ impl World {
             notifications: notifications::Notifications::default(),
             teleport_invites: teleport_invites::TeleportInvites::default(),
             inventory_offers: inventory_offers::InventoryOffers::default(),
+            purchases: purchases::Purchases::default(),
             link_offers: Vec::new(),
             payments: payments::Payments::default(),
             maturity: maturity::MaturityPreference::default(),
@@ -4730,6 +4734,8 @@ impl World {
             }
             NetEvent::Alert { message } => {
                 self.map.on_alert(&message);
+                // a purchase refused or failed: the alert says why
+                self.purchase_alerted();
                 let restart = message.to_lowercase().contains("restart");
                 self.ui_sounds.push(if restart { UiSound::Restart } else { UiSound::Alert });
                 self.system_message(message.clone());
@@ -5755,6 +5761,7 @@ impl World {
             }
             NetEvent::InventoryUpdated { folders, items, bulk } => {
                 self.reveal_added(&folders, &items);
+                self.purchase_delivered(&folders, &items);
                 if bulk {
                     self.inventory.bulk_updated(folders, items);
                 } else {

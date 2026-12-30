@@ -15499,6 +15499,12 @@ received-delivery-several = { $count ->
    *[other] { $count } Marketplace deliveries
     }
 received-delivery-demo = Example Marketplace purchase
+purchase-notice-title = Purchase complete
+purchase-notice-item = { $name } is in { $folder }.
+purchase-notice-contents = The contents of { $name } are in the new folder { $folder }.
+purchase-notice-original = You now own { $name }, where it stands in-world.
+purchase-notice-missing-title = Purchase not received
+purchase-notice-missing = Nothing has arrived from { $name } yet. The seller’s object or the grid may have failed: check your inventory before you buy again.
 received-marketplace-folder = MarketPlace
 received-inbox-destination-blocked = Use a regular inventory folder for this operation. To paste into Received items, copy an item and select a purchase folder inside it.
 received-inbox-copy-only = Copy one item with Copy permission to paste it into this purchase folder.
