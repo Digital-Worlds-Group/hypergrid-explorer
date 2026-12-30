@@ -2652,13 +2652,8 @@ impl BuildTool {
     }
 
     fn folder_of_type(world: &World, t: i32) -> Uuid {
-        world
-            .inventory
-            .folders
-            .values()
-            .find(|f| !f.library && f.info.type_default == t)
-            .map(|f| f.info.id)
-            .unwrap_or_default()
+        // findCategoryUUIDForType: the root's own folder, not My Suitcase's
+        world.inventory.system_folder(t).unwrap_or_default()
     }
 
     /// The root "Save back to object contents" sends, and the object it was
