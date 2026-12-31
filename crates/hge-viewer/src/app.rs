@@ -617,6 +617,17 @@ pub(crate) const fn logo_png() -> &'static [u8] {
     LOGO_PNG
 }
 
+/// The same logo cut out of its background (alpha), for the logo drawn in
+/// the 3D scene while a region loads: its alpha mask needs transparent holes
+/// and corners, which the approved logo, drawn on its own background, lacks.
+static LOGO_CUTOUT_PNG: &[u8] = include_bytes!("../../../assets/branding/hypergrid-explorer-logo-cutout.png");
+
+/// The cut-out logo of the 3D loading scene, from its one copy above.
+#[inline(never)]
+pub(crate) const fn loading_logo_png() -> &'static [u8] {
+    LOGO_CUTOUT_PNG
+}
+
 /// HyperGrid Explorer's approved square application icon (256 px derivative
 /// of the approved master): the window and the system notifications.
 pub(crate) const ICON_PNG: &[u8] = include_bytes!("../../../assets/branding/hypergrid-explorer-icon-256.png");
@@ -2488,7 +2499,14 @@ impl App {
                         ui: ci,
                         icon: Some((icon.into_raw(), w, h)),
                     });
-                    crate::scene::loading_logo::prepare(ui_img);
+                    // The 3D scene's logo is the cut-out copy: its alpha mask
+                    // leaves the background out
+                    match image::load_from_memory(loading_logo_png()) {
+                        Ok(cut) => {
+                            crate::scene::loading_logo::prepare(cut.resize(1152, 384, image::imageops::FilterType::Triangle).to_rgba8())
+                        }
+                        Err(e) => log::warn!("loading logo decode failed: {e}"),
+                    }
                 }
                 (Err(e), _) | (_, Err(e)) => log::warn!("logo decode failed: {e}"),
             },
@@ -3565,12 +3583,10 @@ impl App {
                 NetCommand::AvatarTexturesRequest(id) => log::info!("demo avatartexturesrequest: {id}"),
                 NetCommand::IncrementCofVersion => {
                     // the server's answer: the folder's version, one step on
-                    let version = self
-                        .world
-                        .inventory
-                        .folders
-                        .values()
-                        .find(|f| f.info.type_default == crate::world::outfit::FT_CURRENT_OUTFIT && !f.library)
+                    let inv = &self.world.inventory;
+                    let version = inv
+                        .system_folder(crate::world::outfit::FT_CURRENT_OUTFIT)
+                        .and_then(|id| inv.folders.get(&id))
                         .map(|f| f.info.version + 1);
                     log::info!("demo IncrementCOFVersion: {version:?}");
                     let _ = self.world.apply(NetEvent::CofVersionIncremented(version));
@@ -3592,6 +3608,13 @@ impl App {
                     kind = kind.to_string(),
                     amount = format!("{}", amount)
                 ));
+            }
+            // BuySellModule::BuyObject delivers what was bought (purchases.rs)
+            if matches!(cmd, NetCommand::BuyObject { .. })
+                && let Some(ev) = self.world.demo_purchase_delivery()
+                && let Some(e) = self.world.apply(ev)
+            {
+                self.on_app_event(e);
             }
             // the simulator's MoneyBalanceReply names a gift (the money
             // tracker, the card in the payee's conversation)
@@ -5345,6 +5368,9 @@ impl App {
                 self.world.on_hud_properties(&props);
                 self.scene.particles.on_properties(&props);
                 self.interactions.on_properties(&props);
+                for p in props.iter() {
+                    self.world.purchase_owner(p.object_id, p.owner_id);
+                }
                 self.object_profile.on_properties(&props);
                 // before the Area Search filter, which can drop the answer
                 self.ik_editor.update_poser_subject_names(&props);
@@ -7916,6 +7942,22 @@ impl App {
         }
     }
 
+    /// The Buy or Pay window's confirmation: a purchase sent waits for its
+    /// delivery (purchases.rs), named as the window showed it.
+    fn confirm_object(&mut self, amount: Option<i32>) -> Option<NetCommand> {
+        // read before the window closes
+        let bought = self
+            .interactions
+            .dialog
+            .as_ref()
+            .and_then(|d| Some((d.target.root, d.props.as_ref()?.name.clone())));
+        let cmd = self.interactions.confirm(&self.world, amount)?;
+        if let (NetCommand::BuyObject { sale_type, folder, .. }, Some((object, name))) = (&cmd, bought) {
+            self.world.purchase_sent(object, &name, *sale_type, *folder, Instant::now());
+        }
+        Some(cmd)
+    }
+
     /// A Marketplace delivery's "Show in inventory" (#752): the card is
     /// read, the delivery selected in the inventory.
     fn show_delivery(&mut self, id: u64, object: uuid::Uuid) {
@@ -9984,13 +10026,7 @@ impl App {
                 if let Err(reason) = profile.map(|_| ()).and(data.as_ref().map(|_| ()).map_err(Clone::clone)) {
                     self.build.ui.notecards.message = reason;
                 } else if let Ok(data) = data {
-                    let parent = self
-                        .world
-                        .inventory
-                        .folders
-                        .values()
-                        .find(|folder| !folder.library && folder.info.type_default == 7)
-                        .map_or(self.world.inventory.root, |folder| folder.info.id);
+                    let parent = self.world.inventory.system_folder(7).unwrap_or(self.world.inventory.root);
                     if !parent.is_nil() && self.build.ui.notecards.pending_save.is_none() {
                         let request = uuid::Uuid::new_v4();
                         self.build.ui.notecards.pending_save = Some(request);
@@ -10279,9 +10315,7 @@ impl App {
         }
         if mode.ends_with("-confirm")
             && self.frame_count == 320
-            && let Some(cmd) = self
-                .interactions
-                .confirm(&self.world, (id == 972 || mode.starts_with("pay-linked-menu")).then_some(10))
+            && let Some(cmd) = self.confirm_object((id == 972 || mode.starts_with("pay-linked-menu")).then_some(10))
         {
             match &cmd {
                 NetCommand::PayObject { object, .. } => log::info!(
@@ -13528,6 +13562,8 @@ impl App {
                 self.inventory_ui.show_original(&self.world.inventory, id);
                 ui::widgets::open_floater(&self.egui_ctx, "inventory", &mut self.panels.inventory);
             }
+            // a purchase nothing came of warns (purchases.rs)
+            self.world.purchase_tick(Instant::now());
             self.contents_copy_tick(Instant::now());
             self.welcome_wear_tick(Instant::now());
             for change in self.world.take_inventory_edits() {
@@ -13624,6 +13660,9 @@ impl App {
         }
         if let Some(bakes) = self.local_bakes.take_sent() {
             self.world.show_local_bakes(bakes);
+        }
+        if let Some(params) = self.local_bakes.take_sent_shape() {
+            self.world.show_local_shape(params);
         }
         if let Some(masks) = self.local_bakes.take_morph_masks() {
             self.scene.set_own_morph_masks(masks);
@@ -19837,7 +19876,7 @@ impl App {
             self.on_ctx_action(act);
         }
         if let Some(amount) = a.object_confirm {
-            if let Some(cmd) = self.interactions.confirm(&self.world, amount) {
+            if let Some(cmd) = self.confirm_object(amount) {
                 self.send(cmd);
             } else if let Some(missing) = self.interactions.take_shortfall() {
                 // give_money: LLFloaterBuyCurrency::buyCurrency for the missing L$

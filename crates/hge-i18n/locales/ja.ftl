@@ -15277,6 +15277,12 @@ received-delivery-several = { $count ->
    *[other] マーケットプレイスから{ $count }件配送
     }
 received-delivery-demo = マーケットプレイスの購入の例
+purchase-notice-title = 購入が完了しました
+purchase-notice-item = { $name } は { $folder } にあります。
+purchase-notice-contents = { $name } の中身は新しいフォルダ { $folder } にあります。
+purchase-notice-original = { $name } はその場所のまま、あなたの所有になりました。
+purchase-notice-missing-title = 購入品が届いていません
+purchase-notice-missing = { $name } からまだ何も届いていません。販売者のオブジェクトまたはグリッドに問題が起きた可能性があります。もう一度購入する前にインベントリを確認してください。
 received-marketplace-folder = マーケットプレイス
 received-inbox-destination-blocked = この操作には通常のインベントリフォルダーを使ってください。受取アイテムに貼り付けるにはアイテムをコピーし、その中の購入フォルダーを選択してください。
 received-inbox-copy-only = この購入フォルダーに貼り付けるには、コピー権限のあるアイテムを1つコピーしてください。

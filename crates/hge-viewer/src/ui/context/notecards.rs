@@ -119,11 +119,7 @@ impl State {
     fn export(&mut self, inv: &Inventory, prefs: &Preferences) -> Result<NetCommand, String> {
         let text = write(prefs)?;
         let data = Notecard::decode(text.as_bytes()).and_then(|note| note.encode(&text))?;
-        let parent = inv
-            .folders
-            .values()
-            .find(|f| !f.library && f.info.type_default == 7)
-            .map_or(inv.root, |f| f.info.id);
+        let parent = inv.system_folder(7).unwrap_or(inv.root);
         if parent.is_nil() || self.name.trim().is_empty() || self.saving.is_some() || self.loading.is_some() {
             return Err(hge_i18n::tr!("session-saving-is-unavailable-in-this-region").into());
         }

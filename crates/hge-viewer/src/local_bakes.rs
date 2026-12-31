@@ -148,6 +148,10 @@ pub struct LocalBakes {
     upload_failed: bool,
     /// Bakes sent, for our own avatar to show (`take_sent`).
     sent: Option<HashMap<usize, Uuid>>,
+    /// The visual parameters of the appearance on its way, then once it is
+    /// sent, for our own avatar to be drawn with (`take_sent_shape`).
+    sending_shape: Option<Vec<u8>>,
+    sent_shape: Option<Vec<u8>>,
     /// The morph masks of this outfit's composed bakes, by face, and those
     /// of the bakes sent, by bake texture (`take_morph_masks`).
     morph_masks: HashMap<usize, Arc<MorphMask>>,
@@ -305,6 +309,7 @@ impl LocalBakes {
         self.stop_worker();
         self.destination = None;
         self.dispatched = None;
+        self.sending_shape = None;
         self.uploads.clear();
         self.baked.clear();
         self.morph_masks.clear();
@@ -414,6 +419,7 @@ impl LocalBakes {
                             .collect(),
                     );
                     self.sent = Some(baked);
+                    self.sent_shape = self.sending_shape.take();
                     self.sent_inputs = Some(self.inputs.clone());
                     self.rebake_pending = false;
                     self.destination = None;
@@ -651,6 +657,7 @@ impl LocalBakes {
                 dispatched,
             });
             self.dispatched = Some(receipt);
+            self.sending_shape = Some(params.clone());
             // the bakes are out: their textures need not stay at top priority
             self.wanted.clear();
             self.job = None;
@@ -692,6 +699,14 @@ impl LocalBakes {
     /// The bakes just sent, once: our own avatar shows them.
     pub fn take_sent(&mut self) -> Option<HashMap<usize, Uuid>> {
         self.sent.take()
+    }
+
+    /// The visual parameters just sent with those bakes, once: our own
+    /// avatar is drawn with them on a region that does not bake
+    /// (`World::show_local_shape`), as Firestorm draws its own from what is
+    /// worn there.
+    pub fn take_sent_shape(&mut self) -> Option<Vec<u8>> {
+        self.sent_shape.take()
     }
 
     /// The morph masks of the bakes just sent, by bake texture, once: our
@@ -904,10 +919,17 @@ mod tests {
 
     fn dispatch(bakes: &mut LocalBakes, world: &World, scene: &mut Scene, now: Instant, outcome: Dispatch) {
         let commands = bakes.update_at(world, scene, now);
-        let [NetCommand::SetAppearance { dispatched, .. }] = commands.as_slice() else {
+        let [
+            NetCommand::SetAppearance {
+                dispatched, appearance, ..
+            },
+        ] = commands.as_slice()
+        else {
             panic!("expected exactly one appearance");
         };
         assert!(bakes.take_sent().is_none() && bakes.sent_inputs.is_none());
+        // (what an earlier round sent and the test did not take)
+        bakes.sent_shape = None;
         bakes.refresh();
         assert!(bakes.update_at(world, scene, now).is_empty(), "still waiting for dispatch");
         dispatched.send(outcome).unwrap();
@@ -915,6 +937,13 @@ mod tests {
         let accepted = outcome == Dispatch::Sent;
         assert_eq!(bakes.sent_inputs.is_some(), accepted);
         assert_eq!(bakes.sent.is_some(), accepted);
+        // our own avatar is drawn with the parameters that went out, once
+        // they did (World::show_local_shape)
+        if accepted {
+            assert_eq!(bakes.take_sent_shape(), Some(appearance.params.clone()));
+        } else {
+            assert!(bakes.sent_shape.is_none());
+        }
     }
 
     fn supply_pixels(scene: &mut Scene, texture: Uuid) {

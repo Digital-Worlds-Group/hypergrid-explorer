@@ -660,16 +660,15 @@ impl Interactions {
             {
                 return None;
             }
+            // LLFloaterBuy / LLSelectMgr::sendBuy (Second Life viewer):
+            // findCategoryUUIDForType(FT_OBJECT), the Objects folder directly
+            // under the inventory root, never a same-type folder deeper down
+            // such as the one in My Suitcase. Away on another grid the
+            // suitcase is the root the server serves, so purchases land there.
             let folder = if p.sale_type == 3 {
                 world.inventory.root
             } else {
-                world
-                    .inventory
-                    .folders
-                    .values()
-                    .find(|f| !f.library && f.info.type_default == 6)
-                    .map(|f| f.info.id)
-                    .unwrap_or(world.inventory.root)
+                world.inventory.system_folder(6).unwrap_or(world.inventory.root)
             };
             if folder.is_nil() {
                 d.error = Some(hge_i18n::tr!("interaction-the-objects-folder-is-not-available-yet").into());
@@ -1441,6 +1440,55 @@ mod tests {
         }
     }
 
+    /// OpenSim's My Suitcase holds its own Objects folder. On the home grid
+    /// a purchase goes to the Objects folder directly under the root, as
+    /// findCategoryUUIDForType gives it, whatever folder the map lists
+    /// first.
+    #[test]
+    fn a_purchase_goes_to_the_root_objects_folder_not_the_suitcases() {
+        use crate::world::inventory::{FetchState, Folder};
+        let mut w = world();
+        let root = w.inventory.root;
+        let objects = w
+            .inventory
+            .folders
+            .values()
+            .find(|f| !f.library && f.info.parent == root && f.info.type_default == 6)
+            .map(|f| f.info.id)
+            .expect("the demo inventory has an Objects folder under the root");
+        let suitcase = Uuid::from_u128(0x5017_ca5e_0001);
+        let nested = Uuid::from_u128(0x5017_ca5e_0002);
+        for (id, parent, kind, children) in [(suitcase, root, 100, vec![nested]), (nested, suitcase, 6, Vec::new())] {
+            w.inventory.folders.insert(
+                id,
+                Folder {
+                    info: hge_net::inventory::InvFolder {
+                        id,
+                        parent,
+                        type_default: kind,
+                        ..Default::default()
+                    },
+                    children,
+                    items: Vec::new(),
+                    state: FetchState::Fetched,
+                    library: false,
+                },
+            );
+        }
+        w.inventory.folders.get_mut(&root).expect("root").children.push(suitcase);
+        let idx = w.objects.index_of_uuid(&crate::demo::action_id(974)).unwrap();
+        let mut state = Interactions::default();
+        let t = target(&w, idx, &state.props).unwrap();
+        state.open(t);
+        state.on_properties(&[ObjectProps {
+            object_id: t.root,
+            sale_type: 2,
+            sale_price: 10,
+            ..Default::default()
+        }]);
+        assert!(matches!(state.confirm(&w, None), Some(NetCommand::BuyObject { folder, .. }) if folder == objects));
+    }
+
     #[test]
     fn confirms_original_copy_to_objects_and_contents_to_inventory_root() {
         let w = world();
@@ -1469,12 +1517,7 @@ mod tests {
             let expected_folder = if sale_type == 3 {
                 w.inventory.root
             } else {
-                w.inventory
-                    .folders
-                    .values()
-                    .find(|f| !f.library && f.info.type_default == 6)
-                    .map(|f| f.info.id)
-                    .unwrap_or(w.inventory.root)
+                w.inventory.system_folder(6).unwrap_or(w.inventory.root)
             };
             assert!(
                 matches!(state.confirm(&w, None), Some(NetCommand::BuyObject { local_id: 971, price: 10, sale_type: ty, folder, .. }) if ty == sale_type && folder == expected_folder)

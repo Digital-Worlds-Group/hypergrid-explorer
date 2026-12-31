@@ -190,7 +190,7 @@ impl Favorites {
 
 /// The landmark items under the Favorites folder.
 fn landmarks(inv: &Inventory) -> Vec<Uuid> {
-    let Some(root) = inv.folders.values().find(|f| f.info.type_default == FOLDER_FAVORITES && !f.library) else {
+    let Some(root) = inv.system_folder(FOLDER_FAVORITES).and_then(|id| inv.folders.get(&id)) else {
         return Vec::new();
     };
     let mut out = Vec::new();

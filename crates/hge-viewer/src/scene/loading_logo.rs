@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn a_lost_logo_retries_the_shared_slot_with_the_existing_backoff() {
-        let image = image::load_from_memory(crate::app::logo_png()).expect("HGE logo");
+        let image = image::load_from_memory(crate::app::loading_logo_png()).expect("HGE loading logo");
         prepare(image.resize(384, 384, image::imageops::FilterType::Triangle).into_rgba8());
         let logos = LoadingLogos {
             slot: Some(41),
@@ -200,20 +200,13 @@ mod tests {
 
     #[test]
     fn branded_logo_has_visible_ink_and_transparent_holes_at_a_distance() {
-        let image = image::load_from_memory(crate::app::logo_png()).unwrap();
-        // HyperGrid Explorer's approved logo (branding package v2.0) has no
-        // alpha: it is drawn whole, on its own background, until a cut-out
-        // version exists; the holes are checked for a logo that has them
-        let cut_out = image.color().has_alpha();
+        let image = image::load_from_memory(crate::app::loading_logo_png()).unwrap();
         let levels = logo_levels(image.resize(384, 384, image::imageops::FilterType::Triangle).into_rgba8());
         assert_eq!(levels[0].0, 192);
         for (w, _, rgba) in levels.iter().take(5) {
             let ink = rgba.as_chunks::<4>().0.iter().filter(|p| p[3] >= MASK_CUTOFF).count();
-            assert!(ink > 0, "logo at {w} px");
-            if cut_out {
-                assert!(ink < rgba.len() / 4, "logo at {w} px");
-                assert!(rgba[3] < MASK_CUTOFF, "transparent corner at {w} px");
-            }
+            assert!(ink > 0 && ink < rgba.len() / 4, "logo at {w} px");
+            assert!(rgba[3] < MASK_CUTOFF, "transparent corner at {w} px");
         }
     }
 }

@@ -224,13 +224,7 @@ impl App {
             let Ok(text) = interface(Preset::Photographer, &self.skin.layout) else {
                 return;
             };
-            let parent = self
-                .world
-                .inventory
-                .folders
-                .values()
-                .find(|folder| !folder.library && folder.info.type_default == 7)
-                .map_or(self.world.inventory.root, |folder| folder.info.id);
+            let parent = self.world.inventory.system_folder(7).unwrap_or(self.world.inventory.root);
             self.demo_interface_notecard(90_001, parent, hge_i18n::tr!("toolbar-notecard-demo-valid"), &text);
             self.demo_interface_notecard(90_002, parent, hge_i18n::tr!("toolbar-notecard-demo-invalid"), "{}");
             // an account that saved interfaces before the list was the PC's:

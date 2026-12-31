@@ -161,9 +161,16 @@ pub enum GodBar {
     Tinted([Color32; 11]),
 }
 
-/// How far the top bar's colour goes to `success` in god mode: enough to be
-/// seen at once, with the bar's `muted` text still at 4.5:1 on it.
-const GOD_TINT: f32 = 0.18;
+/// The god mode bar of a dark skin: Firestorm's MenuBarGodBgColor, the
+/// FrogGreen of skins/default/colors.xml (0.26 0.345 0.263). It takes the
+/// whole bar's place, as it does the menu bar's, rather than tinting it: a
+/// slight tint went unnoticed on the grid.
+const FROG_GREEN: Color32 = Color32::from_rgb(66, 88, 67);
+
+/// A light skin's bar goes this far to Aurora's `success` green instead:
+/// FrogGreen would turn it dark.
+const GOD_GREEN: Color32 = Color32::from_rgb(0x4A, 0xDE, 0x80);
+const GOD_TINT_LIGHT: f32 = 0.45;
 
 /// The skin's violets and navy where they carry a meaning: a region's
 /// rating, a legend, a beacon, a role. The interface accent and background
@@ -203,7 +210,14 @@ impl Palette {
         }
         let mut p = *self;
         let usual = p.on_bar().map(|c| *c);
-        p.bar = self.bar.lerp_to_gamma(self.success, GOD_TINT);
+        // a dark bar stands further from white than from black
+        let dark = crate::interface_colors::contrast(self.bar, Color32::from_rgb(255, 255, 255))
+            > crate::interface_colors::contrast(self.bar, Color32::from_rgb(0, 0, 0));
+        p.bar = if dark {
+            FROG_GREEN
+        } else {
+            self.bar.lerp_to_gamma(GOD_GREEN, GOD_TINT_LIGHT)
+        };
         let ground = p.bar;
         // what is written on it reads as well as before, up to the text's
         // minimum: the interface's own colours can leave no margin
@@ -518,16 +532,14 @@ mod tests {
             assert_eq!(usual.top_bar().bar, usual.bar, "no god level");
             let god = Palette { god: GodBar::On, ..usual };
             let bar = god.top_bar();
-            // toward the palette's success colour: green in Aurora's palette,
-            // teal in HyperGrid Explorer's (#20BFA9), so the bar is checked
-            // against that colour rather than against plain green
-            let toward = |c: Color32| [c.r(), c.g(), c.b()].map(i32::from);
-            let (from, to, now) = (toward(usual.bar), toward(usual.success), toward(bar.bar));
-            for i in 0..3 {
-                assert!((to[i] - now[i]).abs() <= (to[i] - from[i]).abs(), "toward success: {:?}", bar.bar);
-            }
-            assert!(bar.bar.g() > bar.bar.r(), "green or teal: {:?}", bar.bar);
+            assert!(bar.bar.g() > bar.bar.r().max(bar.bar.b()), "green: {:?}", bar.bar);
             assert!(bar.bar.g() >= usual.bar.g() + 30, "seen at once: {:?}", bar.bar);
+            let white = Color32::from_rgb(255, 255, 255);
+            if crate::interface_colors::contrast(usual.bar, white)
+                > crate::interface_colors::contrast(usual.bar, Color32::from_rgb(0, 0, 0))
+            {
+                assert_eq!(bar.bar, FROG_GREEN, "a dark bar takes Firestorm's god green whole");
+            }
             assert_eq!(bar.top_bar().bar, bar.bar, "tinted once");
             assert_eq!(bar.panel, usual.panel, "the windows keep their colour");
             assert_eq!(bar.window(), god, "its menus keep the windows' colours");
