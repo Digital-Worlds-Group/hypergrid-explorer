@@ -353,6 +353,15 @@ impl State {
                 let id = item.id;
                 draft.item = item.clone();
                 draft.original = draft.edited.clone();
+                // On a region that does not bake, our avatar keeps the saved
+                // shape once the editor closes, without waiting seconds for
+                // the bake of the saved shape to go out: the region never
+                // sends it back (World::show_local_shape).
+                let values = world
+                    .avatar_lib
+                    .shape_params
+                    .edit_values(world.server_visual_params(), &draft.edited.params);
+                world.show_local_shape(values);
                 world.inventory.add_items(vec![item]);
                 self.message = hge_i18n::tr!("shape-saved").into();
                 self.copy_name = None;
