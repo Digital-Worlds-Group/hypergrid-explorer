@@ -3487,6 +3487,30 @@ impl World {
         }
     }
 
+    /// Our own visual parameters, as we just set them: a saved shape, or
+    /// those an AgentSetAppearance of ours carried (local_bakes.rs). A
+    /// region that does not bake (OpenSim) sends the new appearance to the
+    /// other viewers only (ScenePresence.SendAppearanceToAllOtherAgents),
+    /// never back to ours, so without this our avatar kept the shape of the
+    /// last appearance received (at login) once the shape editor closed.
+    /// The Second Life viewer's own avatar always shows the parameters of
+    /// its own wearables (LLVOAvatarSelf, indra/newview/llvoavatarself.cpp).
+    /// The COF version is kept: a newer appearance from the region still
+    /// replaces these, and an older one is still dropped.
+    pub fn set_own_visual_params(&mut self, values: Vec<u8>) {
+        let agent = self.agent_id;
+        let Some((appearance, generation)) = self.appearances.get_mut(&agent) else {
+            return;
+        };
+        if values.len() <= 1 || appearance.visual_params == values {
+            return;
+        }
+        appearance.visual_params = values;
+        self.appearance_counter += 1;
+        *generation = self.appearance_counter;
+        self.mark_avatar_materials_dirty(&agent);
+    }
+
     pub fn server_visual_params(&self) -> &[u8] {
         self.appearances
             .get(&self.agent_id)

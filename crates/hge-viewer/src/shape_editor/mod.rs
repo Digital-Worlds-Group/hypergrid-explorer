@@ -353,6 +353,14 @@ impl State {
                 let id = item.id;
                 draft.item = item.clone();
                 draft.original = draft.edited.clone();
+                // Our avatar keeps the saved shape once the editor closes,
+                // before the region's appearance or our next bake catches up
+                // (OpenSim never sends it back: World::set_own_visual_params).
+                let values = world
+                    .avatar_lib
+                    .shape_params
+                    .edit_values(world.server_visual_params(), &draft.edited.params);
+                world.set_own_visual_params(values);
                 world.inventory.add_items(vec![item]);
                 self.message = hge_i18n::tr!("shape-saved").into();
                 self.copy_name = None;

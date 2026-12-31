@@ -77,6 +77,15 @@ const QUERY_WAIT: Duration = Duration::from_secs(5);
 /// Wearable types, as `bake.rs` numbers them.
 const SKIRT: u8 = 12;
 
+/// What an AgentSetAppearance of ours carried.
+#[derive(Debug, Default)]
+pub struct Sent {
+    /// Bake face -> texture.
+    pub bakes: HashMap<usize, Uuid>,
+    /// The visual parameters, as the appearance messages carry them.
+    pub params: Vec<u8>,
+}
+
 enum Failure {
     Composition,
     Upload,
@@ -139,8 +148,11 @@ pub struct LocalBakes {
     upload_retries: u32,
     /// Only the first failed upload of an attempt consumes a retry.
     upload_failed: bool,
-    /// Bakes sent, for our own avatar to show (`take_sent`).
-    sent: Option<HashMap<usize, Uuid>>,
+    /// Bakes and visual parameters sent, for our own avatar to show
+    /// (`take_sent`): the region does not send them back to us.
+    sent: Option<Sent>,
+    /// The visual parameters of the appearance on its way (`dispatched`).
+    dispatched_params: Vec<u8>,
     /// The last rebake asked for, and whether bakes went out since: a region
     /// that keeps asking gets one rebake per bake sent, 30 s apart at most.
     last_rebake: Option<Instant>,
@@ -393,7 +405,10 @@ impl LocalBakes {
             match receipt.try_recv() {
                 Ok(Dispatch::Sent) => {
                     log::info!("local bake: appearance sent with {} bakes", self.baked.len());
-                    self.sent = Some(std::mem::take(&mut self.baked));
+                    self.sent = Some(Sent {
+                        bakes: std::mem::take(&mut self.baked),
+                        params: std::mem::take(&mut self.dispatched_params),
+                    });
                     self.sent_inputs = Some(self.inputs.clone());
                     self.rebake_pending = false;
                     self.destination = None;
@@ -621,13 +636,15 @@ impl LocalBakes {
             && let Some((params, height)) = &self.finished
             && self.expected.iter().all(|te| self.baked.contains_key(te))
         {
+            let (params, height) = (params.clone(), *height);
             let (dispatched, receipt) = crossbeam_channel::bounded(1);
             commands.push(NetCommand::SetAppearance {
                 permit: destination.permit(),
-                appearance: Box::new(self.appearance(params.clone(), *height)),
+                appearance: Box::new(self.appearance(params.clone(), height)),
                 dispatched,
             });
             self.dispatched = Some(receipt);
+            self.dispatched_params = params;
             // the bakes are out: their textures need not stay at top priority
             self.wanted.clear();
             self.job = None;
@@ -666,8 +683,9 @@ impl LocalBakes {
             .collect()
     }
 
-    /// The bakes just sent, once: our own avatar shows them.
-    pub fn take_sent(&mut self) -> Option<HashMap<usize, Uuid>> {
+    /// The bakes and visual parameters just sent, once: our own avatar
+    /// shows them.
+    pub fn take_sent(&mut self) -> Option<Sent> {
         self.sent.take()
     }
 
@@ -812,10 +830,16 @@ mod tests {
 
     fn dispatch(bakes: &mut LocalBakes, world: &World, scene: &mut Scene, now: Instant, outcome: Dispatch) {
         let commands = bakes.update_at(world, scene, now);
-        let [NetCommand::SetAppearance { dispatched, .. }] = commands.as_slice() else {
+        let [
+            NetCommand::SetAppearance {
+                dispatched, appearance, ..
+            },
+        ] = commands.as_slice()
+        else {
             panic!("expected exactly one appearance");
         };
         assert!(bakes.take_sent().is_none() && bakes.sent_inputs.is_none());
+        assert_eq!(bakes.dispatched_params, appearance.params, "the parameters on their way are kept");
         bakes.refresh();
         assert!(bakes.update_at(world, scene, now).is_empty(), "still waiting for dispatch");
         dispatched.send(outcome).unwrap();
@@ -930,7 +954,7 @@ mod tests {
         assert!(bakes.uploaded(request, &Ok(eyes)));
         assert!(!bakes.uploaded(request, &Err("late".into())));
         dispatch(&mut bakes, &world, &mut scene, retry, Dispatch::Sent);
-        let sent = bakes.take_sent().unwrap();
+        let sent = bakes.take_sent().unwrap().bakes;
         assert_eq!(sent[&11], eyes);
         assert_eq!(sent[&8], Uuid::from_u128(8));
         bakes.refresh();
@@ -1105,7 +1129,7 @@ mod tests {
         let request = upload(&bakes.update_at(&world, &mut scene, late));
         assert!(bakes.uploaded(request, &Ok(Uuid::from_u128(123))));
         dispatch(&mut bakes, &world, &mut scene, late, Dispatch::Sent);
-        assert_eq!(bakes.take_sent().unwrap()[&11], Uuid::from_u128(123));
+        assert_eq!(bakes.take_sent().unwrap().bakes[&11], Uuid::from_u128(123));
         supply_pixels(&mut scene, texture);
         assert!(bakes.update_at(&world, &mut scene, late + SOURCE_WAIT).is_empty());
         assert!(bakes.job.is_none() && bakes.dirty.is_none());
@@ -1204,7 +1228,7 @@ mod tests {
         assert!(bakes.uploaded(request, &Ok(Uuid::from_u128(123))));
         assert!(bakes.update_at(&world, &mut scene, retry).is_empty());
         dispatch(&mut bakes, &world, &mut scene, retry, Dispatch::Sent);
-        assert_eq!(bakes.take_sent().unwrap()[&11], Uuid::from_u128(123));
+        assert_eq!(bakes.take_sent().unwrap().bakes[&11], Uuid::from_u128(123));
     }
 
     #[test]
@@ -1223,7 +1247,7 @@ mod tests {
         assert!(bakes.job.is_none());
         assert!(bakes.update_at(&world, &mut scene, retry).is_empty());
         dispatch(&mut bakes, &world, &mut scene, retry, Dispatch::Sent);
-        assert_eq!(bakes.take_sent().unwrap()[&11], eyes);
+        assert_eq!(bakes.take_sent().unwrap().bakes[&11], eyes);
     }
 
     #[test]
@@ -1462,7 +1486,7 @@ mod tests {
             inputs: worn.clone(),
             worn_kinds: vec![(1, Uuid::from_u128(2))],
             baked: [(8, Uuid::from_u128(8))].into_iter().collect(),
-            sent: Some(HashMap::new()),
+            sent: Some(Sent::default()),
             sent_inputs: Some(worn.clone()),
             queried: true,
             serial: 4,
