@@ -939,7 +939,7 @@ mod tests {
     fn a_body_refused_while_it_is_worn_comes_back() {
         let mut scene = Scene::new(Default::default(), Arc::new(AvatarLibrary::load()));
         let shape = std::collections::HashMap::from([(scene.avatar_lib.parts[1].morphs[0].param, 0.5)]);
-        let refused = scene.avatar_morph(1, &shape).unwrap();
+        let refused = scene.avatar_morph(1, &shape, None).unwrap();
         let part = |part, weights| GeomKey::AvatarMorph { part, weights };
         let (there, other) = (part(2, 72), part(1, 9));
         for key in [there, other] {
@@ -973,7 +973,7 @@ mod tests {
         );
         assert_eq!((scene.geoms[&there].refs, scene.geoms[&other].refs, scene.geom_pending), (1, 1, 1));
         // asked for as a shape never seen, and there once it has room
-        assert_eq!(scene.avatar_morph(1, &shape), Some(refused));
+        assert_eq!(scene.avatar_morph(1, &shape, None), Some(refused));
         assert!(matches!(scene.geoms[&refused].state, GeomState::Pending) && scene.geom_pending == 2);
         let GeomState::Ready(uploaded) = ready(6) else { unreachable!() };
         scene.install_uploaded_geometry(refused, uploaded);

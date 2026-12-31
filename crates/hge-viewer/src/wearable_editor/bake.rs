@@ -1,7 +1,13 @@
 // Original copyright notices of the code this file ports or follows, from the
 // Second Life viewer and Firestorm sources (indra/):
-//   llappearance/lltexlayer.h, llimage/llimagetga.cpp, llimage/llimagetga.h
+//   llappearance/lltexlayer.cpp, llappearance/lltexlayer.h,
+//   llappearance/llavatarappearance.cpp, llimage/llimagetga.cpp,
+//   llimage/llimagetga.h, llrender/llimagegl.cpp,
+//   newview/llviewertexlayer.cpp
 //     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   newview/app_settings/shaders/class1/interface/alphamaskF.glsl
+//     Copyright (C) 2007, Linden Research, Inc.
 //     originally LGPL 2.1 only
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the HyperGrid Explorer
@@ -14,6 +20,10 @@
 //! LLImageTGA::decodeAndProcess (indra/llappearance, indra/llimage,
 //! originally LGPL 2.1). Decoding and compositing run on the scene workers;
 //! neither network appearance nor inventory assets are changed by a preview.
+//! The local bakes (`local_bakes.rs`) compose with it too, with the morph
+//! mask Firestorm uploads as a bake's fifth channel
+//! (LLViewerTexLayerSetBuffer::doUpload, indra/newview/llviewertexlayer.cpp,
+//! originally LGPL 2.1).
 use super::masks;
 use crate::scene::avatar::{AvatarLibrary, IMG_DEFAULT_AVATAR, IMG_INVISIBLE};
 use hge_assets::wearable::Wearable;
@@ -99,6 +109,70 @@ fn byte(value: f32) -> u8 {
     (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
+/// How a one-channel TGA reads, by what uses it. Firestorm hands it to
+/// OpenGL as alpha for an alpha parameter (LLTexLayerParamAlpha::render,
+/// `GL_ALPHA8`), widens a layer's `file_is_mask` image to RGBA with black
+/// colour (LLTexLayerStaticImageList::getTexture, copyUnscaledAlphaMask with
+/// LLColor4U::black), and reads any other one as luminance, opaque
+/// (LLImageGL::setManualImage swizzles `GL_LUMINANCE` to L, L, L, 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Gray {
+    Alpha,
+    Mask,
+    Luminance,
+}
+
+fn gray_pixel(value: u8, gray: Gray) -> [u8; 4] {
+    match gray {
+        Gray::Alpha => [255, 255, 255, value],
+        Gray::Mask => [0, 0, 0, value],
+        Gray::Luminance => [value, value, value, 255],
+    }
+}
+
+/// One of the bundled TGAs as RGBA; an image of three or four channels
+/// reads the same whatever uses it.
+fn tga(file: &str, gray: Gray) -> Result<Arc<Image>, String> {
+    let bytes = masks::file(file).ok_or_else(|| format!("missing avatar mask {file}"))?;
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Tga).map_err(|e| e.to_string())?;
+    let size = [image.width(), image.height()];
+    let rgba: Vec<u8> = if image.color().channel_count() == 1 {
+        image
+            .to_luma8()
+            .into_raw()
+            .into_iter()
+            .flat_map(|value| gray_pixel(value, gray))
+            .collect()
+    } else {
+        image.into_rgba8().into_raw()
+    };
+    Ok(Arc::new(Image { size, rgba: rgba.into() }))
+}
+
+/// Firestorm's alpha product for the morph mask (LLTexLayer::addAlphaMask):
+/// `current * (alpha + 1) >> 8`, so that 255 keeps a value.
+fn mask_product(current: u8, alpha: u8) -> u8 {
+    ((u16::from(current) * (u16::from(alpha) + 1)) >> 8) as u8
+}
+
+/// A body region's name in avatar_lad.xml, as the bake face it fills.
+fn region_te(name: &str) -> Option<usize> {
+    Some(match name {
+        "head" => 8,
+        "upper_body" => 9,
+        "lower_body" => 10,
+        "eyes" => 11,
+        "skirt" => 19,
+        "hair" => 20,
+        "leftarm" => 40,
+        "leftleg" => 41,
+        "aux1" => 42,
+        "aux2" => 43,
+        "aux3" => 44,
+        _ => return None,
+    })
+}
+
 pub struct Definitions {
     pub regions: Vec<Region>,
     globals: HashMap<String, Vec<ColorParam>>,
@@ -111,10 +185,24 @@ pub struct Region {
     clear_alpha: bool,
     layers: Vec<Layer>,
 }
+impl Region {
+    /// A layer of this bake shapes morphs of the body (`<morph_masks>`):
+    /// its morph mask means something to the avatar's own body.
+    pub fn has_morph_mask(&self) -> bool {
+        self.layers.iter().any(|layer| layer.morph)
+    }
+}
 struct Layer {
     local: Option<(u32, u8)>,
-    image: Option<String>,
+    /// The layer's own image (`<texture tga_file>`), read as Firestorm
+    /// reads it for this layer ([`Gray`]).
+    image: Option<Arc<Image>>,
+    /// `file_is_mask`: the image's alpha also shapes the layer's alpha
+    /// (LLTexLayer::renderMorphMasks).
     mask: bool,
+    /// Named by a `<morph_masks>` entry of its body region: its alpha is the
+    /// bake's morph mask (LLAvatarAppearance::loadAvatar, setHasMorph).
+    morph: bool,
     alpha_only: bool,
     visibility: bool,
     replace: bool,
@@ -170,38 +258,30 @@ impl Definitions {
             {
                 out.owners.entry(id).or_insert(kind as u8);
             }
-            if let Some(file) = e.attr("tga_file")
+            if e.name == "param_alpha"
+                && let Some(file) = e.attr("tga_file")
                 && !out.images.contains_key(file)
             {
-                let bytes = masks::file(file).ok_or_else(|| format!("missing avatar mask {file}"))?;
-                let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Tga).map_err(|e| e.to_string())?;
-                let size = [image.width(), image.height()];
-                let rgba = if image.color().channel_count() == 1 {
-                    image.to_luma8().into_raw().into_iter().flat_map(|a| [255, 255, 255, a]).collect()
-                } else {
-                    image.into_rgba8().into_raw()
-                };
-                out.images.insert(file.into(), Arc::new(Image { size, rgba: rgba.into() }));
+                out.images.insert(file.into(), tga(file, Gray::Alpha)?);
             }
             pending.extend(e.elements());
         }
         for e in root.elements().filter(|e| e.name == "global_color") {
             out.globals.insert(e.attr("name").unwrap_or_default().into(), colors(e));
         }
+        // (body region, layer) of each `<morph_masks>` entry
+        let morph_layers: Vec<(usize, &str)> = root
+            .elements()
+            .filter(|e| e.name == "morph_masks")
+            .flat_map(|e| e.elements())
+            .filter(|e| e.name == "mask")
+            .filter_map(|e| Some((region_te(e.attr("body_region")?)?, e.attr("layer")?)))
+            .collect();
+        // a layer's image decoded once for each way it is read
+        let mut layer_images: HashMap<(String, Gray), Arc<Image>> = HashMap::new();
         for set in root.elements().filter(|e| e.name == "layer_set") {
-            let te = match set.attr("body_region").unwrap_or_default() {
-                "head" => 8,
-                "upper_body" => 9,
-                "lower_body" => 10,
-                "eyes" => 11,
-                "skirt" => 19,
-                "hair" => 20,
-                "leftarm" => 40,
-                "leftleg" => 41,
-                "aux1" => 42,
-                "aux2" => 43,
-                "aux3" => 44,
-                _ => continue,
+            let Some(te) = region_te(set.attr("body_region").unwrap_or_default()) else {
+                continue;
             };
             let mut region = Region {
                 te,
@@ -217,6 +297,9 @@ impl Definitions {
                     local: None,
                     image: None,
                     mask: false,
+                    morph: e
+                        .attr("name")
+                        .is_some_and(|name| morph_layers.iter().any(|&(bake, layer)| bake == te && layer == name)),
                     alpha_only: false,
                     visibility: flag(e, "visibility_mask"),
                     replace: flag(e, "write_all_channels"),
@@ -227,8 +310,17 @@ impl Definitions {
                 };
                 for texture in e.elements().filter(|e| e.name == "texture") {
                     if let Some(file) = texture.attr("tga_file") {
-                        layer.image = Some(file.into());
                         layer.mask = flag(texture, "file_is_mask");
+                        let gray = if layer.mask { Gray::Mask } else { Gray::Luminance };
+                        let image = match layer_images.get(&(file.to_owned(), gray)) {
+                            Some(image) => image.clone(),
+                            None => {
+                                let image = tga(file, gray)?;
+                                layer_images.insert((file.to_owned(), gray), image.clone());
+                                image
+                            }
+                        };
+                        layer.image = Some(image);
                     }
                     if let Some(name) = texture.attr("local_texture") {
                         layer.local = TEXTURES.iter().find(|(_, n, _)| *n == name).map(|(slot, _, kind)| (*slot, *kind));
@@ -333,6 +425,16 @@ pub struct Worn {
     pub value: Wearable,
     pub weights: HashMap<i32, f32>,
 }
+/// A composed bake: its pixels, and its morph mask, one byte a pixel in
+/// the same rows, that Firestorm uploads as the fifth channel of a bake
+/// (LLViewerTexLayerSetBuffer::doUpload, gatherMorphMaskAlpha).
+pub struct Baked {
+    pub rgba: Vec<u8>,
+    pub morph_mask: Vec<u8>,
+}
+
+/// The pixels alone ([`compose_baked`]), for the tests.
+#[cfg(test)]
 pub fn compose(
     defs: &Definitions,
     region: &Region,
@@ -341,7 +443,26 @@ pub fn compose(
     global: &HashMap<i32, f32>,
     images: &HashMap<Uuid, Arc<Image>>,
 ) -> Result<Vec<u8>, String> {
+    compose_baked(defs, region, size, worn, global, images).map(|baked| baked.rgba)
+}
+
+/// A bake's pixels, with its morph mask. As LLTexLayerSet::gatherMorphMaskAlpha,
+/// the mask starts opaque and takes the alpha of each layer that
+/// `<morph_masks>` names (LLTexLayer::renderMorphMasks: its alpha
+/// parameters, its local texture's alpha, its image's alpha when the image
+/// is a mask, its colour's alpha), of the top wearable of that layer only
+/// (LLTexLayerTemplate::gatherAlphaMasks). The alpha masks of the layer set
+/// do not touch it.
+pub fn compose_baked(
+    defs: &Definitions,
+    region: &Region,
+    size: u32,
+    worn: &[Worn],
+    global: &HashMap<i32, f32>,
+    images: &HashMap<Uuid, Arc<Image>>,
+) -> Result<Baked, String> {
     let mut output = vec![0u8; (size * size * 4) as usize];
+    let mut morph_mask = vec![255u8; (size * size) as usize];
     // Publishing a bake UUID also enables the system skirt mesh. An empty
     // universal's optional skirt slot must therefore remain transparent;
     // the compositor's usual opaque-black clear would create a black skirt.
@@ -356,7 +477,7 @@ pub fn compose(
             })
         })
     {
-        return Ok(output);
+        return Ok(Baked { rgba: output, morph_mask });
     }
     output.par_chunks_exact_mut(4).for_each(|p| p[3] = 255);
     for layer in region.layers.iter().filter(|layer| !layer.visibility) {
@@ -365,20 +486,32 @@ pub fn compose(
         } else {
             vec![None]
         };
-        for instance in instances {
+        let top = instances.len().saturating_sub(1);
+        for (index, instance) in instances.into_iter().enumerate() {
             let weights = instance.map_or(global, |w| &w.weights);
             let local = layer
                 .local
                 .and_then(|(slot, _)| instance.and_then(|w| w.value.textures.get(&slot)))
                 .copied();
-            if local.is_some_and(|id| id.is_nil() || id == IMG_DEFAULT_AVATAR) {
+            let has_alpha = !layer.alphas.is_empty();
+            // The morph mask is rendered from the alpha parameters even when
+            // the wearable's texture is the default one, which draws nothing.
+            let morph = layer.morph && has_alpha && index == top;
+            let skipped = local.is_some_and(|id| id.is_nil() || id == IMG_DEFAULT_AVATAR);
+            if skipped && !morph {
                 continue;
             }
-            let tex = if let Some(id) = local {
+            let tex = if skipped {
+                None
+            } else if let Some(id) = local {
                 Some(images.get(&id).ok_or_else(|| format!("preview texture unavailable: {id}"))?)
             } else {
-                layer.image.as_ref().and_then(|name| defs.images.get(name))
+                layer.image.as_ref()
             };
+            // renderMorphMasks multiplies in a local texture's alpha, and a
+            // static image's only when it is a mask: any other image is
+            // opaque luminance there ([`Gray`]).
+            let shapes_alpha = layer.local.is_some() || layer.mask;
             let global_color = layer
                 .global
                 .as_ref()
@@ -400,52 +533,60 @@ pub fn compose(
                     Some((param.multiply, image, alpha_table(param.domain, weight), weight))
                 })
                 .collect();
-            let has_alpha = !layer.alphas.is_empty();
             let color_source = tex.is_some() && !layer.alpha_only
                 || layer.local.is_none() && (layer.fixed.is_some() || layer.global.is_some() || !layer.colors.is_empty());
-            output.par_chunks_exact_mut((size * 4) as usize).enumerate().for_each(|(y, row)| {
-                for (x, pixel) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-                    let source = tex.map_or([1.0; 4], |image| sample(image, x as u32, y as u32, size));
-                    let mut alpha = if has_alpha {
-                        if masks.first().is_some_and(|(multiply, _, _, _)| *multiply) {
-                            pixel[3] as f32 / 255.0
+            output
+                .par_chunks_exact_mut((size * 4) as usize)
+                .zip(morph_mask.par_chunks_exact_mut(size as usize))
+                .enumerate()
+                .for_each(|(y, (row, mask_row))| {
+                    for (x, pixel) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                        let source = tex.map_or([1.0; 4], |image| sample(image, x as u32, y as u32, size));
+                        let mut alpha = if has_alpha {
+                            if masks.first().is_some_and(|(multiply, _, _, _)| *multiply) {
+                                pixel[3] as f32 / 255.0
+                            } else {
+                                0.0
+                            }
                         } else {
-                            0.0
+                            source[3] * tint[3]
+                        };
+                        if has_alpha {
+                            for (multiply, image, lut, weight) in &masks {
+                                let mask = image.map_or(*weight, |image| {
+                                    // Process the source mask before bilinear filtering.
+                                    let processed = sample_lut(image, x as u32, y as u32, size, lut);
+                                    processed / 255.0
+                                });
+                                alpha = if *multiply { alpha * mask } else { (alpha + mask).min(1.0) };
+                            }
+                            let covered = if shapes_alpha { source[3] } else { 1.0 };
+                            alpha *= covered * tint[3];
+                            if morph && let Some(value) = mask_row.get_mut(x) {
+                                *value = mask_product(*value, byte(alpha));
+                            }
+                            if skipped {
+                                continue;
+                            }
+                            pixel[3] = byte(alpha);
                         }
-                    } else {
-                        source[3] * tint[3]
-                    };
-                    if has_alpha {
-                        for (multiply, image, lut, weight) in &masks {
-                            let mask = image.map_or(*weight, |image| {
-                                // Process the source mask before bilinear filtering.
-                                let processed = sample_lut(image, x as u32, y as u32, size, lut);
-                                processed / 255.0
-                            });
-                            alpha = if *multiply { alpha * mask } else { (alpha + mask).min(1.0) };
+                        if !color_source {
+                            continue;
                         }
-                        alpha *= source[3] * tint[3];
-                        pixel[3] = byte(alpha);
+                        // vertex colour times texture (alphamaskF.glsl): a
+                        // mask's black colour stays black
+                        let rgba: [f32; 4] = std::array::from_fn(|c| source[c] * tint[c]);
+                        if layer.replace {
+                            for c in 0..4 {
+                                pixel[c] = byte(rgba[c]);
+                            }
+                        } else {
+                            for c in 0..4 {
+                                pixel[c] = byte(rgba[c] * alpha + pixel[c] as f32 / 255.0 * (1.0 - alpha));
+                            }
+                        }
                     }
-                    if !color_source {
-                        continue;
-                    }
-                    let rgba = if layer.mask {
-                        [tint[0], tint[1], tint[2], source[3] * tint[3]]
-                    } else {
-                        std::array::from_fn(|c| source[c] * tint[c])
-                    };
-                    if layer.replace {
-                        for c in 0..4 {
-                            pixel[c] = byte(rgba[c]);
-                        }
-                    } else {
-                        for c in 0..4 {
-                            pixel[c] = byte(rgba[c] * alpha + pixel[c] as f32 / 255.0 * (1.0 - alpha));
-                        }
-                    }
-                }
-            });
+                });
         }
     }
     let visibility: Vec<_> = region.layers.iter().filter(|layer| layer.visibility).collect();
@@ -459,12 +600,12 @@ pub fn compose(
                 if let Some(id) = w.value.textures.get(&slot).filter(|id| !id.is_nil() && **id != IMG_DEFAULT_AVATAR) {
                     if *id == IMG_INVISIBLE {
                         output.fill(0);
-                        return Ok(output);
+                        return Ok(Baked { rgba: output, morph_mask });
                     }
                     masks.push(images.get(id).ok_or_else(|| format!("preview alpha unavailable: {id}"))?.clone());
                 }
             }
-        } else if let Some(image) = layer.image.as_ref().and_then(|name| defs.images.get(name)) {
+        } else if let Some(image) = &layer.image {
             masks.push(image.clone());
         }
         for image in masks {
@@ -475,7 +616,7 @@ pub fn compose(
             });
         }
     }
-    Ok(output)
+    Ok(Baked { rgba: output, morph_mask })
 }
 
 fn sample_lut(image: &Image, x: u32, y: u32, size: u32, lut: &[u8; 256]) -> f32 {
@@ -656,5 +797,144 @@ mod tests {
         )
         .expect("invisible alpha");
         assert!(pixels.iter().all(|value| *value == 0));
+    }
+
+    /// LLTexLayerStaticImageList::getTexture and LLImageGL::setManualImage:
+    /// a one-channel mask is black with its alpha, any other one-channel
+    /// image opaque luminance; an alpha parameter's image is alpha.
+    #[test]
+    fn one_channel_images_read_as_firestorm_reads_them() {
+        assert_eq!(gray_pixel(77, Gray::Mask), [0, 0, 0, 77]);
+        assert_eq!(gray_pixel(77, Gray::Luminance), [77, 77, 77, 255]);
+        assert_eq!(gray_pixel(77, Gray::Alpha), [255, 255, 255, 77]);
+        let defs = definitions().expect("definitions");
+        let head = defs.regions.iter().find(|region| region.te == 8).expect("head region");
+        let (mut masks, mut luminance) = (0, 0);
+        for layer in &head.layers {
+            let Some(image) = &layer.image else {
+                continue;
+            };
+            let pixels = image.rgba.as_chunks::<4>().0;
+            if layer.mask {
+                // lips, rosy complexion, shading and highlights
+                masks += 1;
+                assert!(pixels.iter().all(|p| p[..3] == [0, 0, 0]));
+            } else if pixels.iter().all(|p| p[0] == p[1] && p[1] == p[2]) {
+                // the skin grain, the eyebrows and the facial hair
+                luminance += 1;
+                assert!(pixels.iter().all(|p| p[3] == 255));
+            }
+        }
+        assert!(masks >= 4 && luminance >= 3, "{masks} masks, {luminance} grey images");
+        // the alpha parameters' images keep their values in alpha
+        let sideburns = &defs.images["facehair_sideburns_alpha.tga"];
+        assert!(sideburns.rgba.as_chunks::<4>().0.iter().any(|p| p[3] != 255));
+    }
+
+    /// The mask layers draw their colour times a black image, as the
+    /// vertex colour times the texture of alphamaskF.glsl: they darken by
+    /// their colour's alpha and the mask, whatever their colour.
+    #[test]
+    fn a_mask_layer_draws_black_by_its_alpha() {
+        let defs = definitions().expect("definitions");
+        let head = defs.regions.iter().find(|region| region.te == 8).expect("head region");
+        let lips = head
+            .layers
+            .iter()
+            .position(|layer| layer.mask && layer.colors.iter().any(|p| p.id == 117))
+            .expect("lips layer");
+        let mut region = Region {
+            te: 8,
+            size: 64,
+            clear_alpha: true,
+            layers: vec![Layer {
+                local: None,
+                image: Some(solid([255, 255, 255, 255])),
+                mask: false,
+                morph: false,
+                alpha_only: false,
+                visibility: false,
+                replace: false,
+                global: None,
+                fixed: None,
+                colors: Vec::new(),
+                alphas: Vec::new(),
+            }],
+        };
+        let white = compose(defs, &region, 64, &[], &HashMap::new(), &HashMap::new()).expect("white");
+        assert!(white.iter().all(|value| *value == 255));
+        let lips = &head.layers[lips];
+        region.layers.push(Layer {
+            local: None,
+            image: lips.image.clone(),
+            mask: true,
+            morph: false,
+            alpha_only: false,
+            visibility: false,
+            replace: false,
+            global: None,
+            fixed: None,
+            colors: colors_of(lips),
+            alphas: Vec::new(),
+        });
+        // Lip Pinkness at its most: 220, 115, 115 at half alpha
+        let pixels = compose(defs, &region, 64, &[], &HashMap::from([(117, 1.0)]), &HashMap::new()).expect("lips");
+        let pixels = pixels.as_chunks::<4>().0;
+        // where the mask is, the white goes towards black, never towards pink
+        assert!(pixels.iter().any(|p| p[0] < 200));
+        assert!(pixels.iter().all(|p| p[0] == p[1] && p[1] == p[2]), "no colour of the lips");
+    }
+
+    fn colors_of(layer: &Layer) -> Vec<ColorParam> {
+        layer
+            .colors
+            .iter()
+            .map(|p| ColorParam {
+                id: p.id,
+                default: p.default,
+                operation: p.operation.clone(),
+                values: p.values.clone(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_morph_mask_product_keeps_an_opaque_value() {
+        assert_eq!(mask_product(255, 0), 0);
+        assert_eq!(mask_product(255, 128), 128);
+        assert_eq!(mask_product(255, 255), 255);
+        assert_eq!(mask_product(128, 255), 128);
+        assert_eq!(mask_product(0, 255), 0);
+        assert_eq!(mask_product(200, 100), 78);
+    }
+
+    /// `<morph_masks>`: the facial hair, the upper clothes and the pants
+    /// layers; the mask of a bake without them, or without the wearable,
+    /// stays opaque, and the shirt's mask follows its alpha parameters.
+    #[test]
+    fn the_morph_mask_is_the_alpha_of_the_top_shirt() {
+        let defs = definitions().expect("definitions");
+        let morphs: Vec<usize> = defs.regions.iter().filter(|r| r.has_morph_mask()).map(|r| r.te).collect();
+        assert_eq!(morphs, [8, 9, 10]);
+        let upper = defs.regions.iter().find(|region| region.te == 9).expect("upper region");
+        let bare = compose_baked(defs, upper, 32, &[], &HashMap::new(), &HashMap::new()).expect("bare");
+        assert!(bare.morph_mask.iter().all(|value| *value == 255));
+        let eyes = defs.regions.iter().find(|region| region.te == 11).expect("eyes region");
+        let eyes = compose_baked(defs, eyes, 32, &[], &HashMap::new(), &HashMap::new()).expect("eyes");
+        assert_eq!(eyes.morph_mask.len(), 32 * 32);
+        assert!(eyes.morph_mask.iter().all(|value| *value == 255));
+        let white = Uuid::from_u128(1378101);
+        let asset = crate::world::inventory::wearable::create(4, "Shirt", Uuid::nil()).expect("shirt");
+        let mut shirt = Wearable::parse(&asset).expect("shirt asset");
+        shirt.textures.insert(1, white);
+        let library = crate::wearable_editor::tests::fixture(4).0.avatar_lib;
+        let weights = library.shape_params.edited_weights(&[], &defs.owned(&shirt));
+        let worn = [Worn { value: shirt, weights }];
+        let images = HashMap::from([(white, solid([255, 255, 255, 255]))]);
+        let baked = compose_baked(defs, upper, 64, &worn, &HashMap::new(), &images).expect("shirt");
+        assert_eq!(baked.morph_mask.len(), 64 * 64);
+        // where the shirt is, and where its sleeves and bottom end
+        assert!(baked.morph_mask.contains(&255));
+        assert!(baked.morph_mask.contains(&0));
     }
 }

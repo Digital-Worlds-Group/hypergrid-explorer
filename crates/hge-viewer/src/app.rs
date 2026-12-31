@@ -13664,6 +13664,9 @@ impl App {
         if let Some(params) = self.local_bakes.take_sent_shape() {
             self.world.show_local_shape(params);
         }
+        if let Some(masks) = self.local_bakes.take_morph_masks() {
+            self.scene.set_own_morph_masks(masks);
+        }
         self.local_bakes.apply(&mut self.scene, &mut gfx.renderer);
         self.update_blender_live(&mut gfx.renderer);
         self.update_fit_clip();

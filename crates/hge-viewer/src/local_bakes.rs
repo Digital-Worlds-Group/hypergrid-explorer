@@ -3,6 +3,7 @@
 //   llcommon/indra_constants.h, newview/llagent.cpp, newview/llagent.h,
 //   newview/llagentwearables.cpp, newview/llagentwearables.h,
 //   newview/llappearancemgr.cpp, newview/llappearancemgr.h,
+//   llappearance/lltexlayer.cpp, llappearance/lltexlayerparams.cpp,
 //   llimage/llimagej2c.cpp, llimage/llimagej2c.h,
 //   newview/llviewertexlayer.cpp, newview/llvoavatarself.cpp,
 //   newview/llvoavatarself.h
@@ -40,6 +41,7 @@
 
 use crate::scene::Scene;
 use crate::scene::avatar::{IMG_DEFAULT_AVATAR, IMG_INVISIBLE};
+use crate::scene::morph::MorphMask;
 use crate::wearable_editor::bake;
 use crate::world::World;
 use hge_assets::wearable::Wearable;
@@ -87,6 +89,11 @@ enum Reply {
     Bake {
         te: usize,
         j2c: Option<Vec<u8>>,
+    },
+    /// The morph mask of a bake that shapes the body, before its `Bake`.
+    MorphMask {
+        te: usize,
+        mask: Arc<MorphMask>,
     },
     /// All bakes sent; the visual parameters and the avatar's size.
     Done {
@@ -145,6 +152,10 @@ pub struct LocalBakes {
     /// sent, for our own avatar to be drawn with (`take_sent_shape`).
     sending_shape: Option<Vec<u8>>,
     sent_shape: Option<Vec<u8>>,
+    /// The morph masks of this outfit's composed bakes, by face, and those
+    /// of the bakes sent, by bake texture (`take_morph_masks`).
+    morph_masks: HashMap<usize, Arc<MorphMask>>,
+    sent_morph_masks: Option<HashMap<Uuid, Arc<MorphMask>>>,
     /// The last rebake asked for, and whether bakes went out since: a region
     /// that keeps asking gets one rebake per bake sent, 30 s apart at most.
     last_rebake: Option<Instant>,
@@ -301,6 +312,7 @@ impl LocalBakes {
         self.sending_shape = None;
         self.uploads.clear();
         self.baked.clear();
+        self.morph_masks.clear();
         self.expected.clear();
         self.wanted.clear();
         self.dirty = None;
@@ -398,7 +410,15 @@ impl LocalBakes {
             match receipt.try_recv() {
                 Ok(Dispatch::Sent) => {
                     log::info!("local bake: appearance sent with {} bakes", self.baked.len());
-                    self.sent = Some(std::mem::take(&mut self.baked));
+                    let baked = std::mem::take(&mut self.baked);
+                    // a bake the region kept was not composed: no mask
+                    self.sent_morph_masks = Some(
+                        baked
+                            .iter()
+                            .filter_map(|(te, id)| self.morph_masks.get(te).map(|mask| (*id, mask.clone())))
+                            .collect(),
+                    );
+                    self.sent = Some(baked);
                     self.sent_shape = self.sending_shape.take();
                     self.sent_inputs = Some(self.inputs.clone());
                     self.rebake_pending = false;
@@ -602,6 +622,9 @@ impl LocalBakes {
                 Ok(Reply::Bake { te, j2c: None }) => {
                     self.baked.insert(te, IMG_INVISIBLE);
                 }
+                Ok(Reply::MorphMask { te, mask }) => {
+                    self.morph_masks.insert(te, mask);
+                }
                 Ok(Reply::Done { params, height }) => self.finished = Some((params, height)),
                 Ok(Reply::Failed(reason)) => {
                     log::warn!("local bake: {reason}");
@@ -686,6 +709,12 @@ impl LocalBakes {
         self.sent_shape.take()
     }
 
+    /// The morph masks of the bakes just sent, by bake texture, once: our
+    /// own avatar's masked morphs follow them (`scene::morph`).
+    pub fn take_morph_masks(&mut self) -> Option<HashMap<Uuid, Arc<MorphMask>>> {
+        self.sent_morph_masks.take()
+    }
+
     /// Hold the textures the job reads, as the self preview does.
     pub fn apply(&mut self, scene: &mut Scene, renderer: &mut Renderer) {
         for id in self.held.difference(&self.wanted) {
@@ -718,7 +747,10 @@ fn compose_all(
         owned.extend(defs.owned(value));
     }
     let params = lib.shape_params.transmit_values(&owned);
-    let global = lib.shape_params.weights(&params);
+    // The layers of no wearable take a parameter of the other sex at its
+    // default, as each worn one does (LLTexLayerParamAlpha::getSkip and
+    // render, LLTexLayerParamColor::getNetColor: `getSex() & getSex()`).
+    let global = lib.shape_params.effective_weights(&params);
     let worn: Vec<_> = values
         .into_iter()
         .map(|value| {
@@ -753,14 +785,31 @@ fn compose_all(
         if token.load(Ordering::Relaxed) != generation {
             return Ok(());
         }
-        let rgba = bake::compose(defs, region, region.size, &worn, &global, &images)?;
+        let baked = bake::compose_baked(defs, region, region.size, &worn, &global, &images)?;
         // LLViewerTexLayerSet::isVisible: nothing of the layer set shows
-        let j2c = if rgba.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
+        let j2c = if baked.rgba.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
             None
         } else {
-            // lossy, as LLImageJ2C's default for bakes
-            Some(hge_assets::j2k::encode_texture_j2k(region.size, region.size, 4, &rgba, false).map_err(|e| e.to_string())?)
+            // lossy, as LLImageJ2C's default for bakes, of five channels:
+            // red, green, blue, alpha and the morph mask ("RGBHM",
+            // LLViewerTexLayerSetBuffer::doUpload)
+            let pixels = with_morph_mask(&baked.rgba, &baked.morph_mask);
+            Some(hge_assets::j2k::encode_texture_j2k(region.size, region.size, BAKE_CHANNELS, &pixels, false).map_err(|e| e.to_string())?)
         };
+        // our own masked morphs follow it (LLTexLayer::renderMorphMasks,
+        // applyMorphMask)
+        if j2c.is_some()
+            && region.has_morph_mask()
+            && let Some(mask) = MorphMask::new(region.size, region.size, baked.morph_mask)
+            && tx
+                .send(Reply::MorphMask {
+                    te: region.te,
+                    mask: Arc::new(mask),
+                })
+                .is_err()
+        {
+            return Ok(());
+        }
         if tx.send(Reply::Bake { te: region.te, j2c }).is_err() {
             return Ok(());
         }
@@ -769,6 +818,20 @@ fn compose_all(
     let (_, height) = crate::scene::shape::body_size(&lib.rig, &shape.local_pos, &shape.scale);
     let _ = tx.send(Reply::Done { params, height });
     Ok(())
+}
+
+/// The channels of a bake: Firestorm's red, green, blue, alpha and morph
+/// mask (LLViewerTexLayerSetBuffer::doUpload, `baked_image_components`).
+const BAKE_CHANNELS: u8 = 5;
+
+/// A bake's pixels with its morph mask after each one's alpha.
+fn with_morph_mask(rgba: &[u8], mask: &[u8]) -> Vec<u8> {
+    rgba.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(mask)
+        .flat_map(|(pixel, mask)| [pixel[0], pixel[1], pixel[2], pixel[3], *mask])
+        .collect()
 }
 
 #[cfg(test)]
@@ -815,6 +878,35 @@ mod tests {
         let mut scene = Scene::new(std::env::temp_dir().join(format!("hge-bake-{texture}")), world.avatar_lib.clone());
         scene.textures.test_used(texture, 1, Some(0));
         (world, scene, bakes, texture)
+    }
+
+    /// LLViewerTexLayerSetBuffer::doUpload: red, green, blue, alpha, then
+    /// the morph mask, for each pixel.
+    #[test]
+    fn a_bake_carries_its_morph_mask_as_a_fifth_channel() {
+        assert_eq!(BAKE_CHANNELS, 5);
+        let rgba = [1, 2, 3, 4, 5, 6, 7, 8];
+        let mask = [9, 10];
+        assert_eq!(with_morph_mask(&rgba, &mask), [1, 2, 3, 4, 9, 5, 6, 7, 8, 10]);
+        let pixels = with_morph_mask(&[200; 16 * 16 * 4], &[255; 16 * 16]);
+        assert_eq!(pixels.len(), 16 * 16 * usize::from(BAKE_CHANNELS));
+        assert!(hge_assets::j2k::encode_texture_j2k(16, 16, BAKE_CHANNELS, &pixels, false).is_ok());
+    }
+
+    /// The layers of no wearable take a parameter of the other sex at its
+    /// default: the facial hair of a female shape draws nothing.
+    #[test]
+    fn layers_of_no_wearable_take_the_sex_defaults() {
+        let lib = crate::scene::avatar::AvatarLibrary::load();
+        // Moustache (167, driving the facial hair layer's 1007), male only,
+        // at its most on a female shape
+        let params = lib.shape_params.transmit_values(&std::collections::BTreeMap::from([(167, 1.0)]));
+        let raw = lib.shape_params.weights(&params);
+        let global = lib.shape_params.effective_weights(&params);
+        assert!(raw.get(&167).is_some_and(|w| *w > 0.5));
+        for id in [167, 1007] {
+            assert!(global.get(&id).is_none_or(|w| w.abs() < f32::EPSILON), "{id}");
+        }
     }
 
     fn upload(commands: &[NetCommand]) -> Uuid {
