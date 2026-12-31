@@ -122,3 +122,67 @@ fn concurrent_asset_change_prevents_overwriting_the_new_shape() {
     assert!(state.save(&world, None).is_none());
     assert!(state.draft.as_ref().expect("draft").pending.is_none());
 }
+
+fn own_appearance(world: &World, visual_params: Vec<u8>, appearance_version: i32) -> NetEvent {
+    NetEvent::Appearance(AvatarAppearance {
+        avatar_id: world.agent_id,
+        visual_params,
+        texture_entry: None,
+        cof_version: 3,
+        appearance_version,
+        hover_height: 0.0,
+        attachments: Vec::new(),
+    })
+}
+
+/// Saves `height` 2.0 and closes the editor; the shape drawn before the save.
+fn save_and_close(world: &mut World, state: &mut State) -> Vec<u8> {
+    state.draft.as_mut().expect("draft").set(height(), 2.0);
+    state.changed(world);
+    let edited = world.visual_params(&world.agent_id).expect("preview").to_vec();
+    let NetCommand::SaveWearable { request, .. } = state.save(world, None).expect("save") else {
+        panic!("save")
+    };
+    let mut item = state.draft.as_ref().expect("draft").item.clone();
+    item.asset_id = Uuid::new_v4();
+    assert!(state.saved(world, request, Ok(item)).is_none());
+    state.close(world);
+    edited
+}
+
+/// A region that does not bake (OpenSim) never sends our new appearance
+/// back: the saved shape stays at once when the editor closes.
+#[test]
+fn saved_shape_stays_after_the_editor_closes_on_a_region_that_does_not_bake() {
+    let (mut world, mut state) = fixture();
+    let login = world.avatar_lib.shape_params.values_with(&[(33, -1.0)]);
+    world.apply(own_appearance(&world, login.clone(), 0));
+    let edited = save_and_close(&mut world, &mut state);
+    assert_ne!(edited, login);
+    assert_eq!(world.visual_params(&world.agent_id).expect("own"), edited);
+    assert_eq!(world.server_visual_params(), edited, "the editors start from the saved shape");
+}
+
+/// A region that bakes sends the saved shape back: its appearance is drawn.
+#[test]
+fn a_baking_region_keeps_its_own_appearance_after_a_save() {
+    let (mut world, mut state) = fixture();
+    let login = world.avatar_lib.shape_params.values_with(&[(33, -1.0)]);
+    world.apply(own_appearance(&world, login.clone(), 1));
+    save_and_close(&mut world, &mut state);
+    assert_eq!(world.visual_params(&world.agent_id).expect("own"), login);
+}
+
+#[test]
+fn a_failed_save_leaves_the_worn_shape_unchanged() {
+    let (mut world, mut state) = fixture();
+    let login = world.avatar_lib.shape_params.values_with(&[(33, -1.0)]);
+    world.apply(own_appearance(&world, login.clone(), 0));
+    state.draft.as_mut().expect("draft").set(height(), 2.0);
+    let NetCommand::SaveWearable { request, .. } = state.save(&world, None).expect("save") else {
+        panic!("save")
+    };
+    assert!(state.saved(&mut world, request, Err("Rejected".into())).is_none());
+    state.close(&mut world);
+    assert_eq!(world.visual_params(&world.agent_id).expect("own"), login);
+}
