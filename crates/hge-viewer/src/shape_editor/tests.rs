@@ -123,7 +123,7 @@ fn concurrent_asset_change_prevents_overwriting_the_new_shape() {
     assert!(state.draft.as_ref().expect("draft").pending.is_none());
 }
 
-fn own_appearance(world: &World, visual_params: Vec<u8>, appearance_version: i32) -> NetEvent {
+fn own_appearance(world: &World, visual_params: Vec<u8>, appearance_version: u8) -> NetEvent {
     NetEvent::Appearance(AvatarAppearance {
         avatar_id: world.agent_id,
         visual_params,
